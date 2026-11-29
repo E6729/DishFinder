@@ -4,10 +4,14 @@
     ViewData["Title"] = "Index";
 }
 
+
 <h1>Foods</h1>
 
 <p>
-    <a asp-action="Create">Create New</a>
+    @if (User.IsInRole("Vendor") || User.IsInRole("Admin"))
+    {
+        <a asp-action="Create" class="btn btn-primary">Add New Food</a>
+    }
 </p>
 <table class="table">
     <thead>
@@ -63,22 +67,33 @@
             </td>
 
             <td>
-                    @if (item.IsAvailable == true)
-                    {
-                        <form asp-controller="Cart" asp-action="Add" method="post">
-                            <input type="hidden" name="MenuItemId" value="@item.Id" />
-                            <button type="submit" class="btn btn-primary btn-sm">Order</button>
-                        </form>
-                    }
-                    else
-                    {
-                        <button class="btn btn-secondary btn-sm" disabled>Sold Out</button>
+                    @if(User.IsInRole("Customer")){
+                        if (!User.IsInRole("Vendor") && !User.IsInRole("Customer"))
+                        {
+                            <form asp-controller="Cart" asp-action="Add" method="post">
+                                <input type="hidden" name="MenuItemId" value="@item.Id" />
+                                <button type="submit" class="btn btn-warning btn-sm">Log in to Order</button>
+                            </form>
+                        }
+                        else if (item.IsAvailable == true)
+                        {
+                            <form asp-controller="Cart" asp-action="Add" method="post">
+                                <input type="hidden" name="MenuItemId" value="@item.Id" />
+                                <button type="submit" class="btn btn-primary btn-sm">Order</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <button class="btn btn-secondary btn-sm" disabled>Sold Out</button>
+                        }
                     }
             </td>
+                @if (User.CanManage(item.Stall?.OwnerId)){
             <td>
                 <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> |
                 <a asp-action="Delete" asp-route-id="@item.Id">Delete</a>
             </td>
+                }
         </tr>
 }
     </tbody>

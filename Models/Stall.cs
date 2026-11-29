@@ -12,6 +12,8 @@ namespace DishFinder.Models
         public string Location { get; set; }
 
         public List<MenuItem> MenuItems { get; set; } = new();
+
+        public string? OwnerId { get; set; }
     }
 }
     

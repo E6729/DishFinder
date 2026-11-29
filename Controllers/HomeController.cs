@@ -1,6 +1,7 @@
 using DishFinder.Models;
 using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
+using DishFinder.Extensions;
 
 namespace DishFinder.Controllers
 {

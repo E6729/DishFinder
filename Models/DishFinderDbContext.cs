@@ -1,8 +1,11 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+using DishFinder.Data;
 
 namespace DishFinder.Models
 {
-    public class DishFinderDbContext : DbContext
+    public class DishFinderDbContext : IdentityDbContext<ApplicationUser>
     {
         public DbSet<DishFinder.Models.OrderItem> OrderItem { get; set; } = default!;
         public DishFinderDbContext(DbContextOptions<DishFinderDbContext> options) : base(options) { }

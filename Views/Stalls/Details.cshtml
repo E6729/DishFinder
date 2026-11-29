@@ -4,9 +4,16 @@
     ViewData["Title"] = Model.Name;
 }
 
+
 <h1>@Model.Name</h1>
 <p>@Model.Description</p>
 <p class="text-muted">@Model.Location</p>
+<p>
+    @if (User.IsInRole("Vendor") || User.IsInRole("Admin"))
+    {
+        <a asp-controller="MenuItems" asp-action="Create" class="btn btn-primary">Create New</a>
+    }
+</p>
 
 <p><a asp-action="Index">Back to Stalls</a></p>
 
@@ -30,7 +37,15 @@
                     <td>@item.Description</td>
                     <td>@($"₱{item.Price:N2}")</td>
                     <td>@(item.IsAvailable ? "Available" : "Sold out")</td>
-                    <td>@if(item.IsAvailable == true){
+                    <td>
+                        @if (!User.IsInRole("Vendor") && !User.IsInRole("Customer"))
+                        {
+                            <form asp-controller="Cart" asp-action="Add" method="post">
+                                <input type="hidden" name="MenuItemId" value="@item.Id" />
+                                <button type="submit" class="btn btn-warning btn-sm">Log in to Order</button>
+                            </form>
+                        }
+                        else if(item.IsAvailable == true){
                             <form asp-controller="Cart" asp-action="Add" method="post">
                                 <input type="hidden" name="MenuItemId" value="@item.Id"/>
                                 <button type="submit" class="btn btn-primary btn-sm">Order</button>

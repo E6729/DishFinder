@@ -1,8 +1,12 @@
 
+using DishFinder.Extensions;
+using DishFinder.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using DishFinder.Models;
+using System.Security.Claims;
 
+[Authorize(Roles = "Admin,Vendor")]
 public class StallsController : Controller
 {
     private readonly DishFinderDbContext _context;
@@ -12,6 +16,7 @@ public class StallsController : Controller
         _context = context;
     }
 
+    [AllowAnonymous]
     // GET: STALLS
     public async Task<IActionResult> Index()    
     {
@@ -19,6 +24,7 @@ public class StallsController : Controller
     }
 
     // GET: STALLS/Details/5
+    [AllowAnonymous]
     public async Task<IActionResult> Details(int? id)
     {
         if (id == null)
@@ -50,6 +56,8 @@ public class StallsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create([Bind("Id,Name,Description,Location,MenuItems")] Stall stall)
     {
+        stall.OwnerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
         if (ModelState.IsValid)
         {
             _context.Add(stall);
@@ -68,10 +76,8 @@ public class StallsController : Controller
         }
 
         var stall = await _context.Stalls.FindAsync(id);
-        if (stall == null)
-        {
-            return NotFound();
-        }
+        if (stall == null) return NotFound();
+        if (!User.CanManage(stall.OwnerId)) return Forbid();//forbid if user is not the stall owner.
         return View(stall);
     }
 
@@ -82,9 +88,14 @@ public class StallsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int? id, [Bind("Id,Name,Description,Location,MenuItems")] Stall stall)
     {
-        if (id != stall.Id)
+        /* This is how the code looked like before ownership validation.
+         *if (id != stall.Id)
         {
             return NotFound();
+        }
+        if (!User.CanManage(stall.OwnerId))
+        {
+            return Forbid();
         }
 
         if (ModelState.IsValid)
@@ -107,6 +118,24 @@ public class StallsController : Controller
             }
             return RedirectToAction(nameof(Index));
         }
+        return View(stall);*/
+        if (id != stall.Id) return NotFound();
+
+        var existing = await _context.Stalls.FindAsync(id);
+        if (existing == null) return NotFound();
+        // owner check -> Forbid()
+        if (!User.CanManage(existing.OwnerId)) return Forbid();
+
+        if (ModelState.IsValid)
+        {
+            // TODO: copy Name, Description, Location from `stall` onto `existing`
+            existing.Name = stall.Name;
+            existing.Description = stall.Description; 
+            existing.Location = stall.Location;
+            // TODO: await _context.SaveChangesAsync(); then redirect to Index
+            await _context.SaveChangesAsync();
+            return RedirectToAction(nameof(Index));
+        }
         return View(stall);
     }
 
@@ -117,12 +146,16 @@ public class StallsController : Controller
         {
             return NotFound();
         }
-
+  
         var stall = await _context.Stalls
             .FirstOrDefaultAsync(m => m.Id == id);
         if (stall == null)
         {
             return NotFound();
+        }
+        if (!User.CanManage(stall.OwnerId))
+        {
+            return Forbid();
         }
 
         return View(stall);
@@ -134,6 +167,14 @@ public class StallsController : Controller
     public async Task<IActionResult> DeleteConfirmed(int? id)
     {
         var stall = await _context.Stalls.FindAsync(id);
+        if(stall == null)
+        {
+            return NotFound();
+        }
+        if (!User.CanManage(stall.OwnerId))
+        {
+            return Forbid();
+        }
         if (stall != null)
         {
             _context.Stalls.Remove(stall);
@@ -142,6 +183,7 @@ public class StallsController : Controller
         await _context.SaveChangesAsync();
         return RedirectToAction(nameof(Index));
     }
+
 
     private bool StallExists(int? id)
     {

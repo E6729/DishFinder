@@ -2,9 +2,12 @@
 using Microsoft.AspNetCore.Mvc;
 using System.Linq;
 using System.Text.Json;
+using DishFinder.Extensions;
+using Microsoft.AspNetCore.Authorization;
 
 namespace DishFinder.Controllers
 {
+    [Authorize(Roles = "Customer")]
     public class CartController : Controller
     {
         private readonly DishFinderDbContext _context;
@@ -17,7 +20,7 @@ namespace DishFinder.Controllers
         private List<CartItem> GetCart()
         {
             var json = HttpContext.Session.GetString("Cart");
-            // TODO: if json is null, return a new empty list
+            //if json is null, return a new empty list
             if(json == null)
             {
                 return new List<CartItem>();
@@ -26,15 +29,14 @@ namespace DishFinder.Controllers
             {
                 return JsonSerializer.Deserialize<List<CartItem>>(json) ?? new List<CartItem>();
             }
-            // TODO: otherwise turn the JSON back into a List<CartItem>
-            //       (hint: JsonSerializer.Deserialize<List<CartItem>>)
+            //otherwise turn the JSON back into a List<CartItem>
         }
 
         private void SaveCart(List<CartItem> cart)
         {
-            // TODO: turn the list into a JSON string (JsonSerializer.Serialize)
+            //turn the list into a JSON string (JsonSerializer.Serialize)
             var json = JsonSerializer.Serialize(cart);
-            //       and store it with HttpContext.Session.SetString("Cart", ...)
+            //and store it with HttpContext.Session.SetString("Cart", ...)
             HttpContext.Session.SetString("Cart", json);
         }
 
@@ -42,9 +44,9 @@ namespace DishFinder.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Add(int MenuItemId)
         {
-            // 1. Find the dish in the database (look at how StallsController.Details does it)
+            // 1. Find the dish in the database (same as how StallsController.Details does it)
             var item = await _context.MenuItems.FindAsync(MenuItemId);
-            //    What should happen if it's not found?
+            //    What happens if it's not found?
             if(item == null)
             {
                 return NotFound();

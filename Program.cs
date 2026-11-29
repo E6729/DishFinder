@@ -1,5 +1,7 @@
 using DishFinder.Models;
 using Microsoft.EntityFrameworkCore;
+using DishFinder.Data;
+using Microsoft.AspNetCore.Identity;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -7,13 +9,50 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContext<DishFinderDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
+builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
+        options.SignIn.RequireConfirmedAccount = false)
+    .AddRoles<IdentityRole>()
+    .AddEntityFrameworkStores<DishFinderDbContext>();
+
+
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 
 builder.Services.AddDistributedMemoryCache(); //For local sessions used in adding to cart
 builder.Services.AddSession();
 
+builder.Services.AddRazorPages(); //For the Accounts pages
+
 var app = builder.Build();
+
+using (var scope = app.Services.CreateScope()) 
+{
+    var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+    var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+    string[] roles = { "Customer", "Vendor", "Admin" };
+    foreach (var role in roles)
+    {
+        // TODO: if the role doesn't exist (await roleManager.RoleExistsAsync(role)),
+        //       create it (await roleManager.CreateAsync(new IdentityRole(role)))
+        if (!await roleManager.RoleExistsAsync(role))
+        {
+            await roleManager.CreateAsync(new IdentityRole(role));
+        }
+    }
+    var adminEmail = builder.Configuration["AdminAccount:Email"];
+    var adminPassword = builder.Configuration["AdminAccount:Password"];
+    // TODO: if both are set AND no user with that email exists (await userManager.FindByEmailAsync):
+    //   - new ApplicationUser { UserName = adminEmail, Email = adminEmail, EmailConfirmed = true }
+    //   - await userManager.CreateAsync(user, adminPassword)
+    //   - await userManager.AddToRoleAsync(user, "Admin")
+    if(adminEmail != null && adminPassword != null && (await userManager.FindByEmailAsync(adminEmail)) == null)
+    {
+        var user = new ApplicationUser { UserName = adminEmail, Email = adminEmail, EmailConfirmed = true };
+        await userManager.CreateAsync(user, adminPassword);
+        await userManager.AddToRoleAsync(user, "Admin");
+    }
+}
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
@@ -26,6 +65,8 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseRouting();
 
+app.UseAuthentication();
+
 app.UseAuthorization();
 
 app.MapStaticAssets();
@@ -37,5 +78,6 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
 
+app.MapRazorPages().WithStaticAssets();
 
 app.Run();
