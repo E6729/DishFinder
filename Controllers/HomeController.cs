@@ -1,11 +1,16 @@
 using DishFinder.Models;
 using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
+using DishFinder.Extensions;
 
 namespace DishFinder.Controllers
 {
     public class HomeController : Controller
     {
+        public IActionResult Stalls()
+        {
+            return View();
+        }
         public IActionResult Index()
         {
             return View();
