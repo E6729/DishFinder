@@ -42,7 +42,7 @@ using (var scope = app.Services.CreateScope())
     }
     var adminEmail = builder.Configuration["AdminAccount:Email"];
     var adminPassword = builder.Configuration["AdminAccount:Password"];
-    // TODO: if both are set AND no user with that email exists (await userManager.FindByEmailAsync):
+    // if both are set AND no user with that email exists (await userManager.FindByEmailAsync):
     //   - new ApplicationUser { UserName = adminEmail, Email = adminEmail, EmailConfirmed = true }
     //   - await userManager.CreateAsync(user, adminPassword)
     //   - await userManager.AddToRoleAsync(user, "Admin")

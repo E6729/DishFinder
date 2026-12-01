@@ -27,6 +27,20 @@
                             <a class="nav-link text-dark" asp-area="" asp-controller="MenuItems" asp-action="Index">Foods</a>
                         </li>
                         <li class="nav-item">
+                            @if(User.IsInRole("Customer")){
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Orders" asp-action="MyOrders">My Orders</a>
+                            }
+                            @if (User.IsInRole("Vendor"))
+                            {
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Orders" asp-action="Incoming">Incoming Orders</a>
+                            }
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Orders" asp-action="MyOrders">Orders</a>
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Orders" asp-action="Incoming">Incoming Orders</a>
+                            }
+                        </li>
+                        <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
                         </li>
                         <li class="nav-item">

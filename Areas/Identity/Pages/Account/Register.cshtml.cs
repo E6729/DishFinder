@@ -56,6 +56,8 @@ public class RegisterModel : PageModel
     ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
     ///     directly from your code. This API may change or be removed in future releases.
     /// </summary>
+
+
     public string? ReturnUrl { get; set; }
 
     /// <summary>
@@ -100,6 +102,25 @@ public class RegisterModel : PageModel
         [Display(Name = "Confirm password")]
         [Compare("Password", ErrorMessage = "The password and confirmation password do not match.")]
         public string? ConfirmPassword { get; set; }
+
+        [Required, StringLength(50)]
+        [Display(Name = "First name")]
+        public string FirstName { get; set; } = "";
+
+        // TODO: MiddleName, same pattern (add [Required] only if you decided it's mandatory)
+        [StringLength(50)]
+        [Display(Name = "Middle name")]
+        public string? MiddleName { get; set; } = "";
+        // TODO: LastName, same pattern
+        [Required, StringLength(50)]
+        [Display(Name = "Last name")]
+        public string LastName { get; set; } = "";
+
+        [Required]
+        [Phone]
+        [RegularExpression(@"^(09|\+639)\d{9}$", ErrorMessage = "Enter a valid mobile number.")]
+        [Display(Name = "Phone number")]
+        public string PhoneNumber { get; set; } = "";
     }
 
 
@@ -119,6 +140,12 @@ public class RegisterModel : PageModel
 
             await _userStore.SetUserNameAsync(user, Input.Email, CancellationToken.None);
             await _emailStore.SetEmailAsync(user, Input.Email, CancellationToken.None);
+
+            user.FirstName = Input.FirstName;
+            user.MiddleName = Input.MiddleName;
+            user.LastName = Input.LastName;
+            user.PhoneNumber = Input.PhoneNumber;
+
             var result = await _userManager.CreateAsync(user, Input.Password);
 
             if (result.Succeeded)

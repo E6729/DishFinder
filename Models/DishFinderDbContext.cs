@@ -7,10 +7,14 @@ namespace DishFinder.Models
 {
     public class DishFinderDbContext : IdentityDbContext<ApplicationUser>
     {
-        public DbSet<DishFinder.Models.OrderItem> OrderItem { get; set; } = default!;
+        //public DbSet<DishFinder.Models.OrderItem> OrderItem { get; set; } = default!;
         public DishFinderDbContext(DbContextOptions<DishFinderDbContext> options) : base(options) { }
         public DbSet<Stall> Stalls { get; set; }
         public DbSet<MenuItem> MenuItems { get; set; }
+
+        public DbSet<Order> Orders { get; set; }
+
+        public DbSet<OrderItem> OrderItems { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

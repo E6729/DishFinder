@@ -1,0 +1,60 @@
+﻿@model IEnumerable<DishFinder.Models.Order>
+
+@{
+    ViewData["Title"] = "My Orders";
+}
+
+
+<h1>My Orders</h1>
+@if (!Model.Any())
+{
+    <p>You haven't placed any orders yet.</p>
+}
+else
+{
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th>
+                    Date Ordered
+                </th>
+                <th>
+                    Vendor
+                </th>
+                <th>
+                    Item Ordered
+                </th>
+                <th>
+                    Quantity
+                </th>
+                <th>
+                    Total Price
+                </th>
+                <th>
+                    Status
+                </th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var order in Model)
+            {
+                <tr>
+                    <td>@order.OrderDate.ToString("MMM d, yyyy h:mm tt")</td>
+                    <td>@order.Stall?.Name</td>
+                    <td>
+                        @foreach (var line in order.OrderItems)
+                        {
+                            <div>@line.Quantity × @line.ItemName</div>
+                        }
+                    </td>
+                    <td>@order.OrderItems.Sum(l => l.Quantity)</td>
+                    <td>@($"₱{order.Total:N2}")</td>
+                    <td>@order.Status</td>
+                    <td><a asp-action="Details" asp-route-id="@order.Id">Details</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
