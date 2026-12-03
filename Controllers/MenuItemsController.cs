@@ -19,9 +19,9 @@ public class MenuItemsController : Controller
 
     private IQueryable<Stall> GetManageableStalls()//Helper for the dropdown menu.
     {
-        // TODO: if the user is an Admin, return all stalls (_context.Stalls)
+        // if the user is an Admin, return all stalls (_context.Stalls)
         if (User.IsInRole("Admin")) return _context.Stalls;
-        // TODO: otherwise only stalls where OwnerId equals the current user's id
+        //  otherwise only stalls where OwnerId equals the current user's id
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         return _context.Stalls.Where(s => s.OwnerId == userId);
     }
@@ -80,7 +80,7 @@ public class MenuItemsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create([Bind("Id,Name,Price,Description,IsAvailable,StallId")] MenuItem menuitem)
     {
-        // TODO: load the stall with Id == menuItem.StallId.
+        // load the stall with Id == menuItem.StallId.
         //       If it doesn't exist, or !User.CanManage(thatStall.OwnerId), return Forbid()
         //       (catches a tampered dropdown value)
         var stall = await _context.Stalls.FindAsync(menuitem.StallId);
@@ -148,8 +148,8 @@ public class MenuItemsController : Controller
 
         if (ModelState.IsValid)
         {
-            // TODO: copy Name, Description, Price, IsAvailable, StallId from `posted` onto `existing`
-            // TODO: save and redirect
+            // copy Name, Description, Price, IsAvailable, StallId from `posted` onto `existing`
+            //  save and redirect
             existing.Name = menuitem.Name;
             existing.Price = menuitem.Price;
             existing.Description = menuitem.Description;

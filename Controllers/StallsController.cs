@@ -128,11 +128,11 @@ public class StallsController : Controller
 
         if (ModelState.IsValid)
         {
-            // TODO: copy Name, Description, Location from `stall` onto `existing`
+            //copy Name, Description, Location from `stall` onto `existing`
             existing.Name = stall.Name;
             existing.Description = stall.Description; 
             existing.Location = stall.Location;
-            // TODO: await _context.SaveChangesAsync(); then redirect to Index
+            //await _context.SaveChangesAsync(); then redirect to Index
             await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
@@ -166,7 +166,7 @@ public class StallsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int? id)
     {
-        var stall = await _context.Stalls.FindAsync(id);
+            var stall = await _context.Stalls.FindAsync(id);
         if(stall == null)
         {
             return NotFound();

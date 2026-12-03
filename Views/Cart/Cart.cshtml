@@ -36,4 +36,16 @@ else
     </table>
 
     <p>Total: @($"₱{Model.Sum(item => item.Price * item.Quantity):N2}")</p>
+
+    @if (User.IsInRole("Customer"))
+    {
+        <form asp-controller="Cart" asp-action="Checkout" method="post">
+            <button type="submit" class="btn btn-success">Checkout</button>
+        </form>
+    }
+    else if (User.Identity?.IsAuthenticated != true)
+    {
+        <a asp-area="Identity" asp-page="/Account/Login"
+           asp-route-returnUrl="@Url.Action("Index", "Cart")">Log in to check out</a>
+    }
 }

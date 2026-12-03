@@ -1,9 +1,12 @@
-﻿using DishFinder.Models;
+﻿using DishFinder.Data;
+using DishFinder.Extensions;
+using DishFinder.Models;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using System.Linq;
 using System.Text.Json;
-using DishFinder.Extensions;
-using Microsoft.AspNetCore.Authorization;
+using Microsoft.EntityFrameworkCore;
 
 namespace DishFinder.Controllers
 {
@@ -11,10 +14,12 @@ namespace DishFinder.Controllers
     public class CartController : Controller
     {
         private readonly DishFinderDbContext _context;
+        private readonly UserManager<ApplicationUser> _userManager;
 
-        public CartController(DishFinderDbContext context)
+        public CartController(DishFinderDbContext context, UserManager<ApplicationUser> userManager)
         {
             _context = context;
+            _userManager = userManager;
         }
 
         private List<CartItem> GetCart()
@@ -101,6 +106,75 @@ namespace DishFinder.Controllers
             }
 
             return RedirectToAction(nameof(Cart));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Customer")]
+        public async Task<IActionResult> Checkout()
+        {
+            var cart = GetCart();
+            if (!cart.Any()) return RedirectToAction(nameof(Cart));
+
+            var user = await _userManager.GetUserAsync(User);
+
+            // TODO 1: load the real dishes: _context.MenuItems.Where(m => ids.Contains(m.Id)).ToListAsync()
+            //         (ids = the MenuItemIds in the cart). The cart's stored prices can be stale, so
+            //         use the database values.
+            var ids = cart.Select(c => c.MenuItemId).ToList();
+            var dishes = await _context.MenuItems
+                .Where(m => ids.Contains(m.Id))
+                .ToListAsync();
+
+            // TODO 2: if any dish is missing or !IsAvailable, don't place anything; go back to the
+            //         cart with a message (TempData is useful for this)
+            if (dishes.Count != ids.Count || dishes.Any(d => !d.IsAvailable))
+            {
+                TempData["Error"] = "One or more items in your cart are no longer available.";
+                return RedirectToAction(nameof(Cart));
+            }
+
+            // TODO 3: var checkoutId = Guid.NewGuid();
+            var checkoutId = Guid.NewGuid();
+            // TODO 4: group the cart lines by their dish's StallId. For each group, create an Order:
+            //         CheckoutId, CustomerId (user.Id), CustomerName (user.FullName),
+            //         CustomerPhone (user.PhoneNumber), StallId, Status = Pending, OrderDate
+            //         and for each line an OrderItem: MenuItemId, Quantity, ItemName and UnitPrice
+            //         copied from the database dish
+            var dishById = dishes.ToDictionary(d => d.Id);
+            var orders = cart
+                .GroupBy(line => dishById[line.MenuItemId].StallId)
+                .Select(group => new Order
+                {
+                    CheckoutId = checkoutId,
+                    CustomerId = user!.Id,
+                    CustomerName = user.FullName,
+                    CustomerPhone = user.PhoneNumber ?? "",
+                    StallId = (int)group.Key,
+                    Status = "Pending", 
+                    OrderDate = DateTime.Now,
+                    OrderItems = group.Select(line =>
+                    {
+                        var dish = dishById[line.MenuItemId];
+                        return new OrderItem
+                        {
+                            MenuItemId = dish.Id,
+                            Quantity = line.Quantity,
+                            ItemName = dish.Name,
+                            UnitPrice = dish.Price
+                        };
+                    }).ToList()
+                })
+                .ToList();
+
+            // TODO 5: _context.Orders.AddRange(...), then ONE await _context.SaveChangesAsync()
+            //         (a single SaveChanges is one transaction: all orders save or none do)
+            _context.Orders.AddRange(orders);
+            await _context.SaveChangesAsync();
+            // TODO 6: only after the save succeeds, clear the cart in the session
+            SaveCart(new List<CartItem>());
+            // TODO 7: redirect to the customer's orders page
+            return RedirectToAction("MyOrders","Orders");
         }
     }
 }
