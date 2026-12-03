@@ -33,7 +33,7 @@ using (var scope = app.Services.CreateScope())
     string[] roles = { "Customer", "Vendor", "Admin" };
     foreach (var role in roles)
     {
-        // TODO: if the role doesn't exist (await roleManager.RoleExistsAsync(role)),
+        //  if the role doesn't exist (await roleManager.RoleExistsAsync(role)),
         //       create it (await roleManager.CreateAsync(new IdentityRole(role)))
         if (!await roleManager.RoleExistsAsync(role))
         {

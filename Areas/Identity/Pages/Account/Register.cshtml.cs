@@ -107,11 +107,11 @@ public class RegisterModel : PageModel
         [Display(Name = "First name")]
         public string FirstName { get; set; } = "";
 
-        // TODO: MiddleName, same pattern (add [Required] only if you decided it's mandatory)
+        // MiddleName, same pattern
         [StringLength(50)]
         [Display(Name = "Middle name")]
         public string? MiddleName { get; set; } = "";
-        // TODO: LastName, same pattern
+        //  LastName, same pattern
         [Required, StringLength(50)]
         [Display(Name = "Last name")]
         public string LastName { get; set; } = "";
@@ -150,9 +150,9 @@ public class RegisterModel : PageModel
 
             if (result.Succeeded)
             {
-                // TODO: check that Input.Role is exactly "Vendor" or "Customer". Never trust a form value
+                // check that Input.Role is exactly "Vendor" or "Customer". Never trust a form value
                 //       blindly, because someone could post "Admin" or anything else.
-                // TODO: await _userManager.AddToRoleAsync(user, Input.Role);
+                //  await _userManager.AddToRoleAsync(user, Input.Role);
                 if (Input.Role == "Customer" || Input.Role == "Vendor")
                 {
                     await _userManager.AddToRoleAsync(user, Input.Role);
