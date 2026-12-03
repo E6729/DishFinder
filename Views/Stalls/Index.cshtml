@@ -1,9 +1,8 @@
-@model IEnumerable<DishFinder.Models.Stall>
+@model DishFinder.ViewModels.StallIndexViewModel
 
 @{
     ViewData["Title"] = "Index";
 }
-
 
 <h1>Stalls</h1>
 
@@ -15,53 +14,146 @@
         <a asp-action="Create" class="btn btn-primary">Create New Stall</a>
     }
 </p>
-<table class="table">   
-    <thead>
-        <tr>
-            <th>
-                @Html.DisplayNameFor(model => model.Name)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Description)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Location)
-            </th>
-            <th>
-                Menu
-            </th>
-            <th></th>
-        </tr>
-    </thead>
-    <tbody>
-@foreach (var item in Model) {
-        <tr>
-            <td>
-                @Html.DisplayFor(model => item.Name)
-            </td>
-            <td>
-                @Html.DisplayFor(model => item.Description)
-            </td>
-            <td>
-                @Html.DisplayFor(model => item.Location)
-            </td>
-            <td>
-                @Html.DisplayFor(model => item.MenuItems)
-            </td>
-                <td>
-                    <a asp-action="Details" asp-route-id="@item.Id">View Menu</a>
-                </td>
-                @if (User.CanManage(item.OwnerId)){
-            <td>
-                <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> |
-                <a asp-action="Delete" asp-route-id="@item.Id">Delete</a>
-                        @if (User.CanManage(item.OwnerId))
+
+<div class="row g-4">
+    <aside class="col-md-3">
+        <div class="card shadow-sm">
+            <div class="card-header bg-light">
+                <h5 class="card-title mb-0">Filter Stalls</h5>
+            </div>
+            <div class="card-body">
+                <form asp-action="Index" method="get">
+                    <div class="mb-3">
+                        <label for="SortBy" class="form-label fw-semibold">Sort by</label>
+                        <select id="SortBy" name="sortBy" class="form-select form-select-sm">
+                            <option value="relevance" selected="@(Model.SortBy == "relevance")">Relevance</option>
+                            <option value="top-rated" selected="@(Model.SortBy == "top-rated")">Top Rated</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <span class="form-label fw-semibold d-block mb-2">Cuisine</span>
+                        @for (var i = 0; i < Model.AvailableCuisines.Count; i++)
                         {
-                            <a asp-controller="MenuItems" asp-action="Create">| Add a dish</a>
+                            var cuisine = Model.AvailableCuisines[i];
+                            var isChecked = Model.SelectedCuisines.Contains(cuisine, StringComparer.OrdinalIgnoreCase);
+                            <div class="form-check">
+                                <input class="form-check-input"
+                                       type="checkbox"
+                                       name="selectedCuisines"
+                                       value="@cuisine"
+                                       id="cuisine_@i"
+                                       checked="@isChecked" />
+                                <label class="form-check-label" for="cuisine_@i">
+                                    @cuisine
+                                </label>
+                            </div>
                         }
-            </td>
-                }
-        </tr>
-}
-    </tbody>
-</table>
+                    </div>
+
+                    <div class="mb-3">
+                        <span class="form-label fw-semibold d-block mb-2">Price (Menu Items)</span>
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <label for="MinPrice" class="form-label small text-muted mb-1">Min (₱)</label>
+                                <input id="MinPrice"
+                                       name="minPrice"
+                                       type="number"
+                                       step="0.01"
+                                       min="0"
+                                       value="@(Model.MinPrice?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))"
+                                       placeholder="0"
+                                       class="form-control form-control-sm" />
+                            </div>
+                            <div class="col-6">
+                                <label for="MaxPrice" class="form-label small text-muted mb-1">Max (₱)</label>
+                                <input id="MaxPrice"
+                                       name="maxPrice"
+                                       type="number"
+                                       step="0.01"
+                                       min="0"
+                                       value="@(Model.MaxPrice?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))"
+                                       placeholder="Any"
+                                       class="form-control form-control-sm" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-sm w-100">Apply Filters</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary btn-sm w-100 mt-2">Clear filters</a>
+                </form>
+            </div>
+        </div>
+    </aside>
+
+    <div class="col-md-9">
+        @if (!Model.Stalls.Any())
+        {
+            <div class="alert alert-info" role="alert">
+                No stalls match your selected filters.
+                <a asp-action="Index" class="alert-link">Clear filters</a> to view all stalls.
+            </div>
+        }
+        else
+        {
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Cuisine</th>
+                        <th>Description</th>
+                        <th>Location</th>
+                        <th>Rating</th>
+                        <th>Menu</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Stalls)
+                    {
+                        <tr>
+                            <td>@item.Name</td>
+                            <td>
+                                @if (!string.IsNullOrWhiteSpace(item.Cuisine))
+                                {
+                                    <span class="badge bg-light text-dark border">@item.Cuisine</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">—</span>
+                                }
+                            </td>
+                            <td>@item.Description</td>
+                            <td>@item.Location</td>
+                            <td>
+                                @if (item.AverageRating.HasValue)
+                                {
+                                    <span class="badge bg-warning text-dark">@item.AverageRating.Value.ToString("0.0") ★ (@item.ReviewCount)</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">Unrated</span>
+                                }
+                            </td>
+                            <td>
+                                <a asp-action="Details" asp-route-id="@item.Id">View Menu</a>
+                            </td>
+                            @if (User.CanManage(item.OwnerId))
+                            {
+                                <td>
+                                    <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> |
+                                    <a asp-action="Delete" asp-route-id="@item.Id">Delete</a> |
+                                    <a asp-controller="MenuItems" asp-action="Create">Add a dish</a>
+                                </td>
+                            }
+                            else
+                            {
+                                <td></td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>

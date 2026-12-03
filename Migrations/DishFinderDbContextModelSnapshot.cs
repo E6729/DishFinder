@@ -218,7 +218,56 @@ namespace DishFinder.Migrations
 
                     b.HasIndex("OrderId");
 
-                    b.ToTable("OrderItem");
+                    b.ToTable("OrderItems");
+                });
+
+            modelBuilder.Entity("DishFinder.Models.Review", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("MenuItemId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserId")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MenuItemId");
+
+                    b.ToTable("Reviews");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Comment = "Crispy tocino and garlic rice!",
+                            CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            MenuItemId = 2,
+                            Rating = 5
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Comment = "Solid breakfast combo.",
+                            CreatedAt = new DateTime(2026, 12, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+                            MenuItemId = 2,
+                            Rating = 4
+                        });
                 });
 
             modelBuilder.Entity("DishFinder.Models.Stall", b =>
@@ -228,6 +277,10 @@ namespace DishFinder.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Cuisine")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("Description")
                         .HasColumnType("nvarchar(max)");
@@ -253,6 +306,7 @@ namespace DishFinder.Migrations
                         new
                         {
                             Id = 1,
+                            Cuisine = "Filipino",
                             Description = "Filipino Breakfast Favorites!",
                             Location = "Stall #1",
                             Name = "Taste of Lagoon"
@@ -260,6 +314,7 @@ namespace DishFinder.Migrations
                         new
                         {
                             Id = 2,
+                            Cuisine = "Burgers & Sandwiches",
                             Description = "Tasty Burgers and Sandwiches",
                             Location = "Stall #2",
                             Name = "Unang Kagat Tinapay Agad"
@@ -440,6 +495,17 @@ namespace DishFinder.Migrations
                     b.Navigation("Order");
                 });
 
+            modelBuilder.Entity("DishFinder.Models.Review", b =>
+                {
+                    b.HasOne("DishFinder.Models.MenuItem", "MenuItem")
+                        .WithMany("Reviews")
+                        .HasForeignKey("MenuItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("MenuItem");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -489,6 +555,11 @@ namespace DishFinder.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("DishFinder.Models.MenuItem", b =>
+                {
+                    b.Navigation("Reviews");
                 });
 
             modelBuilder.Entity("DishFinder.Models.Order", b =>

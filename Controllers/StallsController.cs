@@ -1,8 +1,10 @@
 
 using DishFinder.Extensions;
 using DishFinder.Models;
+using DishFinder.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 
@@ -16,11 +18,88 @@ public class StallsController : Controller
         _context = context;
     }
 
+    private void SetCuisineOptions(string? selectedCuisine = null)
+    {
+        ViewBag.CuisineOptions = new SelectList(Stall.CuisineOptions, selectedCuisine);
+    }
+
     [AllowAnonymous]
     // GET: STALLS
-    public async Task<IActionResult> Index()    
+    public async Task<IActionResult> Index(
+        string? sortBy,
+        List<string>? selectedCuisines,
+        decimal? minPrice,
+        decimal? maxPrice)
     {
-        return View(await _context.Stalls.ToListAsync());
+        var normalizedSort = string.Equals(sortBy, "top-rated", StringComparison.OrdinalIgnoreCase)
+            ? "top-rated"
+            : "relevance";
+
+        var selected = (selectedCuisines ?? new List<string>())
+            .Where(c => !string.IsNullOrWhiteSpace(c))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        IQueryable<Stall> query = _context.Stalls.AsNoTracking();
+
+        if (selected.Count > 0)
+        {
+            query = query.Where(s => s.Cuisine != null && selected.Contains(s.Cuisine));
+        }
+
+        if (minPrice.HasValue || maxPrice.HasValue)
+        {
+            query = query.Where(s => s.MenuItems.Any(m =>
+                (!minPrice.HasValue || m.Price >= minPrice.Value) &&
+                (!maxPrice.HasValue || m.Price <= maxPrice.Value)));
+        }
+
+        var projected = query.Select(s => new StallListItemViewModel
+        {
+            Id = s.Id,
+            Name = s.Name,
+            Description = s.Description,
+            Location = s.Location,
+            Cuisine = s.Cuisine,
+            OwnerId = s.OwnerId,
+            AverageRating = s.MenuItems
+                .SelectMany(m => m.Reviews)
+                .Average(r => (double?)r.Rating),
+            ReviewCount = s.MenuItems
+                .SelectMany(m => m.Reviews)
+                .Count()
+        });
+
+        projected = normalizedSort == "top-rated"
+            ? projected
+                .OrderBy(s => s.AverageRating == null ? 1 : 0)
+                .ThenByDescending(s => s.AverageRating)
+                .ThenBy(s => s.Id)
+            : projected.OrderBy(s => s.Id);
+
+        var dbCuisines = await _context.Stalls
+            .AsNoTracking()
+            .Where(s => !string.IsNullOrWhiteSpace(s.Cuisine))
+            .Select(s => s.Cuisine!)
+            .Distinct()
+            .ToListAsync();
+
+        var availableCuisines = Stall.CuisineOptions
+            .Concat(dbCuisines)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var viewModel = new StallIndexViewModel
+        {
+            SortBy = normalizedSort,
+            SelectedCuisines = selected,
+            MinPrice = minPrice,
+            MaxPrice = maxPrice,
+            AvailableCuisines = availableCuisines,
+            Stalls = await projected.ToListAsync()
+        };
+
+        return View(viewModel);
     }
 
     // GET: STALLS/Details/5
@@ -46,6 +125,7 @@ public class StallsController : Controller
     // GET: STALLS/Create
     public IActionResult Create()
     {
+        SetCuisineOptions();
         return View();
     }
 
@@ -54,7 +134,7 @@ public class StallsController : Controller
     // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create([Bind("Id,Name,Description,Location,MenuItems")] Stall stall)
+    public async Task<IActionResult> Create([Bind("Id,Name,Description,Location,Cuisine")] Stall stall)
     {
         stall.OwnerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
@@ -64,6 +144,7 @@ public class StallsController : Controller
             await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
+        SetCuisineOptions(stall.Cuisine);
         return View(stall);
     }
 
@@ -78,6 +159,7 @@ public class StallsController : Controller
         var stall = await _context.Stalls.FindAsync(id);
         if (stall == null) return NotFound();
         if (!User.CanManage(stall.OwnerId)) return Forbid();//forbid if user is not the stall owner.
+        SetCuisineOptions(stall.Cuisine);
         return View(stall);
     }
 
@@ -86,7 +168,7 @@ public class StallsController : Controller
     // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int? id, [Bind("Id,Name,Description,Location,MenuItems")] Stall stall)
+    public async Task<IActionResult> Edit(int? id, [Bind("Id,Name,Description,Location,Cuisine")] Stall stall)
     {
         /* This is how the code looked like before ownership validation.
          *if (id != stall.Id)
@@ -128,14 +210,16 @@ public class StallsController : Controller
 
         if (ModelState.IsValid)
         {
-            //copy Name, Description, Location from `stall` onto `existing`
+            //copy Name, Description, Location, Cuisine from `stall` onto `existing`
             existing.Name = stall.Name;
             existing.Description = stall.Description; 
             existing.Location = stall.Location;
+            existing.Cuisine = stall.Cuisine;
             //await _context.SaveChangesAsync(); then redirect to Index
             await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
+        SetCuisineOptions(stall.Cuisine);
         return View(stall);
     }
 

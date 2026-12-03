@@ -14,5 +14,6 @@ namespace DishFinder.Models
         public int? StallId { get; set; }
 
         public Stall? Stall { get; set; }
+        public List<Review> Reviews { get; set; } = new();
     }
 }
