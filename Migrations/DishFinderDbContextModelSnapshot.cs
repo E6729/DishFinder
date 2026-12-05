@@ -119,7 +119,7 @@ namespace DishFinder.Migrations
                         new
                         {
                             Id = 1,
-                            Name = "Ulam (Filipino viands)"
+                            Name = "Ulam"
                         },
                         new
                         {
@@ -174,17 +174,12 @@ namespace DishFinder.Migrations
                         new
                         {
                             Id = 12,
-                            Name = "Milk Tea"
-                        },
-                        new
-                        {
-                            Id = 13,
                             Name = "Drinks"
                         },
                         new
                         {
-                            Id = 14,
-                            Name = "Health/Salads"
+                            Id = 13,
+                            Name = "Salads"
                         });
                 });
 
