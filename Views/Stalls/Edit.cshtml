@@ -29,11 +29,11 @@
                 <span asp-validation-for="Location" class="text-danger"></span>
             </div>
             <div class="form-group mb-3">
-                <label asp-for="Cuisine" class="control-label"></label>
-                <select asp-for="Cuisine" class="form-select" asp-items="ViewBag.CuisineOptions">
-                    <option value="">-- Select Cuisine --</option>
+                <label asp-for="CuisineId" class="control-label">Cuisine</label>
+                <select asp-for="CuisineId" class="form-select" asp-items="ViewBag.CuisineOptions">
+                    <option value="">-- Select Cuisine (Optional) --</option>
                 </select>
-                <span asp-validation-for="Cuisine" class="text-danger"></span>
+                <span asp-validation-for="CuisineId" class="text-danger"></span>
             </div>
             @*
             <div class="form-group">

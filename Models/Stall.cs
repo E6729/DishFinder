@@ -10,18 +10,9 @@ namespace DishFinder.Models
         public string? Description { get; set; }
         [Required, StringLength(50)]
         public string Location { get; set; }
-        [StringLength(50)]
-        public string? Cuisine { get; set; }
 
-        public static readonly string[] CuisineOptions =
-        {
-            "Filipino",
-            "Burgers & Sandwiches",
-            "Drinks & Desserts",
-            "Asian",
-            "Fast Food",
-            "Other"
-        };
+        public int? CuisineId { get; set; }
+        public Cuisine? Cuisine { get; set; }
 
         public List<MenuItem> MenuItems { get; set; } = new();
 

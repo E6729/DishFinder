@@ -98,6 +98,96 @@ namespace DishFinder.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("DishFinder.Models.Cuisine", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Cuisines");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Name = "Ulam (Filipino viands)"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Name = "Rice Meals"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Name = "Silog"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Name = "Noodles & Pasta"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Name = "Burgers & Sandwiches"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Name = "Fried Snacks"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Name = "Street Food"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Name = "Appetizers"
+                        },
+                        new
+                        {
+                            Id = 9,
+                            Name = "Desserts"
+                        },
+                        new
+                        {
+                            Id = 10,
+                            Name = "Bakery"
+                        },
+                        new
+                        {
+                            Id = 11,
+                            Name = "Coffee"
+                        },
+                        new
+                        {
+                            Id = 12,
+                            Name = "Milk Tea"
+                        },
+                        new
+                        {
+                            Id = 13,
+                            Name = "Drinks"
+                        },
+                        new
+                        {
+                            Id = 14,
+                            Name = "Health/Salads"
+                        });
+                });
+
             modelBuilder.Entity("DishFinder.Models.MenuItem", b =>
                 {
                     b.Property<int>("Id")
@@ -255,7 +345,7 @@ namespace DishFinder.Migrations
                         new
                         {
                             Id = 1,
-                            Comment = "Crispy tocino and garlic rice!",
+                            Comment = "yummy",
                             CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             MenuItemId = 2,
                             Rating = 5
@@ -263,7 +353,7 @@ namespace DishFinder.Migrations
                         new
                         {
                             Id = 2,
-                            Comment = "Solid breakfast combo.",
+                            Comment = "solid alumsal",
                             CreatedAt = new DateTime(2026, 12, 1, 1, 0, 0, 0, DateTimeKind.Utc),
                             MenuItemId = 2,
                             Rating = 4
@@ -278,9 +368,8 @@ namespace DishFinder.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("Cuisine")
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                    b.Property<int?>("CuisineId")
+                        .HasColumnType("int");
 
                     b.Property<string>("Description")
                         .HasColumnType("nvarchar(max)");
@@ -300,13 +389,15 @@ namespace DishFinder.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CuisineId");
+
                     b.ToTable("Stalls");
 
                     b.HasData(
                         new
                         {
                             Id = 1,
-                            Cuisine = "Filipino",
+                            CuisineId = 3,
                             Description = "Filipino Breakfast Favorites!",
                             Location = "Stall #1",
                             Name = "Taste of Lagoon"
@@ -314,7 +405,7 @@ namespace DishFinder.Migrations
                         new
                         {
                             Id = 2,
-                            Cuisine = "Burgers & Sandwiches",
+                            CuisineId = 5,
                             Description = "Tasty Burgers and Sandwiches",
                             Location = "Stall #2",
                             Name = "Unang Kagat Tinapay Agad"
@@ -506,6 +597,15 @@ namespace DishFinder.Migrations
                     b.Navigation("MenuItem");
                 });
 
+            modelBuilder.Entity("DishFinder.Models.Stall", b =>
+                {
+                    b.HasOne("DishFinder.Models.Cuisine", "Cuisine")
+                        .WithMany("Stalls")
+                        .HasForeignKey("CuisineId");
+
+                    b.Navigation("Cuisine");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -555,6 +655,11 @@ namespace DishFinder.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("DishFinder.Models.Cuisine", b =>
+                {
+                    b.Navigation("Stalls");
                 });
 
             modelBuilder.Entity("DishFinder.Models.MenuItem", b =>

@@ -18,33 +18,39 @@ public class StallsController : Controller
         _context = context;
     }
 
-    private void SetCuisineOptions(string? selectedCuisine = null)
+    private async Task SetCuisineOptionsAsync(int? selectedCuisineId = null)
     {
-        ViewBag.CuisineOptions = new SelectList(Stall.CuisineOptions, selectedCuisine);
+        var cuisines = await _context.Cuisines
+            .AsNoTracking()
+            .OrderBy(c => c.Id)
+            .ToListAsync();
+        ViewBag.CuisineOptions = new SelectList(cuisines, "Id", "Name", selectedCuisineId);
     }
 
     [AllowAnonymous]
     // GET: STALLS
     public async Task<IActionResult> Index(
         string? sortBy,
-        List<string>? selectedCuisines,
+        List<int>? selectedCuisines,
         decimal? minPrice,
         decimal? maxPrice)
     {
-        var normalizedSort = string.Equals(sortBy, "top-rated", StringComparison.OrdinalIgnoreCase)
-            ? "top-rated"
-            : "relevance";
+        var normalizedSort = sortBy?.ToLowerInvariant() switch
+        {
+            "top-rated" => "top-rated",
+            "name" => "name",
+            _ => "relevance"
+        };
 
-        var selected = (selectedCuisines ?? new List<string>())
-            .Where(c => !string.IsNullOrWhiteSpace(c))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
+        var selected = (selectedCuisines ?? new List<int>())
+            .Distinct()
             .ToList();
 
         IQueryable<Stall> query = _context.Stalls.AsNoTracking();
 
         if (selected.Count > 0)
         {
-            query = query.Where(s => s.Cuisine != null && selected.Contains(s.Cuisine));
+            query = query.Where(s => s.CuisineId.HasValue && selected.Contains(s.CuisineId.Value));
         }
 
         if (minPrice.HasValue || maxPrice.HasValue)
@@ -60,7 +66,7 @@ public class StallsController : Controller
             Name = s.Name,
             Description = s.Description,
             Location = s.Location,
-            Cuisine = s.Cuisine,
+            CuisineName = s.Cuisine != null ? s.Cuisine.Name : null,
             OwnerId = s.OwnerId,
             AverageRating = s.MenuItems
                 .SelectMany(m => m.Reviews)
@@ -70,24 +76,30 @@ public class StallsController : Controller
                 .Count()
         });
 
-        projected = normalizedSort == "top-rated"
-            ? projected
+        projected = normalizedSort switch
+        {
+            "top-rated" => projected
                 .OrderBy(s => s.AverageRating == null ? 1 : 0)
                 .ThenByDescending(s => s.AverageRating)
-                .ThenBy(s => s.Id)
-            : projected.OrderBy(s => s.Id);
+                .ThenByDescending(s => s.ReviewCount)
+                .ThenBy(s => s.Name),
+            "name" => projected
+                .OrderBy(s => s.Name)
+                .ThenBy(s => s.Id),
+            _ => projected
+                .OrderBy(s => s.Id)
+                .ThenBy(s => s.Name)
+        };
 
-        var dbCuisines = await _context.Stalls
+        var availableCuisines = await _context.Cuisines
             .AsNoTracking()
-            .Where(s => !string.IsNullOrWhiteSpace(s.Cuisine))
-            .Select(s => s.Cuisine!)
-            .Distinct()
+            .OrderBy(c => c.Id)
+            .Select(c => new CuisineOptionViewModel
+            {
+                Id = c.Id,
+                Name = c.Name
+            })
             .ToListAsync();
-
-        var availableCuisines = Stall.CuisineOptions
-            .Concat(dbCuisines)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
 
         var viewModel = new StallIndexViewModel
         {
@@ -123,9 +135,9 @@ public class StallsController : Controller
     }
 
     // GET: STALLS/Create
-    public IActionResult Create()
+    public async Task<IActionResult> Create()
     {
-        SetCuisineOptions();
+        await SetCuisineOptionsAsync();
         return View();
     }
 
@@ -134,7 +146,7 @@ public class StallsController : Controller
     // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create([Bind("Id,Name,Description,Location,Cuisine")] Stall stall)
+    public async Task<IActionResult> Create([Bind("Id,Name,Description,Location,CuisineId")] Stall stall)
     {
         stall.OwnerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
@@ -144,7 +156,7 @@ public class StallsController : Controller
             await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
-        SetCuisineOptions(stall.Cuisine);
+        await SetCuisineOptionsAsync(stall.CuisineId);
         return View(stall);
     }
 
@@ -159,7 +171,7 @@ public class StallsController : Controller
         var stall = await _context.Stalls.FindAsync(id);
         if (stall == null) return NotFound();
         if (!User.CanManage(stall.OwnerId)) return Forbid();//forbid if user is not the stall owner.
-        SetCuisineOptions(stall.Cuisine);
+        await SetCuisineOptionsAsync(stall.CuisineId);
         return View(stall);
     }
 
@@ -168,7 +180,7 @@ public class StallsController : Controller
     // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int? id, [Bind("Id,Name,Description,Location,Cuisine")] Stall stall)
+    public async Task<IActionResult> Edit(int? id, [Bind("Id,Name,Description,Location,CuisineId")] Stall stall)
     {
         /* This is how the code looked like before ownership validation.
          *if (id != stall.Id)
@@ -210,16 +222,16 @@ public class StallsController : Controller
 
         if (ModelState.IsValid)
         {
-            //copy Name, Description, Location, Cuisine from `stall` onto `existing`
+            //copy Name, Description, Location, CuisineId from `stall` onto `existing`
             existing.Name = stall.Name;
             existing.Description = stall.Description; 
             existing.Location = stall.Location;
-            existing.Cuisine = stall.Cuisine;
+            existing.CuisineId = stall.CuisineId;
             //await _context.SaveChangesAsync(); then redirect to Index
             await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
-        SetCuisineOptions(stall.Cuisine);
+        await SetCuisineOptionsAsync(stall.CuisineId);
         return View(stall);
     }
 

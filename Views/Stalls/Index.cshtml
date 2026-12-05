@@ -19,16 +19,56 @@
     <aside class="col-md-3">
         <div class="card shadow-sm">
             <div class="card-header bg-light">
-                <h5 class="card-title mb-0">Filter Stalls</h5>
+                <h5 class="card-title mb-0">Filters</h5>
             </div>
             <div class="card-body">
                 <form asp-action="Index" method="get">
                     <div class="mb-3">
-                        <label for="SortBy" class="form-label fw-semibold">Sort by</label>
-                        <select id="SortBy" name="sortBy" class="form-select form-select-sm">
-                            <option value="relevance" selected="@(Model.SortBy == "relevance")">Relevance</option>
-                            <option value="top-rated" selected="@(Model.SortBy == "top-rated")">Top Rated</option>
-                        </select>
+                        <span class="form-label fw-semibold d-block mb-2">Sort by</span>
+                        <div class="form-check">
+                            <input class="form-check-input"
+                                   type="radio"
+                                   name="sortBy"
+                                   id="sort_relevance"
+                                   value="relevance"
+                                   checked="@(Model.SortBy == "relevance")" />
+                            <label class="form-check-label" for="sort_relevance">
+                                Relevance
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input"
+                                   type="radio"
+                                   name="sortBy"
+                                   id="sort_top_rated"
+                                   value="top-rated"
+                                   checked="@(Model.SortBy == "top-rated")" />
+                            <label class="form-check-label" for="sort_top_rated">
+                                Top Rated
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input"
+                                   type="radio"
+                                   name="sortBy"
+                                   id="sort_name"
+                                   value="name"
+                                   checked="@(Model.SortBy == "name")" />
+                            <label class="form-check-label" for="sort_name">
+                                Name (A to Z)
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input"
+                                   type="radio"
+                                   name="sortBy"
+                                   id="sort_stall_number"
+                                   value="stall-number"
+                                   disabled />
+                            <label class="form-check-label text-muted" for="sort_stall_number">
+                                Stall Number <span class="badge bg-secondary ms-1">WIP</span>
+                            </label>
+                        </div>
                     </div>
 
                     <div class="mb-3">
@@ -36,23 +76,23 @@
                         @for (var i = 0; i < Model.AvailableCuisines.Count; i++)
                         {
                             var cuisine = Model.AvailableCuisines[i];
-                            var isChecked = Model.SelectedCuisines.Contains(cuisine, StringComparer.OrdinalIgnoreCase);
+                            var isChecked = Model.SelectedCuisines.Contains(cuisine.Id);
                             <div class="form-check">
                                 <input class="form-check-input"
                                        type="checkbox"
                                        name="selectedCuisines"
-                                       value="@cuisine"
-                                       id="cuisine_@i"
+                                       value="@cuisine.Id"
+                                       id="cuisine_@cuisine.Id"
                                        checked="@isChecked" />
-                                <label class="form-check-label" for="cuisine_@i">
-                                    @cuisine
+                                <label class="form-check-label" for="cuisine_@cuisine.Id">
+                                    @cuisine.Name
                                 </label>
                             </div>
                         }
                     </div>
 
                     <div class="mb-3">
-                        <span class="form-label fw-semibold d-block mb-2">Price (Menu Items)</span>
+                        <span class="form-label fw-semibold d-block mb-2">Price</span>
                         <div class="row g-2">
                             <div class="col-6">
                                 <label for="MinPrice" class="form-label small text-muted mb-1">Min (₱)</label>
@@ -96,64 +136,54 @@
         }
         else
         {
-            <table class="table">
-                <thead>
-                    <tr>
-                        <th>Name</th>
-                        <th>Cuisine</th>
-                        <th>Description</th>
-                        <th>Location</th>
-                        <th>Rating</th>
-                        <th>Menu</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var item in Model.Stalls)
-                    {
-                        <tr>
-                            <td>@item.Name</td>
-                            <td>
-                                @if (!string.IsNullOrWhiteSpace(item.Cuisine))
+            <div class="row row-cols-1 row-cols-md-2 g-3">
+                @foreach (var item in Model.Stalls)
+                {
+                    <div class="col">
+                        <div class="card h-100 shadow-sm">
+                            <div class="card-body d-flex flex-column">
+                                <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                                    <h5 class="card-title mb-0">@item.Name</h5>
+                                    @if (item.AverageRating.HasValue)
+                                    {
+                                        <span class="text-nowrap small">
+                                            <span class="text-warning">★</span>
+                                            <span class="fw-bold text-dark">@item.AverageRating.Value.ToString("0.0")</span>
+                                            <span class="text-muted">(@item.ReviewCount)</span>
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small text-nowrap">No rating yet</span>
+                                    }
+                                </div>
+                                <p class="text-muted small mb-2">@item.Location</p>
+                                @if (!string.IsNullOrWhiteSpace(item.CuisineName))
                                 {
-                                    <span class="badge bg-light text-dark border">@item.Cuisine</span>
+                                    <div class="mb-2">
+                                        <span class="badge bg-light text-dark border">@item.CuisineName</span>
+                                    </div>
                                 }
-                                else
+                                @if (!string.IsNullOrWhiteSpace(item.Description))
                                 {
-                                    <span class="text-muted small">—</span>
+                                    <p class="card-text small mb-0">@item.Description</p>
                                 }
-                            </td>
-                            <td>@item.Description</td>
-                            <td>@item.Location</td>
-                            <td>
-                                @if (item.AverageRating.HasValue)
+                            </div>
+                            <div class="card-footer bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-outline-primary btn-sm">View Menu</a>
+                                @if (User.CanManage(item.OwnerId))
                                 {
-                                    <span class="badge bg-warning text-dark">@item.AverageRating.Value.ToString("0.0") ★ (@item.ReviewCount)</span>
+                                    <div class="small">
+                                        <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> |
+                                        <a asp-action="Delete" asp-route-id="@item.Id">Delete</a> |
+                                        <a asp-controller="MenuItems" asp-action="Create">Add a dish</a>
+                                    </div>
                                 }
-                                else
-                                {
-                                    <span class="text-muted small">Unrated</span>
-                                }
-                            </td>
-                            <td>
-                                <a asp-action="Details" asp-route-id="@item.Id">View Menu</a>
-                            </td>
-                            @if (User.CanManage(item.OwnerId))
-                            {
-                                <td>
-                                    <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> |
-                                    <a asp-action="Delete" asp-route-id="@item.Id">Delete</a> |
-                                    <a asp-controller="MenuItems" asp-action="Create">Add a dish</a>
-                                </td>
-                            }
-                            else
-                            {
-                                <td></td>
-                            }
-                        </tr>
-                    }
-                </tbody>
-            </table>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
         }
     </div>
 </div>
