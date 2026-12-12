@@ -68,6 +68,11 @@ namespace DishFinder.Controllers
                     await _userManager.RemoveFromRoleAsync(user, "Customer");
                 }
                 await _userManager.UpdateSecurityStampAsync(user);
+                TempData["Success"] = $"{user.Email} has been promoted to Merchant.";
+            }
+            else
+            {
+                TempData["Error"] = "Unable to promote user to Merchant.";
             }
 
             return RedirectToAction(nameof(Index));

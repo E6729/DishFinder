@@ -11,7 +11,7 @@
 <p>
     @if (User.CanManage(Model.OwnerId))
     {
-        <a asp-controller="MenuItems" asp-action="Create" class="btn btn-primary">Create New</a>
+        <a asp-controller="MenuItems" asp-action="Create" class="btn btn-primary">Add Menu Item</a>
     }
 </p>
 
@@ -36,7 +36,16 @@
                     <td>@item.Name</td>
                     <td>@item.Description</td>
                     <td>@($"₱{item.Price:N2}")</td>
-                    <td>@(item.IsAvailable ? "Available" : "Sold out")</td>
+                    <td>
+                        @if (item.IsAvailable)
+                        {
+                            <span class="badge bg-success">Available</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">Sold Out</span>
+                        }
+                    </td>
                     <td>
                         <partial name="_OrderItemAction" model="item" />
                     </td>

@@ -258,7 +258,7 @@ namespace DishFinder.Controllers
                         CustomerPhone = user.PhoneNumber ?? "",
                         StallId = group.Key,
                         Status = OrderStatus.Pending,
-                        OrderDate = DateTime.Now,
+                        OrderDate = DateTime.UtcNow,
                         OrderItems = group.Select(line =>
                         {
                             var dish = dishById[line.MenuItemId];

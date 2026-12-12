@@ -81,7 +81,7 @@ public class MenuItemsController : Controller
 
         if (!stallOptions.Any())
         {
-            TempData["Message"] = "You need to create a stall before adding menu items.";
+            TempData["Error"] = "You need to create a stall before adding menu items.";
             return RedirectToAction("Create", "Stalls");
         }
 

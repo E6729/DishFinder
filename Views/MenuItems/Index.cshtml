@@ -1,16 +1,16 @@
 @model IEnumerable<DishFinder.Models.MenuItem>
 
 @{
-    ViewData["Title"] = "Index";
+    ViewData["Title"] = "Menu Items";
 }
 
 
-<h1>Foods</h1>
+<h1>Menu Items</h1>
 
 <p>
     @if (User.IsInRole("Vendor") || User.IsInRole("Admin"))
     {
-        <a asp-action="Create" class="btn btn-primary">Add New Food</a>
+        <a asp-action="Create" class="btn btn-primary">Add Menu Item</a>
     }
 </p>
 <table class="table">
@@ -29,7 +29,7 @@
                 Availability
             </th>
             <th>
-                Vendor
+                Stall
             </th>
             <th>
                 Location

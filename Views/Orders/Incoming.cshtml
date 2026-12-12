@@ -29,7 +29,7 @@ else
                     Contact Information
                 </th>
                 <th>
-                    Item Ordered
+                    Menu Items
                 </th>
                 <th>
                     Total Price
@@ -45,7 +45,7 @@ else
             {
                 <tr>
                     <td>@order.Stall?.Name</td>
-                    <td>@order.OrderDate.ToString("MMM d, yyyy h:mm tt")</td>
+                    <td>@order.OrderDate.ToManilaTimeString()</td>
                     <td>@order.CustomerName</td>
                     <td>
                         @order.CustomerPhone
