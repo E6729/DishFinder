@@ -7,6 +7,7 @@ using System.Security.Claims;
 
 namespace DishFinder.Controllers
 {
+    [Authorize]
     public class OrdersController : Controller
     {
 
@@ -21,6 +22,7 @@ namespace DishFinder.Controllers
         public async Task<IActionResult> MyOrders()
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userId)) return Challenge();
             // orders where CustomerId == userId, Include(o => o.Stall) and Include(o => o.OrderItems),
             //       newest first (OrderByDescending on OrderDate)
             var orders = await _context.Orders
@@ -36,6 +38,7 @@ namespace DishFinder.Controllers
         public async Task<IActionResult> Incoming()
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userId)) return Challenge();
             //start from _context.Orders.Include(Stall).Include(OrderItems)
             IQueryable<Order> query = _context.Orders
                 .Include(o => o.Stall)
@@ -55,6 +58,9 @@ namespace DishFinder.Controllers
 
         public async Task<IActionResult> Details(int id)
         {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userId)) return Challenge();
+
             var order = await _context.Orders
                 .Include(o => o.Stall)
                 .Include(o => o.OrderItems)
@@ -62,7 +68,6 @@ namespace DishFinder.Controllers
 
             if (order == null) return NotFound();
 
-            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             var isTheCustomer = order.CustomerId == userId;
 
             if (!isTheCustomer && !User.CanManage(order.Stall?.OwnerId)) return Forbid();
@@ -86,14 +91,16 @@ namespace DishFinder.Controllers
             {
                 return Forbid();
             }
-            //only accept a status that is one of the OrderStatus constants
-            if (!OrderStatus.All.Contains(status))
+            //only accept a valid next status transition
+            if (!OrderStatus.CanTransition(order.Status, status))
             {
-                return BadRequest();
+                TempData["Error"] = $"Cannot change order #{order.Id} from {order.Status} to {status}.";
+                return RedirectToAction(nameof(Incoming));
             }
             //save, then redirect back to Incoming
             order.Status = status;
             await _context.SaveChangesAsync();
+            TempData["Success"] = $"Order #{order.Id} updated to {status}.";
 
             return RedirectToAction(nameof(Incoming));
         }

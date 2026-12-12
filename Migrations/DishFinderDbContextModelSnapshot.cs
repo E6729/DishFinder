@@ -17,7 +17,7 @@ namespace DishFinder.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -295,7 +295,8 @@ namespace DishFinder.Migrations
                         .HasColumnType("int");
 
                     b.Property<decimal>("UnitPrice")
-                        .HasColumnType("decimal(10,2)");
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
 
                     b.HasKey("Id");
 
@@ -369,6 +370,11 @@ namespace DishFinder.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
                     b.Property<string>("Location")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -394,6 +400,7 @@ namespace DishFinder.Migrations
                             Id = 1,
                             CuisineId = 3,
                             Description = "Filipino Breakfast Favorites!",
+                            IsActive = true,
                             Location = "Stall #1",
                             Name = "Taste of Lagoon"
                         },
@@ -402,6 +409,7 @@ namespace DishFinder.Migrations
                             Id = 2,
                             CuisineId = 5,
                             Description = "Tasty Burgers and Sandwiches",
+                            IsActive = true,
                             Location = "Stall #2",
                             Name = "Unang Kagat Tinapay Agad"
                         });
@@ -558,7 +566,7 @@ namespace DishFinder.Migrations
                     b.HasOne("DishFinder.Models.Stall", "Stall")
                         .WithMany()
                         .HasForeignKey("StallId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Stall");
@@ -568,7 +576,8 @@ namespace DishFinder.Migrations
                 {
                     b.HasOne("DishFinder.Models.MenuItem", "MenuItem")
                         .WithMany()
-                        .HasForeignKey("MenuItemId");
+                        .HasForeignKey("MenuItemId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("DishFinder.Models.Order", "Order")
                         .WithMany("OrderItems")

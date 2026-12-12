@@ -20,10 +20,10 @@ else
                     Date Ordered
                 </th>
                 <th>
-                    Vendor
+                    Stall
                 </th>
                 <th>
-                    Item Ordered
+                    Menu Items
                 </th>
                 <th>
                     Quantity
@@ -41,7 +41,7 @@ else
             @foreach (var order in Model)
             {
                 <tr>
-                    <td>@order.OrderDate.ToString("MMM d, yyyy h:mm tt")</td>
+                    <td>@order.OrderDate.ToManilaTimeString()</td>
                     <td>@order.Stall?.Name</td>
                     <td>
                         @foreach (var line in order.OrderItems)

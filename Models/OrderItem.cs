@@ -1,5 +1,4 @@
 ﻿using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
 
 namespace DishFinder.Models
 {
@@ -16,7 +15,6 @@ namespace DishFinder.Models
         public int Quantity { get; set; }
         public string ItemName { get; set; } = "";
 
-        [Column(TypeName = "decimal(10,2)")]
         public decimal UnitPrice { get; set; }
     }
 }
