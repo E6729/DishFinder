@@ -15,20 +15,22 @@ else
     <table class="table">
         <thead>
             <tr>
-                <th>Dish</th>
+                <th>Menu Item</th>
                 <th>Price</th>
                 <th>Quantity</th>
                 <th>Subtotal</th>
+                <th></th>
             </tr>
         </thead>
         <tbody>
             @foreach (var item in Model)
             {
+                var unitPrice = item.Price ?? 0m;
                 <tr>
                     <td>@item.Name</td>
-                    <td>@($"₱{item.Price:N2}")</td>
+                    <td>@($"₱{unitPrice:N2}")</td>
                     <td>@item.Quantity</td>
-                    <td>@(item.Quantity * item.Price)</td>
+                    <td>@($"₱{item.Quantity * unitPrice:N2}")</td>
                     <td>
                         <form asp-controller="Cart" asp-action="Delete" method="post" class="d-inline">
                             <input type="hidden" name="MenuItemId" value="@item.MenuItemId" />
@@ -40,17 +42,14 @@ else
         </tbody>
     </table>
 
-    <p>Total: @($"₱{Model.Sum(item => item.Price * item.Quantity):N2}")</p>
+    <p class="fw-bold">Total: @($"₱{Model.Sum(item => (item.Price ?? 0m) * item.Quantity):N2}")</p>
 
     @if (User.IsInRole("Customer"))
     {
-        <form asp-controller="Cart" asp-action="Checkout" method="post">
+        <form asp-controller="Cart" asp-action="Checkout" method="post"
+              onsubmit="var btn = this.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Submitting...';">
+            <input type="hidden" name="checkoutToken" value="@ViewData["CheckoutToken"]" />
             <button type="submit" class="btn btn-success">Checkout</button>
         </form>
-    }
-    else if (User.Identity?.IsAuthenticated != true)
-    {
-        <a asp-area="Identity" asp-page="/Account/Login"
-           asp-route-returnUrl="@Url.Action("Index", "Cart")">Log in to check out</a>
     }
 }

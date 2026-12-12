@@ -1,0 +1,21 @@
+@model DishFinder.Models.MenuItem
+
+@if (!Model.IsAvailable)
+{
+    <button type="button" class="btn btn-secondary btn-sm" disabled>Sold Out</button>
+}
+else if (User.IsInRole("Customer"))
+{
+    <form asp-controller="Cart" asp-action="Add" method="post" class="d-inline"
+          onsubmit="this.querySelector('button[type=submit]').disabled = true;">
+        <input type="hidden" name="MenuItemId" value="@Model.Id" />
+        <button type="submit" class="btn btn-primary btn-sm">Order</button>
+    </form>
+}
+else if (User.Identity?.IsAuthenticated != true)
+{
+    <a asp-area="Identity"
+       asp-page="/Account/Login"
+       asp-route-returnUrl="@(Context.Request.Path + Context.Request.QueryString)"
+       class="btn btn-warning btn-sm">Log in to Order</a>
+}

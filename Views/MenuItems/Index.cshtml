@@ -35,6 +35,7 @@
                 Location
             </th>
             <th></th>
+            <th></th>
         </tr>
     </thead>
     <tbody>
@@ -67,33 +68,15 @@
             </td>
 
             <td>
-                    @if(User.IsInRole("Customer")){
-                        if (!User.IsInRole("Vendor") && !User.IsInRole("Customer"))
-                        {
-                            <form asp-controller="Cart" asp-action="Add" method="post">
-                                <input type="hidden" name="MenuItemId" value="@item.Id" />
-                                <button type="submit" class="btn btn-warning btn-sm">Log in to Order</button>
-                            </form>
-                        }
-                        else if (item.IsAvailable == true)
-                        {
-                            <form asp-controller="Cart" asp-action="Add" method="post">
-                                <input type="hidden" name="MenuItemId" value="@item.Id" />
-                                <button type="submit" class="btn btn-primary btn-sm">Order</button>
-                            </form>
-                        }
-                        else
-                        {
-                            <button class="btn btn-secondary btn-sm" disabled>Sold Out</button>
-                        }
-                    }
+                <partial name="_OrderItemAction" model="item" />
             </td>
-                @if (User.CanManage(item.Stall?.OwnerId)){
             <td>
-                <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> |
-                <a asp-action="Delete" asp-route-id="@item.Id">Delete</a>
-            </td>
+                @if (User.CanManage(item.Stall?.OwnerId))
+                {
+                    <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> @:|
+                    <a asp-action="Delete" asp-route-id="@item.Id">Delete</a>
                 }
+            </td>
         </tr>
 }
     </tbody>

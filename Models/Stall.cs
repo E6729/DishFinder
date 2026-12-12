@@ -6,10 +6,10 @@ namespace DishFinder.Models
     {
         public int Id { get; set; }
         [Required, StringLength(100)]
-        public string Name { get; set; }
+        public string Name { get; set; } = "";
         public string? Description { get; set; }
         [Required, StringLength(50)]
-        public string Location { get; set; }
+        public string Location { get; set; } = "";
 
         public int? CuisineId { get; set; }
         public Cuisine? Cuisine { get; set; }

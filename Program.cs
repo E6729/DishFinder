@@ -46,11 +46,24 @@ using (var scope = app.Services.CreateScope())
     //   - new ApplicationUser { UserName = adminEmail, Email = adminEmail, EmailConfirmed = true }
     //   - await userManager.CreateAsync(user, adminPassword)
     //   - await userManager.AddToRoleAsync(user, "Admin")
-    if(adminEmail != null && adminPassword != null && (await userManager.FindByEmailAsync(adminEmail)) == null)
+    if (adminEmail != null && adminPassword != null && (await userManager.FindByEmailAsync(adminEmail)) == null)
     {
-        var user = new ApplicationUser { UserName = adminEmail, Email = adminEmail, EmailConfirmed = true };
-        await userManager.CreateAsync(user, adminPassword);
-        await userManager.AddToRoleAsync(user, "Admin");
+        var user = new ApplicationUser { UserName = adminEmail, Email = adminEmail, EmailConfirmed = true, FirstName = "Admin" };
+        var createResult = await userManager.CreateAsync(user, adminPassword);
+        if (createResult.Succeeded)
+        {
+            var roleResult = await userManager.AddToRoleAsync(user, "Admin");
+            if (!roleResult.Succeeded)
+            {
+                app.Logger.LogError("Failed to assign Admin role to seeded admin: {Errors}",
+                    string.Join(", ", roleResult.Errors.Select(e => e.Description)));
+            }
+        }
+        else
+        {
+            app.Logger.LogError("Failed to seed admin account: {Errors}",
+                string.Join(", ", createResult.Errors.Select(e => e.Description)));
+        }
     }
 }
 

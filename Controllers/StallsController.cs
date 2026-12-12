@@ -76,9 +76,23 @@ public class StallsController : Controller
             query = query.Where(s => s.CuisineId.HasValue && selected.Contains(s.CuisineId.Value));
         }
 
+        if (minPrice.HasValue && minPrice.Value < 0)
+        {
+            minPrice = 0;
+        }
+        if (maxPrice.HasValue && maxPrice.Value < 0)
+        {
+            maxPrice = 0;
+        }
+        if (minPrice.HasValue && maxPrice.HasValue && minPrice.Value > maxPrice.Value)
+        {
+            (minPrice, maxPrice) = (maxPrice, minPrice);
+        }
+
         if (minPrice.HasValue || maxPrice.HasValue)
         {
             query = query.Where(s => s.MenuItems.Any(m =>
+                m.IsAvailable &&
                 (!minPrice.HasValue || m.Price >= minPrice.Value) &&
                 (!maxPrice.HasValue || m.Price <= maxPrice.Value)));
         }
