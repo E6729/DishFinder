@@ -1,0 +1,38 @@
+@model DishFinder.ViewModels.StallFormViewModel
+
+<div class="mb-3">
+    <label asp-for="Name" class="form-label"></label>
+    <input asp-for="Name" class="form-control" />
+    <span asp-validation-for="Name" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Description" class="form-label"></label>
+    <input asp-for="Description" class="form-control" />
+    <span asp-validation-for="Description" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Location" class="form-label"></label>
+    <input asp-for="Location" class="form-control" />
+    <span asp-validation-for="Location" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="CuisineId" class="form-label">Cuisine</label>
+    <select asp-for="CuisineId" class="form-select" asp-items="Model.CuisineOptions">
+        <option value="">-- Select Cuisine (Optional) --</option>
+    </select>
+    <span asp-validation-for="CuisineId" class="text-danger"></span>
+</div>
+
+@if (User.IsInRole("Admin"))
+{
+    <div class="mb-3">
+        <label asp-for="OwnerId" class="form-label">Merchant Owner</label>
+        <select asp-for="OwnerId" class="form-select" asp-items="Model.OwnerOptions">
+            <option value="">-- Unassigned --</option>
+        </select>
+        <span asp-validation-for="OwnerId" class="text-danger"></span>
+    </div>
+}

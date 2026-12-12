@@ -1,0 +1,33 @@
+@model DishFinder.ViewModels.MenuItemFormViewModel
+
+<div class="mb-3">
+    <label asp-for="Name" class="form-label"></label>
+    <input asp-for="Name" class="form-control" />
+    <span asp-validation-for="Name" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Price" class="form-label"></label>
+    <input asp-for="Price" class="form-control" />
+    <span asp-validation-for="Price" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Description" class="form-label"></label>
+    <input asp-for="Description" class="form-control" />
+    <span asp-validation-for="Description" class="text-danger"></span>
+</div>
+
+<div class="form-check mb-3">
+    <input asp-for="IsAvailable" class="form-check-input" />
+    <label asp-for="IsAvailable" class="form-check-label">Available</label>
+    <span asp-validation-for="IsAvailable" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="StallId" class="form-label">Stall</label>
+    <select asp-for="StallId" class="form-select" asp-items="Model.StallOptions">
+        <option value="">-- Select a Stall --</option>
+    </select>
+    <span asp-validation-for="StallId" class="text-danger"></span>
+</div>

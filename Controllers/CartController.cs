@@ -50,9 +50,11 @@ namespace DishFinder.Controllers
         public async Task<IActionResult> Add(int MenuItemId)
         {
             // 1. Find the dish in the database (same as how StallsController.Details does it)
-            var item = await _context.MenuItems.FindAsync(MenuItemId);
+            var item = await _context.MenuItems
+                .Include(m => m.Stall)
+                .FirstOrDefaultAsync(m => m.Id == MenuItemId);
             //    What happens if it's not found?
-            if(item == null)
+            if (item == null || item.Stall == null || !item.Stall.IsActive)
             {
                 return NotFound();
             }
@@ -89,6 +91,8 @@ namespace DishFinder.Controllers
             return View(GetCart());
         }
 
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Delete(int? MenuItemId)
         {
             if (MenuItemId == null)
@@ -123,12 +127,13 @@ namespace DishFinder.Controllers
             //         use the database values.
             var ids = cart.Select(c => c.MenuItemId).ToList();
             var dishes = await _context.MenuItems
+                .Include(m => m.Stall)
                 .Where(m => ids.Contains(m.Id))
                 .ToListAsync();
 
             // TODO 2: if any dish is missing or !IsAvailable, don't place anything; go back to the
             //         cart with a message (TempData is useful for this)
-            if (dishes.Count != ids.Count || dishes.Any(d => !d.IsAvailable))
+            if (dishes.Count != ids.Count || dishes.Any(d => !d.IsAvailable || d.Stall == null || !d.Stall.IsActive))
             {
                 TempData["Error"] = "One or more items in your cart are no longer available.";
                 return RedirectToAction(nameof(Cart));

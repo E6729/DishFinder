@@ -1,8 +1,10 @@
 
+using DishFinder.Data;
 using DishFinder.Extensions;
 using DishFinder.Models;
 using DishFinder.ViewModels;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -12,19 +14,40 @@ using System.Security.Claims;
 public class StallsController : Controller
 {
     private readonly DishFinderDbContext _context;
+    private readonly UserManager<ApplicationUser> _userManager;
 
-    public StallsController(DishFinderDbContext context)
+    public StallsController(DishFinderDbContext context, UserManager<ApplicationUser> userManager)
     {
         _context = context;
+        _userManager = userManager;
     }
 
-    private async Task SetCuisineOptionsAsync(int? selectedCuisineId = null)
+    private async Task PopulateFormOptionsAsync(StallFormViewModel model)
     {
         var cuisines = await _context.Cuisines
             .AsNoTracking()
             .OrderBy(c => c.Id)
             .ToListAsync();
-        ViewBag.CuisineOptions = new SelectList(cuisines, "Id", "Name", selectedCuisineId);
+        model.CuisineOptions = cuisines.Select(c => new SelectListItem
+        {
+            Value = c.Id.ToString(),
+            Text = c.Name,
+            Selected = c.Id == model.CuisineId
+        }).ToList();
+
+        if (User.IsInRole("Admin"))
+        {
+            var vendors = await _userManager.GetUsersInRoleAsync("Vendor");
+            model.OwnerOptions = vendors
+                .OrderBy(u => u.Email)
+                .Select(u => new SelectListItem
+                {
+                    Value = u.Id,
+                    Text = string.IsNullOrWhiteSpace(u.FullName) ? (u.Email ?? u.UserName ?? u.Id) : $"{u.FullName} ({u.Email})",
+                    Selected = u.Id == model.OwnerId
+                })
+                .ToList();
+        }
     }
 
     [AllowAnonymous]
@@ -46,7 +69,7 @@ public class StallsController : Controller
             .Distinct()
             .ToList();
 
-        IQueryable<Stall> query = _context.Stalls.AsNoTracking();
+        IQueryable<Stall> query = _context.Stalls.AsNoTracking().Where(s => s.IsActive);
 
         if (selected.Count > 0)
         {
@@ -126,7 +149,7 @@ public class StallsController : Controller
         var stall = await _context.Stalls
             .Include(stall => stall.MenuItems)
             .FirstOrDefaultAsync(m => m.Id == id);
-        if (stall == null)
+        if (stall == null || (!stall.IsActive && !User.CanManage(stall.OwnerId)))
         {
             return NotFound();
         }
@@ -137,27 +160,56 @@ public class StallsController : Controller
     // GET: STALLS/Create
     public async Task<IActionResult> Create()
     {
-        await SetCuisineOptionsAsync();
-        return View();
+        var model = new StallFormViewModel();
+        await PopulateFormOptionsAsync(model);
+        return View(model);
     }
 
     // POST: STALLS/Create
-    // To protect from overposting attacks, enable the specific properties you want to bind to.
-    // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create([Bind("Id,Name,Description,Location,CuisineId")] Stall stall)
+    public async Task<IActionResult> Create(StallFormViewModel model)
     {
-        stall.OwnerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (model.CuisineId.HasValue && !await _context.Cuisines.AnyAsync(c => c.Id == model.CuisineId.Value))
+        {
+            ModelState.AddModelError(nameof(model.CuisineId), "Selected cuisine does not exist.");
+        }
+
+        string? ownerId;
+        if (User.IsInRole("Admin"))
+        {
+            ownerId = string.IsNullOrWhiteSpace(model.OwnerId) ? null : model.OwnerId;
+            if (ownerId != null)
+            {
+                var owner = await _userManager.FindByIdAsync(ownerId);
+                if (owner == null || !await _userManager.IsInRoleAsync(owner, "Vendor"))
+                {
+                    ModelState.AddModelError(nameof(model.OwnerId), "Selected merchant does not exist.");
+                }
+            }
+        }
+        else
+        {
+            ownerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        }
 
         if (ModelState.IsValid)
         {
+            var stall = new Stall
+            {
+                Name = model.Name,
+                Description = model.Description,
+                Location = model.Location,
+                CuisineId = model.CuisineId,
+                OwnerId = ownerId
+            };
             _context.Add(stall);
             await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
-        await SetCuisineOptionsAsync(stall.CuisineId);
-        return View(stall);
+
+        await PopulateFormOptionsAsync(model);
+        return View(model);
     }
 
     // GET: STALLS/Edit/5
@@ -169,70 +221,64 @@ public class StallsController : Controller
         }
 
         var stall = await _context.Stalls.FindAsync(id);
-        if (stall == null) return NotFound();
+        if (stall == null || !stall.IsActive) return NotFound();
         if (!User.CanManage(stall.OwnerId)) return Forbid();//forbid if user is not the stall owner.
-        await SetCuisineOptionsAsync(stall.CuisineId);
-        return View(stall);
+
+        var model = new StallFormViewModel
+        {
+            Id = stall.Id,
+            Name = stall.Name,
+            Description = stall.Description,
+            Location = stall.Location,
+            CuisineId = stall.CuisineId,
+            OwnerId = stall.OwnerId
+        };
+        await PopulateFormOptionsAsync(model);
+        return View(model);
     }
 
     // POST: STALLS/Edit/5
-    // To protect from overposting attacks, enable the specific properties you want to bind to.
-    // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int? id, [Bind("Id,Name,Description,Location,CuisineId")] Stall stall)
+    public async Task<IActionResult> Edit(int? id, StallFormViewModel model)
     {
-        /* This is how the code looked like before ownership validation.
-         *if (id != stall.Id)
-        {
-            return NotFound();
-        }
-        if (!User.CanManage(stall.OwnerId))
-        {
-            return Forbid();
-        }
-
-        if (ModelState.IsValid)
-        {
-            try
-            {
-                _context.Update(stall);
-                await _context.SaveChangesAsync();
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                if (!StallExists(stall.Id))
-                {
-                    return NotFound();
-                }
-                else
-                {
-                    throw;
-                }
-            }
-            return RedirectToAction(nameof(Index));
-        }
-        return View(stall);*/
-        if (id != stall.Id) return NotFound();
+        if (id == null || id != model.Id) return NotFound();
 
         var existing = await _context.Stalls.FindAsync(id);
-        if (existing == null) return NotFound();
+        if (existing == null || !existing.IsActive) return NotFound();
         // owner check -> Forbid()
         if (!User.CanManage(existing.OwnerId)) return Forbid();
 
+        if (model.CuisineId.HasValue && !await _context.Cuisines.AnyAsync(c => c.Id == model.CuisineId.Value))
+        {
+            ModelState.AddModelError(nameof(model.CuisineId), "Selected cuisine does not exist.");
+        }
+
+        if (User.IsInRole("Admin") && !string.IsNullOrWhiteSpace(model.OwnerId))
+        {
+            var owner = await _userManager.FindByIdAsync(model.OwnerId);
+            if (owner == null || !await _userManager.IsInRoleAsync(owner, "Vendor"))
+            {
+                ModelState.AddModelError(nameof(model.OwnerId), "Selected merchant does not exist.");
+            }
+        }
+
         if (ModelState.IsValid)
         {
-            //copy Name, Description, Location, CuisineId from `stall` onto `existing`
-            existing.Name = stall.Name;
-            existing.Description = stall.Description; 
-            existing.Location = stall.Location;
-            existing.CuisineId = stall.CuisineId;
-            //await _context.SaveChangesAsync(); then redirect to Index
+            existing.Name = model.Name;
+            existing.Description = model.Description;
+            existing.Location = model.Location;
+            existing.CuisineId = model.CuisineId;
+            if (User.IsInRole("Admin"))
+            {
+                existing.OwnerId = string.IsNullOrWhiteSpace(model.OwnerId) ? null : model.OwnerId;
+            }
             await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
-        await SetCuisineOptionsAsync(stall.CuisineId);
-        return View(stall);
+
+        await PopulateFormOptionsAsync(model);
+        return View(model);
     }
 
     // GET: STALLS/Delete/5
@@ -245,7 +291,7 @@ public class StallsController : Controller
   
         var stall = await _context.Stalls
             .FirstOrDefaultAsync(m => m.Id == id);
-        if (stall == null)
+        if (stall == null || !stall.IsActive)
         {
             return NotFound();
         }
@@ -262,8 +308,15 @@ public class StallsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int? id)
     {
-            var stall = await _context.Stalls.FindAsync(id);
-        if(stall == null)
+        if (id == null)
+        {
+            return NotFound();
+        }
+
+        var stall = await _context.Stalls
+            .Include(s => s.MenuItems)
+            .FirstOrDefaultAsync(s => s.Id == id);
+        if (stall == null || !stall.IsActive)
         {
             return NotFound();
         }
@@ -271,9 +324,28 @@ public class StallsController : Controller
         {
             return Forbid();
         }
-        if (stall != null)
+
+        var menuItemIds = stall.MenuItems.Select(m => m.Id).ToList();
+        var hasOrders = await _context.Orders.AnyAsync(o => o.StallId == stall.Id)
+            || (menuItemIds.Count > 0 && await _context.OrderItems.AnyAsync(oi => oi.MenuItemId.HasValue && menuItemIds.Contains(oi.MenuItemId.Value)));
+
+        if (hasOrders)
         {
+            stall.IsActive = false;
+            foreach (var item in stall.MenuItems)
+            {
+                item.IsAvailable = false;
+            }
+            TempData["Success"] = $"Stall \"{stall.Name}\" has existing orders and was deactivated so order history is preserved.";
+        }
+        else
+        {
+            if (stall.MenuItems.Count > 0)
+            {
+                _context.MenuItems.RemoveRange(stall.MenuItems);
+            }
             _context.Stalls.Remove(stall);
+            TempData["Success"] = $"Stall \"{stall.Name}\" was deleted.";
         }
 
         await _context.SaveChangesAsync();

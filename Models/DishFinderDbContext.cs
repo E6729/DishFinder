@@ -23,7 +23,21 @@ namespace DishFinder.Models
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+            modelBuilder.Entity<Stall>().Property(s => s.IsActive).HasDefaultValue(true);
             modelBuilder.Entity<MenuItem>().Property(m => m.Price).HasPrecision(18, 2);
+            modelBuilder.Entity<OrderItem>().Property(oi => oi.UnitPrice).HasPrecision(18, 2);
+
+            modelBuilder.Entity<Order>()
+                .HasOne(o => o.Stall)
+                .WithMany()
+                .HasForeignKey(o => o.StallId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<OrderItem>()
+                .HasOne(oi => oi.MenuItem)
+                .WithMany()
+                .HasForeignKey(oi => oi.MenuItemId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<Cuisine>().HasData(
                 new Cuisine { Id = 1, Name = "Ulam" },

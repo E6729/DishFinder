@@ -17,6 +17,8 @@ namespace DishFinder.Models
         public List<MenuItem> MenuItems { get; set; } = new();
 
         public string? OwnerId { get; set; }
+
+        public bool IsActive { get; set; } = true;
     }
 }
     

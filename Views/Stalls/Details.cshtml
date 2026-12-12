@@ -9,7 +9,7 @@
 <p>@Model.Description</p>
 <p class="text-muted">@Model.Location</p>
 <p>
-    @if (User.IsInRole("Vendor") || User.IsInRole("Admin"))
+    @if (User.CanManage(Model.OwnerId))
     {
         <a asp-controller="MenuItems" asp-action="Create" class="btn btn-primary">Create New</a>
     }

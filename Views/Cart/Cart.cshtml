@@ -29,7 +29,12 @@ else
                     <td>@($"₱{item.Price:N2}")</td>
                     <td>@item.Quantity</td>
                     <td>@(item.Quantity * item.Price)</td>
-                    <td><a asp-controller="Cart" asp-action="Delete" asp-route-MenuItemId="@item.MenuItemId">Delete</a></td>
+                    <td>
+                        <form asp-controller="Cart" asp-action="Delete" method="post" class="d-inline">
+                            <input type="hidden" name="MenuItemId" value="@item.MenuItemId" />
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                        </form>
+                    </td>
                 </tr>
             }
         </tbody>
