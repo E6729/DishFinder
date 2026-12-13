@@ -4,7 +4,7 @@
     {
         public int Id { get; set; }
         public string? CustomerName { get; set; } = "";
-        public DateTime OrderDate { get; set; } = DateTime.Now;
+        public DateTime OrderDate { get; set; } = DateTime.UtcNow;
         public string? Status { get; set; } = "Pending";
         public List<OrderItem> OrderItems { get; set; } = new();
         public Guid CheckoutId { get; set; }        // same value for every order from one checkout

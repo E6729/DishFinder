@@ -80,9 +80,6 @@ public class RegisterModel : PageModel
         [EmailAddress]
         [Display(Name = "Email")]
         public string Email { get; set; } = default!;
-        [Required]
-        [Display(Name = "I am a")]
-        public string Role { get; set; } = "Customer,Vendor"; 
 
         /// <summary>
         ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
@@ -126,13 +123,17 @@ public class RegisterModel : PageModel
 
     public async Task OnGetAsync(string? returnUrl = null)
     {
-        ReturnUrl = returnUrl;
+        ReturnUrl = !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl)
+            ? returnUrl
+            : Url.Content("~/");
         ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
     }
 
     public async Task<IActionResult> OnPostAsync(string? returnUrl = null)
     {
-        returnUrl ??= Url.Content("~/");
+        returnUrl = !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl)
+            ? returnUrl
+            : Url.Content("~/");
         ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
         if (ModelState.IsValid)
         {
@@ -150,12 +151,14 @@ public class RegisterModel : PageModel
 
             if (result.Succeeded)
             {
-                // check that Input.Role is exactly "Vendor" or "Customer". Never trust a form value
-                //       blindly, because someone could post "Admin" or anything else.
-                //  await _userManager.AddToRoleAsync(user, Input.Role);
-                if (Input.Role == "Customer" || Input.Role == "Vendor")
+                var roleResult = await _userManager.AddToRoleAsync(user, "Customer");
+                if (!roleResult.Succeeded)
                 {
-                    await _userManager.AddToRoleAsync(user, Input.Role);
+                    _logger.LogError("Failed to assign Customer role to user {UserId}: {Errors}",
+                        user.Id, string.Join(", ", roleResult.Errors.Select(e => e.Description)));
+                    await _userManager.DeleteAsync(user);
+                    ModelState.AddModelError(string.Empty, "Unable to complete registration. Please try again.");
+                    return Page();
                 }
                 _logger.LogInformation("User created a new account with password.");
 

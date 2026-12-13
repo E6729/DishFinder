@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using DishFinder.Models;
+using DishFinder.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using DishFinder.Extensions;
 using Microsoft.AspNetCore.Authorization;
@@ -19,11 +20,25 @@ public class MenuItemsController : Controller
 
     private IQueryable<Stall> GetManageableStalls()//Helper for the dropdown menu.
     {
-        // if the user is an Admin, return all stalls (_context.Stalls)
-        if (User.IsInRole("Admin")) return _context.Stalls;
-        //  otherwise only stalls where OwnerId equals the current user's id
+        // if the user is an Admin, return all active stalls
+        if (User.IsInRole("Admin")) return _context.Stalls.Where(s => s.IsActive);
+        //  otherwise only active stalls where OwnerId equals the current user's id
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        return _context.Stalls.Where(s => s.OwnerId == userId);
+        return _context.Stalls.Where(s => s.IsActive && s.OwnerId == userId);
+    }
+
+    private async Task<List<SelectListItem>> GetManageableStallOptionsAsync(int? selectedStallId = null)
+    {
+        var stalls = await GetManageableStalls()
+            .AsNoTracking()
+            .OrderBy(s => s.Name)
+            .ToListAsync();
+        return stalls.Select(s => new SelectListItem
+        {
+            Value = s.Id.ToString(),
+            Text = s.Name,
+            Selected = s.Id == selectedStallId
+        }).ToList();
     }
 
     // GET: MENUITEMS
@@ -32,6 +47,7 @@ public class MenuItemsController : Controller
     {
         var menuItems = await _context.MenuItems
             .Include(m => m.Stall)
+            .Where(m => m.Stall != null && m.Stall.IsActive)
             .ToListAsync();
 
         return View(menuItems);
@@ -50,7 +66,7 @@ public class MenuItemsController : Controller
         var menuitem = await _context.MenuItems
             .Include(m => m.Stall)
             .FirstOrDefaultAsync(m => m.Id == id);
-        if (menuitem == null)
+        if (menuitem == null || (menuitem.Stall != null && !menuitem.Stall.IsActive && !User.CanManage(menuitem.Stall.OwnerId)))
         {
             return NotFound();
         }
@@ -61,41 +77,48 @@ public class MenuItemsController : Controller
     // GET: MENUITEMS/Create
     public async Task<IActionResult> Create()
     {
-        var stalls = await GetManageableStalls().ToListAsync();
+        var stallOptions = await GetManageableStallOptionsAsync();
 
-        if (!stalls.Any())
+        if (!stallOptions.Any())
         {
-            TempData["Message"] = "You need to create a stall before adding foods.";
+            TempData["Error"] = "You need to create a stall before adding menu items.";
             return RedirectToAction("Create", "Stalls");
         }
-        ViewData["StallId"] = new SelectList(GetManageableStalls(), "Id", "Name");
-        
-        return View();
+
+        return View(new MenuItemFormViewModel { StallOptions = stallOptions });
     }
 
     // POST: MENUITEMS/Create
-    // To protect from overposting attacks, enable the specific properties you want to bind to.
-    // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create([Bind("Id,Name,Price,Description,IsAvailable,StallId")] MenuItem menuitem)
+    public async Task<IActionResult> Create(MenuItemFormViewModel model)
     {
-        // load the stall with Id == menuItem.StallId.
-        //       If it doesn't exist, or !User.CanManage(thatStall.OwnerId), return Forbid()
-        //       (catches a tampered dropdown value)
-        var stall = await _context.Stalls.FindAsync(menuitem.StallId);
-        if (stall == null || !User.CanManage(stall.OwnerId))
+        if (model.StallId.HasValue)
         {
-            return Forbid();
+            var stall = await _context.Stalls.FindAsync(model.StallId.Value);
+            if (stall == null || !stall.IsActive || !User.CanManage(stall.OwnerId))
+            {
+                return Forbid();
+            }
         }
+
         if (ModelState.IsValid)
         {
+            var menuitem = new MenuItem
+            {
+                Name = model.Name,
+                Price = model.Price,
+                Description = model.Description,
+                IsAvailable = model.IsAvailable,
+                StallId = model.StallId
+            };
             _context.Add(menuitem);
             await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
-        ViewData["StallId"] = new SelectList(GetManageableStalls(),"Id", "Name", menuitem.StallId);
-        return View(menuitem);
+
+        model.StallOptions = await GetManageableStallOptionsAsync(model.StallId);
+        return View(model);
     }
 
     // GET: MENUITEMS/Edit/5
@@ -109,26 +132,34 @@ public class MenuItemsController : Controller
         var menuitem = await _context.MenuItems
             .Include(m => m.Stall)
             .FirstOrDefaultAsync(m => m.Id == id);
-        if (!User.CanManage(menuitem.Stall?.OwnerId))
-        {
-            return Forbid();
-        }
-        ViewData["StallId"] = new SelectList(GetManageableStalls(), "Id", "Name", menuitem.StallId);
         if (menuitem == null)
         {
             return NotFound();
         }
-        return View(menuitem);
+        if (!User.CanManage(menuitem.Stall?.OwnerId))
+        {
+            return Forbid();
+        }
+
+        var model = new MenuItemFormViewModel
+        {
+            Id = menuitem.Id,
+            Name = menuitem.Name,
+            Price = menuitem.Price,
+            Description = menuitem.Description,
+            IsAvailable = menuitem.IsAvailable,
+            StallId = menuitem.StallId,
+            StallOptions = await GetManageableStallOptionsAsync(menuitem.StallId)
+        };
+        return View(model);
     }
 
     // POST: MENUITEMS/Edit/5
-    // To protect from overposting attacks, enable the specific properties you want to bind to.
-    // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int? id, [Bind("Id,Name,Price,Description,IsAvailable,StallId")] MenuItem menuitem)
+    public async Task<IActionResult> Edit(int? id, MenuItemFormViewModel model)
     {
-        if (id != menuitem.Id)
+        if (id == null || id != model.Id)
         {
             return NotFound();
         }
@@ -143,40 +174,26 @@ public class MenuItemsController : Controller
         {
             return Forbid();
         }
-        var targetStall = await _context.Stalls.FindAsync(menuitem.StallId);
-        if (targetStall == null || !User.CanManage(targetStall.OwnerId)) return Forbid();
+
+        if (model.StallId.HasValue)
+        {
+            var targetStall = await _context.Stalls.FindAsync(model.StallId.Value);
+            if (targetStall == null || !targetStall.IsActive || !User.CanManage(targetStall.OwnerId)) return Forbid();
+        }
 
         if (ModelState.IsValid)
         {
-            // copy Name, Description, Price, IsAvailable, StallId from `posted` onto `existing`
-            //  save and redirect
-            existing.Name = menuitem.Name;
-            existing.Price = menuitem.Price;
-            existing.Description = menuitem.Description;
-            existing.IsAvailable = menuitem.IsAvailable;
-            existing.StallId = menuitem.StallId;
-            /*Obsolete code from before user validation.
-             * try
-            {
-                _context.Update(menuitem);
-                await _context.SaveChangesAsync();
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                if (!MenuItemExists(menuitem.Id))
-                {
-                    return NotFound();
-                }
-                else
-                {
-                    throw;
-                }
-            }*/
+            existing.Name = model.Name;
+            existing.Price = model.Price;
+            existing.Description = model.Description;
+            existing.IsAvailable = model.IsAvailable;
+            existing.StallId = model.StallId;
             await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
-        ViewData["StallId"] = new SelectList(GetManageableStalls(), "Id", "Name", menuitem.StallId);
-        return View(menuitem);
+
+        model.StallOptions = await GetManageableStallOptionsAsync(model.StallId);
+        return View(model);
     }
 
     // GET: MENUITEMS/Delete/5
@@ -220,8 +237,16 @@ public class MenuItemsController : Controller
             return Forbid();
         }
 
+        var hasOrders = await _context.OrderItems.AnyAsync(oi => oi.MenuItemId == menuitem.Id);
+        if (hasOrders)
+        {
+            TempData["Error"] = $"Menu item \"{menuitem.Name}\" has existing orders and cannot be deleted. Mark it as unavailable instead.";
+            return RedirectToAction(nameof(Index));
+        }
+
         _context.MenuItems.Remove(menuitem);
         await _context.SaveChangesAsync();
+        TempData["Success"] = $"Menu item \"{menuitem.Name}\" was deleted.";
         return RedirectToAction(nameof(Index));
     }
 

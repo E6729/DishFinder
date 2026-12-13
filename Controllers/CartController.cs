@@ -4,6 +4,7 @@ using DishFinder.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using System.Collections.Concurrent;
 using System.Linq;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -13,6 +14,9 @@ namespace DishFinder.Controllers
     [Authorize(Roles = "Customer")]
     public class CartController : Controller
     {
+        private const string CheckoutTokenSessionKey = "CheckoutToken";
+        private static readonly ConcurrentDictionary<Guid, byte> ActiveCheckouts = new();
+
         private readonly DishFinderDbContext _context;
         private readonly UserManager<ApplicationUser> _userManager;
 
@@ -50,11 +54,18 @@ namespace DishFinder.Controllers
         public async Task<IActionResult> Add(int MenuItemId)
         {
             // 1. Find the dish in the database (same as how StallsController.Details does it)
-            var item = await _context.MenuItems.FindAsync(MenuItemId);
+            var item = await _context.MenuItems
+                .Include(m => m.Stall)
+                .FirstOrDefaultAsync(m => m.Id == MenuItemId);
             //    What happens if it's not found?
-            if(item == null)
+            if (item == null || item.Stall == null || !item.Stall.IsActive)
             {
                 return NotFound();
+            }
+            if (!item.IsAvailable)
+            {
+                TempData["Error"] = $"\"{item.Name}\" is currently sold out.";
+                return RedirectToAction("Details", "Stalls", new { id = item.StallId });
             }
             // 2. Get the cart
             var cart = GetCart();
@@ -62,6 +73,11 @@ namespace DishFinder.Controllers
             var ExistingItem = cart.FirstOrDefault(c => c.MenuItemId == MenuItemId);
             if(ExistingItem != null)
             {
+                if (ExistingItem.Quantity >= 100)
+                {
+                    TempData["Error"] = "Maximum quantity per menu item is 100.";
+                    return RedirectToAction(nameof(Cart));
+                }
                 ExistingItem.Quantity++;
             }
             else
@@ -83,12 +99,75 @@ namespace DishFinder.Controllers
             return RedirectToAction(nameof(Cart));
         }
 
-        public IActionResult Cart()
+        public async Task<IActionResult> Cart()
         {
-            // we'll do this after Add works; for now it can
-            return View(GetCart());
+            var cart = GetCart();
+            if (cart.Any())
+            {
+                var ids = cart.Select(c => c.MenuItemId).Distinct().ToList();
+                var dishes = await _context.MenuItems
+                    .AsNoTracking()
+                    .Include(m => m.Stall)
+                    .Where(m => ids.Contains(m.Id))
+                    .ToDictionaryAsync(m => m.Id);
+
+                var refreshed = new List<CartItem>();
+                var removedAny = false;
+                var changed = false;
+
+                foreach (var line in cart)
+                {
+                    if (!dishes.TryGetValue(line.MenuItemId, out var dish)
+                        || !dish.IsAvailable
+                        || dish.Stall == null
+                        || !dish.Stall.IsActive)
+                    {
+                        removedAny = true;
+                        changed = true;
+                        continue;
+                    }
+
+                    var clampedQty = Math.Clamp(line.Quantity, 1, 100);
+                    if (line.Name != dish.Name || line.Price != dish.Price || line.Quantity != clampedQty)
+                    {
+                        changed = true;
+                    }
+
+                    refreshed.Add(new CartItem
+                    {
+                        MenuItemId = dish.Id,
+                        Name = dish.Name,
+                        Price = dish.Price,
+                        Quantity = clampedQty
+                    });
+                }
+
+                if (changed)
+                {
+                    SaveCart(refreshed);
+                }
+
+                if (removedAny && TempData["Error"] == null)
+                {
+                    TempData["Error"] = "Some unavailable menu items were removed from your cart.";
+                }
+
+                cart = refreshed;
+            }
+
+            var token = HttpContext.Session.GetString(CheckoutTokenSessionKey);
+            if (string.IsNullOrEmpty(token))
+            {
+                token = Guid.NewGuid().ToString("N");
+                HttpContext.Session.SetString(CheckoutTokenSessionKey, token);
+            }
+            ViewData["CheckoutToken"] = token;
+
+            return View(cart);
         }
 
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Delete(int? MenuItemId)
         {
             if (MenuItemId == null)
@@ -111,70 +190,101 @@ namespace DishFinder.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Roles = "Customer")]
-        public async Task<IActionResult> Checkout()
+        public async Task<IActionResult> Checkout(string? checkoutToken)
         {
             var cart = GetCart();
-            if (!cart.Any()) return RedirectToAction(nameof(Cart));
-
-            var user = await _userManager.GetUserAsync(User);
-
-            // TODO 1: load the real dishes: _context.MenuItems.Where(m => ids.Contains(m.Id)).ToListAsync()
-            //         (ids = the MenuItemIds in the cart). The cart's stored prices can be stale, so
-            //         use the database values.
-            var ids = cart.Select(c => c.MenuItemId).ToList();
-            var dishes = await _context.MenuItems
-                .Where(m => ids.Contains(m.Id))
-                .ToListAsync();
-
-            // TODO 2: if any dish is missing or !IsAvailable, don't place anything; go back to the
-            //         cart with a message (TempData is useful for this)
-            if (dishes.Count != ids.Count || dishes.Any(d => !d.IsAvailable))
+            if (!cart.Any())
             {
-                TempData["Error"] = "One or more items in your cart are no longer available.";
+                TempData["Error"] = "Your cart is empty.";
                 return RedirectToAction(nameof(Cart));
             }
 
-            // TODO 3: var checkoutId = Guid.NewGuid();
-            var checkoutId = Guid.NewGuid();
-            // TODO 4: group the cart lines by their dish's StallId. For each group, create an Order:
-            //         CheckoutId, CustomerId (user.Id), CustomerName (user.FullName),
-            //         CustomerPhone (user.PhoneNumber), StallId, Status = Pending, OrderDate
-            //         and for each line an OrderItem: MenuItemId, Quantity, ItemName and UnitPrice
-            //         copied from the database dish
-            var dishById = dishes.ToDictionary(d => d.Id);
-            var orders = cart
-                .GroupBy(line => dishById[line.MenuItemId].StallId)
-                .Select(group => new Order
-                {
-                    CheckoutId = checkoutId,
-                    CustomerId = user!.Id,
-                    CustomerName = user.FullName,
-                    CustomerPhone = user.PhoneNumber ?? "",
-                    StallId = (int)group.Key,
-                    Status = "Pending", 
-                    OrderDate = DateTime.Now,
-                    OrderItems = group.Select(line =>
-                    {
-                        var dish = dishById[line.MenuItemId];
-                        return new OrderItem
-                        {
-                            MenuItemId = dish.Id,
-                            Quantity = line.Quantity,
-                            ItemName = dish.Name,
-                            UnitPrice = dish.Price
-                        };
-                    }).ToList()
-                })
-                .ToList();
+            var sessionToken = HttpContext.Session.GetString(CheckoutTokenSessionKey);
+            if (string.IsNullOrEmpty(checkoutToken)
+                || !string.Equals(checkoutToken, sessionToken, StringComparison.Ordinal)
+                || !Guid.TryParse(checkoutToken, out var checkoutId))
+            {
+                TempData["Error"] = "Your checkout session expired or was already submitted. Please review your cart.";
+                return RedirectToAction(nameof(Cart));
+            }
 
-            // TODO 5: _context.Orders.AddRange(...), then ONE await _context.SaveChangesAsync()
-            //         (a single SaveChanges is one transaction: all orders save or none do)
-            _context.Orders.AddRange(orders);
-            await _context.SaveChangesAsync();
-            // TODO 6: only after the save succeeds, clear the cart in the session
-            SaveCart(new List<CartItem>());
-            // TODO 7: redirect to the customer's orders page
-            return RedirectToAction("MyOrders","Orders");
+            if (!ActiveCheckouts.TryAdd(checkoutId, 0))
+            {
+                return RedirectToAction("MyOrders", "Orders");
+            }
+
+            try
+            {
+                if (await _context.Orders.AsNoTracking().AnyAsync(o => o.CheckoutId == checkoutId))
+                {
+                    SaveCart(new List<CartItem>());
+                    HttpContext.Session.Remove(CheckoutTokenSessionKey);
+                    return RedirectToAction("MyOrders", "Orders");
+                }
+
+                var user = await _userManager.GetUserAsync(User);
+                if (user == null)
+                {
+                    return Challenge();
+                }
+
+                if (cart.Any(c => c.Quantity < 1 || c.Quantity > 100))
+                {
+                    TempData["Error"] = "Each menu item quantity must be between 1 and 100.";
+                    return RedirectToAction(nameof(Cart));
+                }
+
+                var ids = cart.Select(c => c.MenuItemId).Distinct().ToList();
+                var dishes = await _context.MenuItems
+                    .AsNoTracking()
+                    .Include(m => m.Stall)
+                    .Where(m => ids.Contains(m.Id))
+                    .ToListAsync();
+
+                if (dishes.Count != ids.Count || dishes.Any(d => !d.IsAvailable || !d.StallId.HasValue || d.Stall == null || !d.Stall.IsActive))
+                {
+                    TempData["Error"] = "One or more menu items in your cart are no longer available.";
+                    return RedirectToAction(nameof(Cart));
+                }
+
+                var dishById = dishes.ToDictionary(d => d.Id);
+                var orders = cart
+                    .GroupBy(line => dishById[line.MenuItemId].StallId!.Value)
+                    .Select(group => new Order
+                    {
+                        CheckoutId = checkoutId,
+                        CustomerId = user.Id,
+                        CustomerName = user.FullName,
+                        CustomerPhone = user.PhoneNumber ?? "",
+                        StallId = group.Key,
+                        Status = OrderStatus.Pending,
+                        OrderDate = DateTime.UtcNow,
+                        OrderItems = group.Select(line =>
+                        {
+                            var dish = dishById[line.MenuItemId];
+                            return new OrderItem
+                            {
+                                MenuItemId = dish.Id,
+                                Quantity = line.Quantity,
+                                ItemName = dish.Name,
+                                UnitPrice = dish.Price
+                            };
+                        }).ToList()
+                    })
+                    .ToList();
+
+                _context.Orders.AddRange(orders);
+                await _context.SaveChangesAsync();
+
+                SaveCart(new List<CartItem>());
+                HttpContext.Session.Remove(CheckoutTokenSessionKey);
+                TempData["Success"] = "Your order has been placed.";
+                return RedirectToAction("MyOrders", "Orders");
+            }
+            finally
+            {
+                ActiveCheckouts.TryRemove(checkoutId, out _);
+            }
         }
     }
 }

@@ -29,7 +29,7 @@ else
                     Contact Information
                 </th>
                 <th>
-                    Item Ordered
+                    Menu Items
                 </th>
                 <th>
                     Total Price
@@ -44,8 +44,8 @@ else
             @foreach (var order in Model)
             {
                 <tr>
-                    <td>@order.Stall.Name</td>
-                    <td>@order.OrderDate.ToString("MMM d, yyyy h:mm tt")</td>
+                    <td>@order.Stall?.Name</td>
+                    <td>@order.OrderDate.ToManilaTimeString()</td>
                     <td>@order.CustomerName</td>
                     <td>
                         @order.CustomerPhone
@@ -59,16 +59,22 @@ else
                     <td>@($"₱{order.Total:N2}")</td>
                         <td>
                             @order.Status
-                            <form asp-action="UpdateStatus" method="post" class="d-flex gap-2 mt-1">
-                                <input type="hidden" name="id" value="@order.Id" />
-                                <select name="status" class="form-select form-select-sm">
-                                    @foreach (var s in OrderStatus.All)
-                                    {
-                                        <option value="@s" selected="@(s == order.Status)">@s</option>
-                                    }
-                                </select>
-                                <button type="submit" class="btn btn-sm btn-primary">Update</button>
-                            </form>
+                            @{
+                                var nextStatuses = OrderStatus.GetAllowedNextStatuses(order.Status);
+                            }
+                            @if (nextStatuses.Count > 0)
+                            {
+                                <form asp-action="UpdateStatus" method="post" class="d-flex gap-2 mt-1">
+                                    <input type="hidden" name="id" value="@order.Id" />
+                                    <select name="status" class="form-select form-select-sm">
+                                        @foreach (var s in nextStatuses)
+                                        {
+                                            <option value="@s">@s</option>
+                                        }
+                                    </select>
+                                    <button type="submit" class="btn btn-sm btn-primary">Update</button>
+                                </form>
+                            }
                         </td>
                     <td><a asp-action="Details" asp-route-id="@order.Id">Details</a></td>
                 </tr>
