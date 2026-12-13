@@ -4,28 +4,67 @@
 @inject SignInManager<ApplicationUser> SignInManager
 @inject UserManager<ApplicationUser> UserManager
 
-<ul class="navbar-nav">
-    @if (SignInManager.IsSignedIn(User))
+@if (SignInManager.IsSignedIn(User))
+{
+    var currentUser = await UserManager.GetUserAsync(User);
+    var displayName = string.IsNullOrWhiteSpace(currentUser?.FirstName) ? User.Identity?.Name : currentUser.FirstName;
+    <div class="dropdown se-account-dropdown">
+        <button class="btn se-account-trigger d-inline-flex align-items-center gap-2"
+                type="button"
+                id="accountDropdownButton"
+                data-bs-toggle="dropdown"
+                aria-expanded="false">
+            <i class="bi bi-person se-account-icon" aria-hidden="true"></i>
+            <span class="se-account-name">@displayName</span>
+            <i class="bi bi-chevron-down se-account-chevron" aria-hidden="true"></i>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end se-account-menu" aria-labelledby="accountDropdownButton">
+            <li>
+                <a class="dropdown-item se-dropdown-item" asp-area="" asp-controller="Orders" asp-action="MyOrders">
+                    <span class="se-dropdown-icon" aria-hidden="true"><i class="bi bi-receipt"></i></span>
+                    <span>Orders</span>
+                </a>
+            </li>
+            <li>
+                <a class="dropdown-item se-dropdown-item" asp-area="Identity" asp-page="/Account/Manage/Index">
+                    <span class="se-dropdown-icon" aria-hidden="true"><i class="bi bi-person"></i></span>
+                    <span>Profile</span>
+                </a>
+            </li>
+            <li><hr class="dropdown-divider se-dropdown-divider" /></li>
+            <li>
+                @* Logout must be a POST form with an anti-forgery token *@
+                <form method="post"
+                      asp-antiforgery="true"
+                      asp-area="Identity"
+                      asp-page="/Account/Logout"
+                      asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })">
+                    <button type="submit" class="dropdown-item se-dropdown-item">
+                        <span class="se-dropdown-icon" aria-hidden="true"><i class="bi bi-box-arrow-right"></i></span>
+                        <span>Logout</span>
+                    </button>
+                </form>
+            </li>
+        </ul>
+    </div>
+}
+else
+{
+    // Pass current page path + query as returnUrl so Identity redirects back here
+    var returnUrl = Context.Request.Query["returnUrl"].FirstOrDefault();
+    if (string.IsNullOrWhiteSpace(returnUrl))
     {
-        var currentUser = await UserManager.GetUserAsync(User);
-        var displayName = string.IsNullOrWhiteSpace(currentUser?.FirstName) ? User.Identity?.Name : currentUser.FirstName;
-        <li class="nav-item">
-            <a class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Manage/Index" title="Manage">Hello @displayName!</a>
-        </li>
-        <li class="nav-item">
-            <form class="form-inline" method="post" asp-area="Identity" asp-page="/Account/Logout"
-                  asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })">
-                <button type="submit" class="nav-link btn btn-link text-dark border-0">Logout</button>
-            </form>
-        </li>
+        var currentPath = Context.Request.Path.HasValue ? Context.Request.Path.Value : "/";
+        returnUrl = currentPath + Context.Request.QueryString.Value;
     }
-    else
-    {
-        <li class="nav-item">
-            <a class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Register">Register</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Login">Login</a>
-        </li>
-    }
-</ul>
+    <div class="d-inline-flex align-items-center gap-2">
+        <a class="btn se-btn-login"
+           asp-area="Identity"
+           asp-page="/Account/Login"
+           asp-route-returnUrl="@returnUrl">Log in</a>
+        <a class="btn se-btn-signup"
+           asp-area="Identity"
+           asp-page="/Account/Register"
+           asp-route-returnUrl="@returnUrl">Sign up</a>
+    </div>
+}

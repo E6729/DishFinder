@@ -13,7 +13,8 @@ namespace DishFinder.Controllers
         }
         public IActionResult Index()
         {
-            return View();
+            // Redirect any direct /Home or /Home/Index links safely to Discovery (Stalls/Index)
+            return RedirectToAction("Index", "Stalls");
         }
 
         public IActionResult Privacy()
