@@ -62,7 +62,16 @@
 <div class="card shadow-sm mb-4">
     <div class="card-body">
         <div style="position: relative; height: 380px;">
-            <canvas id="salesChart"></canvas>
+            <div class="row mt-4">
+                <div class="col-md-6">
+                    <h5 class="text-center">Units Sold</h5>
+                    <canvas id="unitsChart"></canvas>
+                </div>
+                <div class="col-md-6">
+                    <h5 class="text-center">Revenue (₱)</h5>
+                    <canvas id="revenueChart"></canvas>
+                </div>
+            </div>
         </div>
     </div>
 </div>
@@ -128,53 +137,54 @@
 </table>
 
 @section Scripts {
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
         const labels = @Json.Serialize(Model.ChartLabels);
-        const units = @Json.Serialize(Model.ChartUnits);
-        const revenue = @Json.Serialize(Model.ChartRevenue);
 
-        new Chart(document.getElementById('salesChart'), {
+        // Chart 1: Units Sold
+        new Chart(document.getElementById('unitsChart'), {
             type: 'line',
             data: {
                 labels: labels,
-                datasets: [
-                    {
-                        label: 'Units sold',
-                        data: units,
-                        yAxisID: 'y',
-                        tension: 0.2,
-                        borderColor: '#0d6efd',
-                        backgroundColor: '#0d6efd'
-                    },
-                    {
-                        label: 'Revenue (₱)',
-                        data: revenue,
-                        yAxisID: 'y1',
-                        tension: 0.2,
-                        borderColor: '#198754',
-                        backgroundColor: '#198754'
-                    }
-                ]
+                datasets: [{
+                    label: 'Units Sold',
+                    data: @Json.Serialize(Model.ChartUnits),
+                    borderColor: 'rgba(54, 162, 235, 1)', // Blue
+                    backgroundColor: 'rgba(54, 162, 235, 0.1)',
+                    fill: true,
+                    tension: 0.2
+                }]
             },
             options: {
                 responsive: true,
-                maintainAspectRatio: false,
-                interaction: { mode: 'index', intersect: false },
                 scales: {
                     y: {
-                        type: 'linear',
-                        position: 'left',
                         beginAtZero: true,
-                        title: { display: true, text: 'Units sold' },
-                        ticks: { precision: 0 }
-                    },
-                    y1: {
-                        type: 'linear',
-                        position: 'right',
-                        beginAtZero: true,
-                        title: { display: true, text: 'Revenue (₱)' },
-                        grid: { drawOnChartArea: false }
+                        ticks: { precision: 0 } // Forces whole numbers for units
+                    }
+                }
+            }
+        });
+
+        // Chart 2: Revenue
+        new Chart(document.getElementById('revenueChart'), {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Revenue (₱)',
+                    data: @Json.Serialize(Model.ChartRevenue),
+                    borderColor: 'rgba(75, 192, 192, 1)', // Green
+                    backgroundColor: 'rgba(75, 192, 192, 0.1)',
+                    fill: true,
+                    tension: 0.2
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true
                     }
                 }
             }
