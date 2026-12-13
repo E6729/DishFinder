@@ -2,6 +2,7 @@ namespace DishFinder.ViewModels
 {
     public class StallIndexViewModel
     {
+        public string? SearchQuery { get; set; }
         public string SortBy { get; set; } = "relevance";
         public List<int> SelectedCuisines { get; set; } = new();
         public decimal? MinPrice { get; set; }
@@ -34,4 +35,5 @@ namespace DishFinder.ViewModels
         public double? AverageRating { get; set; }
         public int ReviewCount { get; set; }
     }
+
 }

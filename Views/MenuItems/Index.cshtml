@@ -13,6 +13,19 @@
         <a asp-action="Create" class="btn btn-primary">Add Menu Item</a>
     }
 </p>
+
+<form asp-action="Index" method="get" class="mb-4">
+    <div class="input-group" style="max-width: 500px;">
+        <input type="text"
+               name="searchQuery"
+               value="@ViewData["CurrentFilter"]"
+               class="form-control"
+               placeholder="Search dishes, descriptions, or stalls..." />
+        <button type="submit" class="btn btn-primary">Search</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Clear</a>
+    </div>
+</form>
+
 <table class="table">
     <thead>
         <tr>

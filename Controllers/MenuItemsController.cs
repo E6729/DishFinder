@@ -42,13 +42,31 @@ public class MenuItemsController : Controller
     }
 
     // GET: MENUITEMS
+    // GET: MENUITEMS
     [AllowAnonymous]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(string? searchQuery)
     {
-        var menuItems = await _context.MenuItems
+        // 1. Start the query
+        var query = _context.MenuItems
             .Include(m => m.Stall)
-            .Where(m => m.Stall != null && m.Stall.IsActive)
-            .ToListAsync();
+            .Where(m => m.Stall != null && m.Stall.IsActive);
+
+        // 2. Apply the search filter if they typed something
+        if (!string.IsNullOrWhiteSpace(searchQuery))
+        {
+            var term = searchQuery.Trim();
+            query = query.Where(m =>
+                m.Name.Contains(term) ||
+                (m.Description != null && m.Description.Contains(term)) ||
+                (m.Stall != null && m.Stall.Name.Contains(term)) // Also search by Stall name
+            );
+        }
+
+        // 3. Execute query
+        var menuItems = await query.ToListAsync();
+
+        // 4. Pass the search term to the view so it doesn't disappear from the search box
+        ViewData["CurrentFilter"] = searchQuery;
 
         return View(menuItems);
     }

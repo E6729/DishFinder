@@ -53,6 +53,7 @@ public class StallsController : Controller
     [AllowAnonymous]
     // GET: STALLS
     public async Task<IActionResult> Index(
+         string? searchQuery,
         string? sortBy,
         List<int>? selectedCuisines,
         decimal? minPrice,
@@ -70,6 +71,18 @@ public class StallsController : Controller
             .ToList();
 
         IQueryable<Stall> query = _context.Stalls.AsNoTracking().Where(s => s.IsActive);
+
+        if (!string.IsNullOrWhiteSpace(searchQuery))
+        {
+            var term = searchQuery.Trim();
+            query = query.Where(s =>
+                s.Name.Contains(term) ||
+                s.Description.Contains(term) ||
+                s.Location.Contains(term) ||
+                s.MenuItems.Any(m => m.Name.Contains(term)) // Searches within the stall's foods!
+            );
+        }
+
 
         if (selected.Count > 0)
         {
@@ -140,6 +153,7 @@ public class StallsController : Controller
 
         var viewModel = new StallIndexViewModel
         {
+            SearchQuery = searchQuery,
             SortBy = normalizedSort,
             SelectedCuisines = selected,
             MinPrice = minPrice,
