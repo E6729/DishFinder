@@ -40,7 +40,19 @@
         @foreach (var line in Model.OrderItems)
         {
             <tr>
-                <td>@line.ItemName</td>
+                <td>
+                    <div class="d-flex align-items-center gap-3">
+                        <span>@line.ItemName</span>
+
+                        @if (!string.IsNullOrWhiteSpace(line.MenuItem?.ImageUrl))
+                        {
+                            <img src="@line.MenuItem.ImageUrl"
+                                 alt="@line.ItemName"
+                                 style="width: 80px; height: 65px; object-fit: cover;"
+                                 class="rounded" />
+                        }
+                    </div>
+                </td>
                 <td>@($"₱{line.UnitPrice:N2}")</td>
                 <td>@line.Quantity</td>
                 <td>@($"₱{line.UnitPrice * line.Quantity:N2}")</td>

@@ -16,9 +16,7 @@
 <table class="table">
     <thead>
         <tr>
-            <th>
-                @Html.DisplayNameFor(model => model.Name)
-            </th>
+            <th>Menu Item</th>
             <th>
                 @Html.DisplayNameFor(model => model.Price)
             </th>
@@ -45,8 +43,21 @@
 @foreach (var item in Model) {
         <tr>
             <td>
-                @Html.DisplayFor(model => item.Name)
-            </td>
+    <div class="d-flex align-items-center gap-3">
+        <div>
+            <strong>@item.Name</strong>
+            <div class="text-muted">@item.Description</div>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
+        {
+            <img src="@item.ImageUrl"
+                 alt="@item.Name"
+                 style="width: 100px; height: 80px; object-fit: cover;"
+                 class="rounded" />
+        }
+    </div>
+</td>
             <td>
                     @*Html.DisplayFor(model => item.Price)*@@($"₱{item.Price:N2}")
             </td>

@@ -6,6 +6,13 @@
 
 
 <h1>@Model.Name</h1>
+@if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
+{
+    <img src="@Model.ImageUrl"
+         alt="@Model.Name"
+         class="img-fluid rounded mb-3"
+         style="max-height: 250px; object-fit: cover;" />
+}
 <p>@Model.Description</p>
 <p class="text-muted">@Model.Location</p>
 <p>
@@ -24,9 +31,10 @@
             <tr>
                 <th>Name</th>
                 <th>Description</th>
+                <th colspan="2">Menu Item</th>
                 <th>Price</th>
                 <th>Availability</th>
-                <th>            </th>
+                <th></th>
             </tr>
         </thead>
         <tbody>
@@ -35,6 +43,22 @@
                 <tr>
                     <td>@item.Name</td>
                     <td>@item.Description</td>
+                    <td colspan="2">
+                        <div class="d-flex align-items-center gap-3">
+                            <div>
+                                <strong>@item.Name</strong>
+                                <div class="text-muted">@item.Description</div>
+                            </div>
+
+                            @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
+                            {
+                                <img src="@item.ImageUrl"
+                                     alt="@item.Name"
+                                     style="width: 100px; height: 80px; object-fit: cover;"
+                                     class="rounded" />
+                            }
+                        </div>
+                    </td>
                     <td>@($"₱{item.Price:N2}")</td>
                     <td>
                         @if (item.IsAvailable)
