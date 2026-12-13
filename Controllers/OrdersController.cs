@@ -36,7 +36,7 @@ namespace DishFinder.Controllers
         }
 
         [Authorize(Roles = "Vendor,Admin")]
-        public async Task<IActionResult> Incoming()
+        public async Task<IActionResult> Incoming(string? status, string? customerSearch)
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (string.IsNullOrEmpty(userId)) return Challenge();
@@ -49,6 +49,27 @@ namespace DishFinder.Controllers
             {
                 query = query.Where(o => o.Stall!.OwnerId == userId);
             }
+
+            // 2. Filter by Order Status (Comparing string to string)
+            if (!string.IsNullOrWhiteSpace(status))
+            {
+                query = query.Where(o => o.Status == status);
+            }
+
+            // 3. Filter by Specific Account (Customer Name or Phone)
+            // Added null checks to prevent the "Dereference of a possibly null reference" error
+            if (!string.IsNullOrWhiteSpace(customerSearch))
+            {
+                var term = customerSearch.Trim();
+                query = query.Where(o =>
+                    (o.CustomerName != null && o.CustomerName.Contains(term)) ||
+                    (o.CustomerPhone != null && o.CustomerPhone.Contains(term))
+                );
+            }
+
+            // Pass the filters back to the view so the form remembers them
+            ViewData["CurrentStatus"] = status;
+            ViewData["CurrentCustomerSearch"] = customerSearch;
 
             var orders = await query
                 .OrderByDescending(o => o.OrderDate)
