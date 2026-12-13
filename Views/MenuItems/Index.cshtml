@@ -7,6 +7,14 @@
 
 <h1>Menu Items</h1>
 
+@if (ViewData["VendorHasNoStall"] is true)
+{
+    <div class="alert alert-info" role="alert">
+        No stall assigned yet, please wait to be assigned.
+    </div>
+}
+else
+{
 <p>
     @if (User.IsInRole("Vendor") || User.IsInRole("Admin"))
     {
@@ -73,6 +81,12 @@
             <td>
                 @if (User.CanManage(item.Stall?.OwnerId))
                 {
+                    <form asp-action="ToggleAvailability" method="post" class="d-inline me-2">
+                        <input type="hidden" name="id" value="@item.Id" />
+                        <button type="submit" class="btn btn-sm @(item.IsAvailable ? "btn-outline-secondary" : "btn-outline-success")">
+                            @(item.IsAvailable ? "Mark Sold Out" : "Mark Available")
+                        </button>
+                    </form>
                     <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> @:|
                     <a asp-action="Delete" asp-route-id="@item.Id">Delete</a>
                 }
@@ -81,3 +95,4 @@
 }
     </tbody>
 </table>
+}

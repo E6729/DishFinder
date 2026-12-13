@@ -47,7 +47,11 @@ namespace DishFinder.Controllers
             //       Do the filtering in the query, not in the view, so other stalls' data never leaves the database.
             if (!User.IsInRole("Admin"))
             {
-                query = query.Where(o => o.Stall!.OwnerId == userId);
+                var hasAssignedStall = await _context.Stalls
+                    .AsNoTracking()
+                    .AnyAsync(s => s.IsActive && s.OwnerId == userId);
+                ViewData["VendorHasNoStall"] = !hasAssignedStall;
+                query = query.Where(o => o.Stall != null && o.Stall.OwnerId == userId);
             }
             //newest first
             var orders = await query

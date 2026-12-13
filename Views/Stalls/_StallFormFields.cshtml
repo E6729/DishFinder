@@ -12,11 +12,21 @@
     <span asp-validation-for="Description" class="text-danger"></span>
 </div>
 
-<div class="mb-3">
-    <label asp-for="Location" class="form-label"></label>
-    <input asp-for="Location" class="form-control" />
-    <span asp-validation-for="Location" class="text-danger"></span>
-</div>
+@if (User.IsInRole("Admin"))
+{
+    <div class="mb-3">
+        <label asp-for="Location" class="form-label"></label>
+        <input asp-for="Location" class="form-control" />
+        <span asp-validation-for="Location" class="text-danger"></span>
+    </div>
+}
+else
+{
+    <div class="mb-3">
+        <label asp-for="Location" class="form-label"></label>
+        <input asp-for="Location" class="form-control" readonly disabled />
+    </div>
+}
 
 <div class="mb-3">
     <label asp-for="CuisineId" class="form-label">Cuisine</label>

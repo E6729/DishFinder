@@ -7,11 +7,20 @@
 <h1>Stalls</h1>
 
 <p>
-    @if (User.IsInRole("Vendor") || User.IsInRole("Admin"))
+    @if (User.IsInRole("Admin"))
     {
         <a asp-action="Create" class="btn btn-primary">Create New Stall</a>
     }
 </p>
+
+@if (ViewData["VendorHasNoStall"] is true)
+{
+    <div class="alert alert-info" role="alert">
+        No stall assigned yet, please wait to be assigned.
+    </div>
+}
+else
+{
 
 <div class="row g-4">
     <aside class="col-md-3">
@@ -173,7 +182,10 @@
                                 {
                                     <div class="small">
                                         <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> |
-                                        <a asp-action="Delete" asp-route-id="@item.Id">Delete</a> |
+                                        @if (User.IsInRole("Admin"))
+                                        {
+                                            <a asp-action="Delete" asp-route-id="@item.Id">Delete</a> @:|
+                                        }
                                         <a asp-controller="MenuItems" asp-action="Create">Add Menu Item</a>
                                     </div>
                                 }
@@ -185,3 +197,4 @@
         }
     </div>
 </div>
+}

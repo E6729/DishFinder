@@ -1,7 +1,9 @@
+@using System.Security.Claims
 @model IEnumerable<DishFinder.ViewModels.UserListItemViewModel>
 
 @{
     ViewData["Title"] = "Manage Users";
+    var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 }
 
 <h1>Manage Users</h1>
@@ -20,18 +22,29 @@
         {
             var isAdmin = user.Roles.Contains("Admin");
             var isVendor = user.Roles.Contains("Vendor");
+            var isCurrentUser = user.Id == currentUserId;
             var displayRoles = user.Roles.Select(r => r == "Vendor" ? "Merchant" : r);
             <tr>
                 <td>@(string.IsNullOrWhiteSpace(user.FullName) ? "-" : user.FullName)</td>
                 <td>@user.Email</td>
                 <td>@string.Join(", ", displayRoles)</td>
                 <td>
-                    @if (!isAdmin && !isVendor)
+                    @if (!isAdmin && !isCurrentUser)
                     {
-                        <form asp-action="PromoteToVendor" method="post" class="d-inline">
-                            <input type="hidden" name="userId" value="@user.Id" />
-                            <button type="submit" class="btn btn-sm btn-primary">Promote to Merchant</button>
-                        </form>
+                        @if (isVendor)
+                        {
+                            <form asp-action="DemoteToCustomer" method="post" class="d-inline">
+                                <input type="hidden" name="userId" value="@user.Id" />
+                                <button type="submit" class="btn btn-sm btn-outline-warning">Demote to Customer</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <form asp-action="PromoteToVendor" method="post" class="d-inline">
+                                <input type="hidden" name="userId" value="@user.Id" />
+                                <button type="submit" class="btn btn-sm btn-primary">Promote to Merchant</button>
+                            </form>
+                        }
                     }
                 </td>
             </tr>

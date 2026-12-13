@@ -22,6 +22,8 @@ namespace DishFinder.ViewModels
         [Display(Name = "Stall")]
         public int? StallId { get; set; }
 
+        public string? AssignedStallName { get; set; }
+
         public IEnumerable<SelectListItem> StallOptions { get; set; } = Enumerable.Empty<SelectListItem>();
     }
 }

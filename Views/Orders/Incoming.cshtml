@@ -6,7 +6,13 @@
 
 
 <h1>Orders</h1>
-@if (!Model.Any())
+@if (ViewData["VendorHasNoStall"] is true)
+{
+    <div class="alert alert-info" role="alert">
+        No stall assigned yet, please wait to be assigned.
+    </div>
+}
+else if (!Model.Any())
 {
     <p>You haven't received an order yet.</p>
 }

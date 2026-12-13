@@ -71,6 +71,15 @@ public class StallsController : Controller
 
         IQueryable<Stall> query = _context.Stalls.AsNoTracking().Where(s => s.IsActive);
 
+        if (User.IsInRole("Vendor") && !User.IsInRole("Admin"))
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var hasAssignedStall = !string.IsNullOrEmpty(userId)
+                && await _context.Stalls.AsNoTracking().AnyAsync(s => s.IsActive && s.OwnerId == userId);
+            ViewData["VendorHasNoStall"] = !hasAssignedStall;
+            query = query.Where(s => s.OwnerId == userId);
+        }
+
         if (selected.Count > 0)
         {
             query = query.Where(s => s.CuisineId.HasValue && selected.Contains(s.CuisineId.Value));
@@ -167,11 +176,16 @@ public class StallsController : Controller
         {
             return NotFound();
         }
+        if (User.IsInRole("Vendor") && !User.IsInRole("Admin") && !User.CanManage(stall.OwnerId))
+        {
+            return Forbid();
+        }
 
         return View(stall);
     }
 
     // GET: STALLS/Create
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Create()
     {
         var model = new StallFormViewModel();
@@ -182,6 +196,7 @@ public class StallsController : Controller
     // POST: STALLS/Create
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Create(StallFormViewModel model)
     {
         if (model.CuisineId.HasValue && !await _context.Cuisines.AnyAsync(c => c.Id == model.CuisineId.Value))
@@ -189,22 +204,14 @@ public class StallsController : Controller
             ModelState.AddModelError(nameof(model.CuisineId), "Selected cuisine does not exist.");
         }
 
-        string? ownerId;
-        if (User.IsInRole("Admin"))
+        var ownerId = string.IsNullOrWhiteSpace(model.OwnerId) ? null : model.OwnerId;
+        if (ownerId != null)
         {
-            ownerId = string.IsNullOrWhiteSpace(model.OwnerId) ? null : model.OwnerId;
-            if (ownerId != null)
+            var owner = await _userManager.FindByIdAsync(ownerId);
+            if (owner == null || !await _userManager.IsInRoleAsync(owner, "Vendor"))
             {
-                var owner = await _userManager.FindByIdAsync(ownerId);
-                if (owner == null || !await _userManager.IsInRoleAsync(owner, "Vendor"))
-                {
-                    ModelState.AddModelError(nameof(model.OwnerId), "Selected merchant does not exist.");
-                }
+                ModelState.AddModelError(nameof(model.OwnerId), "Selected merchant does not exist.");
             }
-        }
-        else
-        {
-            ownerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         }
 
         if (ModelState.IsValid)
@@ -268,23 +275,33 @@ public class StallsController : Controller
             ModelState.AddModelError(nameof(model.CuisineId), "Selected cuisine does not exist.");
         }
 
-        if (User.IsInRole("Admin") && !string.IsNullOrWhiteSpace(model.OwnerId))
+        if (User.IsInRole("Admin"))
         {
-            var owner = await _userManager.FindByIdAsync(model.OwnerId);
-            if (owner == null || !await _userManager.IsInRoleAsync(owner, "Vendor"))
+            if (!string.IsNullOrWhiteSpace(model.OwnerId))
             {
-                ModelState.AddModelError(nameof(model.OwnerId), "Selected merchant does not exist.");
+                var owner = await _userManager.FindByIdAsync(model.OwnerId);
+                if (owner == null || !await _userManager.IsInRoleAsync(owner, "Vendor"))
+                {
+                    ModelState.AddModelError(nameof(model.OwnerId), "Selected merchant does not exist.");
+                }
             }
+        }
+        else
+        {
+            ModelState.Remove(nameof(model.Location));
+            ModelState.Remove(nameof(model.OwnerId));
+            model.Location = existing.Location;
+            model.OwnerId = existing.OwnerId;
         }
 
         if (ModelState.IsValid)
         {
             existing.Name = model.Name;
             existing.Description = model.Description;
-            existing.Location = model.Location;
             existing.CuisineId = model.CuisineId;
             if (User.IsInRole("Admin"))
             {
+                existing.Location = model.Location;
                 existing.OwnerId = string.IsNullOrWhiteSpace(model.OwnerId) ? null : model.OwnerId;
             }
             await _context.SaveChangesAsync();
@@ -296,6 +313,7 @@ public class StallsController : Controller
     }
 
     // GET: STALLS/Delete/5
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(int? id)
     {
         if (id == null)
@@ -320,6 +338,7 @@ public class StallsController : Controller
     // POST: STALLS/Delete/5
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> DeleteConfirmed(int? id)
     {
         if (id == null)

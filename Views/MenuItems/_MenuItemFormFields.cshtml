@@ -24,10 +24,20 @@
     <span asp-validation-for="IsAvailable" class="text-danger"></span>
 </div>
 
-<div class="mb-3">
-    <label asp-for="StallId" class="form-label">Stall</label>
-    <select asp-for="StallId" class="form-select" asp-items="Model.StallOptions">
-        <option value="">-- Select a Stall --</option>
-    </select>
-    <span asp-validation-for="StallId" class="text-danger"></span>
-</div>
+@if (User.IsInRole("Admin"))
+{
+    <div class="mb-3">
+        <label asp-for="StallId" class="form-label">Stall</label>
+        <select asp-for="StallId" class="form-select" asp-items="Model.StallOptions">
+            <option value="">-- Select a Stall --</option>
+        </select>
+        <span asp-validation-for="StallId" class="text-danger"></span>
+    </div>
+}
+else
+{
+    <div class="mb-3">
+        <label class="form-label">Stall</label>
+        <input class="form-control" value="@Model.AssignedStallName" readonly disabled />
+    </div>
+}

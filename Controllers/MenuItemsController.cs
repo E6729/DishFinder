@@ -45,11 +45,20 @@ public class MenuItemsController : Controller
     [AllowAnonymous]
     public async Task<IActionResult> Index()
     {
-        var menuItems = await _context.MenuItems
+        IQueryable<MenuItem> query = _context.MenuItems
             .Include(m => m.Stall)
-            .Where(m => m.Stall != null && m.Stall.IsActive)
-            .ToListAsync();
+            .Where(m => m.Stall != null && m.Stall.IsActive);
 
+        if (User.IsInRole("Vendor") && !User.IsInRole("Admin"))
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var hasAssignedStall = !string.IsNullOrEmpty(userId)
+                && await _context.Stalls.AsNoTracking().AnyAsync(s => s.IsActive && s.OwnerId == userId);
+            ViewData["VendorHasNoStall"] = !hasAssignedStall;
+            query = query.Where(m => m.Stall!.OwnerId == userId);
+        }
+
+        var menuItems = await query.ToListAsync();
         return View(menuItems);
     }
 
@@ -70,6 +79,10 @@ public class MenuItemsController : Controller
         {
             return NotFound();
         }
+        if (User.IsInRole("Vendor") && !User.IsInRole("Admin") && !User.CanManage(menuitem.Stall?.OwnerId))
+        {
+            return Forbid();
+        }
 
         return View(menuitem);
     }
@@ -77,15 +90,33 @@ public class MenuItemsController : Controller
     // GET: MENUITEMS/Create
     public async Task<IActionResult> Create()
     {
-        var stallOptions = await GetManageableStallOptionsAsync();
-
-        if (!stallOptions.Any())
+        if (User.IsInRole("Admin"))
         {
-            TempData["Error"] = "You need to create a stall before adding menu items.";
-            return RedirectToAction("Create", "Stalls");
+            var stallOptions = await GetManageableStallOptionsAsync();
+            if (!stallOptions.Any())
+            {
+                TempData["Error"] = "You need to create a stall before adding menu items.";
+                return RedirectToAction("Create", "Stalls");
+            }
+            return View(new MenuItemFormViewModel { StallOptions = stallOptions });
         }
 
-        return View(new MenuItemFormViewModel { StallOptions = stallOptions });
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var assignedStall = await _context.Stalls
+            .AsNoTracking()
+            .FirstOrDefaultAsync(s => s.IsActive && s.OwnerId == userId);
+
+        if (assignedStall == null)
+        {
+            TempData["Error"] = "No stall assigned yet, please wait to be assigned.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        return View(new MenuItemFormViewModel
+        {
+            StallId = assignedStall.Id,
+            AssignedStallName = assignedStall.Name
+        });
     }
 
     // POST: MENUITEMS/Create
@@ -93,13 +124,38 @@ public class MenuItemsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(MenuItemFormViewModel model)
     {
-        if (model.StallId.HasValue)
+        int? resolvedStallId;
+        string? assignedStallName = null;
+
+        if (User.IsInRole("Admin"))
         {
-            var stall = await _context.Stalls.FindAsync(model.StallId.Value);
-            if (stall == null || !stall.IsActive || !User.CanManage(stall.OwnerId))
+            if (model.StallId.HasValue)
             {
-                return Forbid();
+                var stall = await _context.Stalls.FindAsync(model.StallId.Value);
+                if (stall == null || !stall.IsActive || !User.CanManage(stall.OwnerId))
+                {
+                    return Forbid();
+                }
             }
+            resolvedStallId = model.StallId;
+        }
+        else
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var assignedStall = await _context.Stalls
+                .AsNoTracking()
+                .FirstOrDefaultAsync(s => s.IsActive && s.OwnerId == userId);
+
+            if (assignedStall == null)
+            {
+                TempData["Error"] = "No stall assigned yet, please wait to be assigned.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            // Never trust StallId from the form for Vendors
+            ModelState.Remove(nameof(model.StallId));
+            resolvedStallId = assignedStall.Id;
+            assignedStallName = assignedStall.Name;
         }
 
         if (ModelState.IsValid)
@@ -110,14 +166,22 @@ public class MenuItemsController : Controller
                 Price = model.Price,
                 Description = model.Description,
                 IsAvailable = model.IsAvailable,
-                StallId = model.StallId
+                StallId = resolvedStallId
             };
             _context.Add(menuitem);
             await _context.SaveChangesAsync();
+            TempData["Success"] = $"Menu item \"{menuitem.Name}\" was created.";
             return RedirectToAction(nameof(Index));
         }
 
-        model.StallOptions = await GetManageableStallOptionsAsync(model.StallId);
+        if (User.IsInRole("Admin"))
+        {
+            model.StallOptions = await GetManageableStallOptionsAsync(model.StallId);
+        }
+        else
+        {
+            model.AssignedStallName = assignedStallName;
+        }
         return View(model);
     }
 
@@ -132,11 +196,11 @@ public class MenuItemsController : Controller
         var menuitem = await _context.MenuItems
             .Include(m => m.Stall)
             .FirstOrDefaultAsync(m => m.Id == id);
-        if (menuitem == null)
+        if (menuitem == null || menuitem.Stall == null || !menuitem.Stall.IsActive)
         {
             return NotFound();
         }
-        if (!User.CanManage(menuitem.Stall?.OwnerId))
+        if (!User.CanManage(menuitem.Stall.OwnerId))
         {
             return Forbid();
         }
@@ -149,7 +213,10 @@ public class MenuItemsController : Controller
             Description = menuitem.Description,
             IsAvailable = menuitem.IsAvailable,
             StallId = menuitem.StallId,
-            StallOptions = await GetManageableStallOptionsAsync(menuitem.StallId)
+            AssignedStallName = menuitem.Stall.Name,
+            StallOptions = User.IsInRole("Admin")
+                ? await GetManageableStallOptionsAsync(menuitem.StallId)
+                : Enumerable.Empty<SelectListItem>()
         };
         return View(model);
     }
@@ -166,19 +233,28 @@ public class MenuItemsController : Controller
         var existing = await _context.MenuItems
             .Include(m => m.Stall)
             .FirstOrDefaultAsync(m => m.Id == id);
-        if (existing == null)
+        if (existing == null || existing.Stall == null || !existing.Stall.IsActive)
         {
             return NotFound();
         }
-        if (!User.CanManage(existing.Stall?.OwnerId))
+        if (!User.CanManage(existing.Stall.OwnerId))
         {
             return Forbid();
         }
 
-        if (model.StallId.HasValue)
+        if (User.IsInRole("Admin"))
         {
-            var targetStall = await _context.Stalls.FindAsync(model.StallId.Value);
-            if (targetStall == null || !targetStall.IsActive || !User.CanManage(targetStall.OwnerId)) return Forbid();
+            if (model.StallId.HasValue)
+            {
+                var targetStall = await _context.Stalls.FindAsync(model.StallId.Value);
+                if (targetStall == null || !targetStall.IsActive || !User.CanManage(targetStall.OwnerId)) return Forbid();
+            }
+        }
+        else
+        {
+            // Never allow Vendors to change StallId from the form
+            ModelState.Remove(nameof(model.StallId));
+            model.StallId = existing.StallId;
         }
 
         if (ModelState.IsValid)
@@ -187,13 +263,55 @@ public class MenuItemsController : Controller
             existing.Price = model.Price;
             existing.Description = model.Description;
             existing.IsAvailable = model.IsAvailable;
-            existing.StallId = model.StallId;
+            if (User.IsInRole("Admin"))
+            {
+                existing.StallId = model.StallId;
+            }
             await _context.SaveChangesAsync();
+            TempData["Success"] = $"Menu item \"{existing.Name}\" was updated.";
             return RedirectToAction(nameof(Index));
         }
 
-        model.StallOptions = await GetManageableStallOptionsAsync(model.StallId);
+        if (User.IsInRole("Admin"))
+        {
+            model.StallOptions = await GetManageableStallOptionsAsync(model.StallId);
+        }
+        else
+        {
+            model.AssignedStallName = existing.Stall.Name;
+        }
         return View(model);
+    }
+
+    // POST: MENUITEMS/ToggleAvailability/5
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ToggleAvailability(int id, string? returnUrl = null)
+    {
+        var menuitem = await _context.MenuItems
+            .Include(m => m.Stall)
+            .FirstOrDefaultAsync(m => m.Id == id);
+
+        if (menuitem == null || menuitem.Stall == null || !menuitem.Stall.IsActive)
+        {
+            return NotFound();
+        }
+        if (!User.CanManage(menuitem.Stall.OwnerId))
+        {
+            return Forbid();
+        }
+
+        menuitem.IsAvailable = !menuitem.IsAvailable;
+        await _context.SaveChangesAsync();
+        TempData["Success"] = menuitem.IsAvailable
+            ? $"\"{menuitem.Name}\" is now marked Available."
+            : $"\"{menuitem.Name}\" is now marked Sold Out.";
+
+        if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+        {
+            return LocalRedirect(returnUrl);
+        }
+        return RedirectToAction(nameof(Index));
     }
 
     // GET: MENUITEMS/Delete/5
@@ -207,11 +325,11 @@ public class MenuItemsController : Controller
         var menuitem = await _context.MenuItems
             .Include(m => m.Stall)
             .FirstOrDefaultAsync(m => m.Id == id);
-        if (menuitem == null)
+        if (menuitem == null || menuitem.Stall == null || !menuitem.Stall.IsActive)
         {
             return NotFound();
         }
-        if (!User.CanManage(menuitem.Stall?.OwnerId))
+        if (!User.CanManage(menuitem.Stall.OwnerId))
         {
             return Forbid();
         }
@@ -228,11 +346,11 @@ public class MenuItemsController : Controller
             .Include(m => m.Stall)
             .FirstOrDefaultAsync(m => m.Id == id);
 
-        if (menuitem == null)
+        if (menuitem == null || menuitem.Stall == null || !menuitem.Stall.IsActive)
         {
             return NotFound();
         }
-        if (!User.CanManage(menuitem.Stall?.OwnerId))
+        if (!User.CanManage(menuitem.Stall.OwnerId))
         {
             return Forbid();
         }
