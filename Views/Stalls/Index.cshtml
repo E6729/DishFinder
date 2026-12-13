@@ -71,11 +71,33 @@ else
                                    name="sortBy"
                                    id="sort_stall_number"
                                    value="stall-number"
-                                   disabled />
-                            <label class="form-check-label text-muted" for="sort_stall_number">
-                                Stall Number <span class="badge bg-secondary ms-1">WIP</span>
+                                   checked="@(Model.SortBy == "stall-number")" />
+                            <label class="form-check-label" for="sort_stall_number">
+                                Stall Number
                             </label>
                         </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="StallNumberFilter" class="form-label fw-semibold d-block mb-2">Stall Number</label>
+                        <input id="StallNumberFilter"
+                               name="stallNumber"
+                               type="text"
+                               maxlength="10"
+                               value="@Model.StallNumber"
+                               placeholder="e.g. 12A"
+                               class="form-control form-control-sm" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="LocationFilter" class="form-label fw-semibold d-block mb-2">Location</label>
+                        <select id="LocationFilter" name="location" class="form-select form-select-sm">
+                            <option value="">All Locations</option>
+                            @foreach (var loc in Model.AvailableLocations)
+                            {
+                                <option value="@loc" selected="@(Model.SelectedLocation == loc)">@loc</option>
+                            }
+                        </select>
                     </div>
 
                     <div class="mb-3">
@@ -164,7 +186,19 @@ else
                                         <span class="text-muted small text-nowrap">No rating yet</span>
                                     }
                                 </div>
-                                <p class="text-muted small mb-2">@item.Location</p>
+                                @if (!string.IsNullOrWhiteSpace(item.StallNumber) || !string.IsNullOrWhiteSpace(item.Location))
+                                {
+                                    <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
+                                        @if (!string.IsNullOrWhiteSpace(item.StallNumber))
+                                        {
+                                            <span class="badge bg-primary-subtle text-primary-emphasis border">Stall @item.StallNumber</span>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(item.Location))
+                                        {
+                                            <span class="text-muted small">@item.Location</span>
+                                        }
+                                    </div>
+                                }
                                 @if (!string.IsNullOrWhiteSpace(item.CuisineName))
                                 {
                                     <div class="mb-2">

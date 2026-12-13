@@ -15,13 +15,26 @@
 @if (User.IsInRole("Admin"))
 {
     <div class="mb-3">
+        <label asp-for="StallNumber" class="form-label">Stall Number</label>
+        <input asp-for="StallNumber" class="form-control" maxlength="10" placeholder="e.g. 12A (optional)" />
+        <span asp-validation-for="StallNumber" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
         <label asp-for="Location" class="form-label"></label>
-        <input asp-for="Location" class="form-control" />
+        <select asp-for="Location" class="form-select" asp-items="Model.LocationOptions">
+            <option value="">-- Select Location (Optional) --</option>
+        </select>
         <span asp-validation-for="Location" class="text-danger"></span>
     </div>
 }
 else
 {
+    <div class="mb-3">
+        <label asp-for="StallNumber" class="form-label">Stall Number</label>
+        <input asp-for="StallNumber" class="form-control" readonly disabled />
+    </div>
+
     <div class="mb-3">
         <label asp-for="Location" class="form-label"></label>
         <input asp-for="Location" class="form-control" readonly disabled />

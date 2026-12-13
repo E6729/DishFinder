@@ -12,7 +12,17 @@
     <dd class="col-sm-9">@Model.OrderDate.ToManilaTimeString()</dd>
 
     <dt class="col-sm-3">Stall</dt>
-    <dd class="col-sm-9">@Model.Stall?.Name</dd>
+    <dd class="col-sm-9">
+        @Model.Stall?.Name
+        @if (!string.IsNullOrWhiteSpace(Model.Stall?.StallNumber))
+        {
+            <span class="badge bg-primary-subtle text-primary-emphasis border ms-1">Stall @Model.Stall.StallNumber</span>
+        }
+        @if (!string.IsNullOrWhiteSpace(Model.Stall?.Location))
+        {
+            <div class="text-muted small">@Model.Stall.Location</div>
+        }
+    </dd>
 
     <dt class="col-sm-3">Status</dt>
     <dd class="col-sm-9">@Model.Status</dd>

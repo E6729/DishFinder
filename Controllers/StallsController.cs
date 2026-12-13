@@ -22,8 +22,43 @@ public class StallsController : Controller
         _userManager = userManager;
     }
 
+    private static string? NormalizeStallNumber(string? stallNumber)
+    {
+        var trimmed = stallNumber?.Trim();
+        return string.IsNullOrEmpty(trimmed) ? null : trimmed.ToUpperInvariant();
+    }
+
+    private static (int HasNumber, int NumericPart, string Suffix, string Raw) GetStallNumberSortKey(string? stallNumber)
+    {
+        if (string.IsNullOrWhiteSpace(stallNumber))
+        {
+            return (1, int.MaxValue, "", "");
+        }
+
+        var trimmed = stallNumber.Trim();
+        var i = 0;
+        while (i < trimmed.Length && char.IsDigit(trimmed[i]))
+        {
+            i++;
+        }
+
+        if (i > 0 && int.TryParse(trimmed[..i], out var number))
+        {
+            return (0, number, trimmed[i..].ToUpperInvariant(), trimmed.ToUpperInvariant());
+        }
+
+        return (0, int.MaxValue, trimmed.ToUpperInvariant(), trimmed.ToUpperInvariant());
+    }
+
     private async Task PopulateFormOptionsAsync(StallFormViewModel model)
     {
+        model.LocationOptions = StallLocation.All.Select(loc => new SelectListItem
+        {
+            Value = loc,
+            Text = loc,
+            Selected = string.Equals(loc, model.Location, StringComparison.Ordinal)
+        }).ToList();
+
         var cuisines = await _context.Cuisines
             .AsNoTracking()
             .OrderBy(c => c.Id)
@@ -54,6 +89,8 @@ public class StallsController : Controller
     // GET: STALLS
     public async Task<IActionResult> Index(
         string? sortBy,
+        string? stallNumber,
+        string? location,
         List<int>? selectedCuisines,
         decimal? minPrice,
         decimal? maxPrice)
@@ -62,8 +99,13 @@ public class StallsController : Controller
         {
             "top-rated" => "top-rated",
             "name" => "name",
+            "stall-number" => "stall-number",
             _ => "relevance"
         };
+
+        var normalizedStallNumber = NormalizeStallNumber(stallNumber);
+        var normalizedLocation = StallLocation.All.FirstOrDefault(l =>
+            string.Equals(l, location?.Trim(), StringComparison.OrdinalIgnoreCase));
 
         var selected = (selectedCuisines ?? new List<int>())
             .Distinct()
@@ -78,6 +120,16 @@ public class StallsController : Controller
                 && await _context.Stalls.AsNoTracking().AnyAsync(s => s.IsActive && s.OwnerId == userId);
             ViewData["VendorHasNoStall"] = !hasAssignedStall;
             query = query.Where(s => s.OwnerId == userId);
+        }
+
+        if (normalizedStallNumber != null)
+        {
+            query = query.Where(s => s.StallNumber != null && s.StallNumber.ToUpper() == normalizedStallNumber);
+        }
+
+        if (normalizedLocation != null)
+        {
+            query = query.Where(s => s.Location == normalizedLocation);
         }
 
         if (selected.Count > 0)
@@ -111,6 +163,7 @@ public class StallsController : Controller
             Id = s.Id,
             Name = s.Name,
             Description = s.Description,
+            StallNumber = s.StallNumber,
             Location = s.Location,
             CuisineName = s.Cuisine != null ? s.Cuisine.Name : null,
             OwnerId = s.OwnerId,
@@ -122,20 +175,33 @@ public class StallsController : Controller
                 .Count()
         });
 
-        projected = normalizedSort switch
+        List<StallListItemViewModel> stalls;
+        if (normalizedSort == "stall-number")
         {
-            "top-rated" => projected
-                .OrderBy(s => s.AverageRating == null ? 1 : 0)
-                .ThenByDescending(s => s.AverageRating)
-                .ThenByDescending(s => s.ReviewCount)
-                .ThenBy(s => s.Name),
-            "name" => projected
-                .OrderBy(s => s.Name)
-                .ThenBy(s => s.Id),
-            _ => projected
-                .OrderBy(s => s.Id)
-                .ThenBy(s => s.Name)
-        };
+            var rawStalls = await projected.ToListAsync();
+            stalls = rawStalls
+                .OrderBy(s => GetStallNumberSortKey(s.StallNumber))
+                .ThenBy(s => s.Name, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+        else
+        {
+            projected = normalizedSort switch
+            {
+                "top-rated" => projected
+                    .OrderBy(s => s.AverageRating == null ? 1 : 0)
+                    .ThenByDescending(s => s.AverageRating)
+                    .ThenByDescending(s => s.ReviewCount)
+                    .ThenBy(s => s.Name),
+                "name" => projected
+                    .OrderBy(s => s.Name)
+                    .ThenBy(s => s.Id),
+                _ => projected
+                    .OrderBy(s => s.Id)
+                    .ThenBy(s => s.Name)
+            };
+            stalls = await projected.ToListAsync();
+        }
 
         var availableCuisines = await _context.Cuisines
             .AsNoTracking()
@@ -150,11 +216,14 @@ public class StallsController : Controller
         var viewModel = new StallIndexViewModel
         {
             SortBy = normalizedSort,
+            StallNumber = normalizedStallNumber,
+            SelectedLocation = normalizedLocation,
             SelectedCuisines = selected,
             MinPrice = minPrice,
             MaxPrice = maxPrice,
+            AvailableLocations = StallLocation.All,
             AvailableCuisines = availableCuisines,
-            Stalls = await projected.ToListAsync()
+            Stalls = stalls
         };
 
         return View(viewModel);
@@ -199,6 +268,25 @@ public class StallsController : Controller
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Create(StallFormViewModel model)
     {
+        model.StallNumber = NormalizeStallNumber(model.StallNumber);
+        model.Location = string.IsNullOrWhiteSpace(model.Location) ? null : model.Location.Trim();
+
+        if (model.Location != null && !StallLocation.All.Contains(model.Location, StringComparer.Ordinal))
+        {
+            ModelState.AddModelError(nameof(model.Location), "Please select a valid location.");
+        }
+
+        if (model.StallNumber != null)
+        {
+            var duplicateNumber = await _context.Stalls
+                .AsNoTracking()
+                .AnyAsync(s => s.IsActive && s.StallNumber == model.StallNumber);
+            if (duplicateNumber)
+            {
+                ModelState.AddModelError(nameof(model.StallNumber), $"Stall number \"{model.StallNumber}\" is already in use by an active stall.");
+            }
+        }
+
         if (model.CuisineId.HasValue && !await _context.Cuisines.AnyAsync(c => c.Id == model.CuisineId.Value))
         {
             ModelState.AddModelError(nameof(model.CuisineId), "Selected cuisine does not exist.");
@@ -220,13 +308,21 @@ public class StallsController : Controller
             {
                 Name = model.Name,
                 Description = model.Description,
+                StallNumber = model.StallNumber,
                 Location = model.Location,
                 CuisineId = model.CuisineId,
                 OwnerId = ownerId
             };
             _context.Add(stall);
-            await _context.SaveChangesAsync();
-            return RedirectToAction(nameof(Index));
+            try
+            {
+                await _context.SaveChangesAsync();
+                return RedirectToAction(nameof(Index));
+            }
+            catch (DbUpdateException)
+            {
+                ModelState.AddModelError(nameof(model.StallNumber), "Unable to save stall. The stall number may already be in use.");
+            }
         }
 
         await PopulateFormOptionsAsync(model);
@@ -250,6 +346,7 @@ public class StallsController : Controller
             Id = stall.Id,
             Name = stall.Name,
             Description = stall.Description,
+            StallNumber = stall.StallNumber,
             Location = stall.Location,
             CuisineId = stall.CuisineId,
             OwnerId = stall.OwnerId
@@ -277,6 +374,25 @@ public class StallsController : Controller
 
         if (User.IsInRole("Admin"))
         {
+            model.StallNumber = NormalizeStallNumber(model.StallNumber);
+            model.Location = string.IsNullOrWhiteSpace(model.Location) ? null : model.Location.Trim();
+
+            if (model.Location != null && !StallLocation.All.Contains(model.Location, StringComparer.Ordinal))
+            {
+                ModelState.AddModelError(nameof(model.Location), "Please select a valid location.");
+            }
+
+            if (model.StallNumber != null)
+            {
+                var duplicateNumber = await _context.Stalls
+                    .AsNoTracking()
+                    .AnyAsync(s => s.IsActive && s.Id != existing.Id && s.StallNumber == model.StallNumber);
+                if (duplicateNumber)
+                {
+                    ModelState.AddModelError(nameof(model.StallNumber), $"Stall number \"{model.StallNumber}\" is already in use by an active stall.");
+                }
+            }
+
             if (!string.IsNullOrWhiteSpace(model.OwnerId))
             {
                 var owner = await _userManager.FindByIdAsync(model.OwnerId);
@@ -288,8 +404,10 @@ public class StallsController : Controller
         }
         else
         {
+            ModelState.Remove(nameof(model.StallNumber));
             ModelState.Remove(nameof(model.Location));
             ModelState.Remove(nameof(model.OwnerId));
+            model.StallNumber = existing.StallNumber;
             model.Location = existing.Location;
             model.OwnerId = existing.OwnerId;
         }
@@ -301,11 +419,19 @@ public class StallsController : Controller
             existing.CuisineId = model.CuisineId;
             if (User.IsInRole("Admin"))
             {
+                existing.StallNumber = model.StallNumber;
                 existing.Location = model.Location;
                 existing.OwnerId = string.IsNullOrWhiteSpace(model.OwnerId) ? null : model.OwnerId;
             }
-            await _context.SaveChangesAsync();
-            return RedirectToAction(nameof(Index));
+            try
+            {
+                await _context.SaveChangesAsync();
+                return RedirectToAction(nameof(Index));
+            }
+            catch (DbUpdateException)
+            {
+                ModelState.AddModelError(nameof(model.StallNumber), "Unable to save stall. The stall number may already be in use.");
+            }
         }
 
         await PopulateFormOptionsAsync(model);

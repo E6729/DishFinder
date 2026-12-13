@@ -376,7 +376,6 @@ namespace DishFinder.Migrations
                         .HasDefaultValue(true);
 
                     b.Property<string>("Location")
-                        .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
@@ -388,9 +387,17 @@ namespace DishFinder.Migrations
                     b.Property<string>("OwnerId")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("StallNumber")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CuisineId");
+
+                    b.HasIndex("StallNumber")
+                        .IsUnique()
+                        .HasFilter("[StallNumber] IS NOT NULL AND [IsActive] = 1");
 
                     b.ToTable("Stalls");
 
@@ -401,8 +408,9 @@ namespace DishFinder.Migrations
                             CuisineId = 3,
                             Description = "Filipino Breakfast Favorites!",
                             IsActive = true,
-                            Location = "Stall #1",
-                            Name = "Taste of Lagoon"
+                            Location = "Near Lagoon Entrance",
+                            Name = "Taste of Lagoon",
+                            StallNumber = "1"
                         },
                         new
                         {
@@ -410,7 +418,7 @@ namespace DishFinder.Migrations
                             CuisineId = 5,
                             Description = "Tasty Burgers and Sandwiches",
                             IsActive = true,
-                            Location = "Stall #2",
+                            Location = "Near Main Bldg.",
                             Name = "Unang Kagat Tinapay Agad"
                         });
                 });

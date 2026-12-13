@@ -70,6 +70,10 @@ else
             </td>
             <td>
                 @item.Stall?.Name
+                @if (!string.IsNullOrWhiteSpace(item.Stall?.StallNumber))
+                {
+                    <span class="badge bg-primary-subtle text-primary-emphasis border ms-1">Stall @item.Stall.StallNumber</span>
+                }
             </td>
             <td>
                 @item.Stall?.Location
