@@ -1,0 +1,161 @@
+﻿@model DishFinder.ViewModels.StatisticsViewModel
+
+@{
+    ViewData["Title"] = "Statistics";
+}
+
+<h1>Sales Statistics</h1>
+
+<form method="get" asp-action="Index" class="row g-2 align-items-end mb-4">
+    <div class="col-auto">
+        <label class="form-label" for="period">View by</label>
+        <select id="period" name="period" class="form-select">
+            <option value="day" selected="@(Model.Period == "day")">Day</option>
+            <option value="week" selected="@(Model.Period == "week")">Week</option>
+            <option value="month" selected="@(Model.Period == "month")">Month</option>
+        </select>
+    </div>
+    <div class="col-auto">
+        <label class="form-label" for="from">From</label>
+        <input id="from" type="date" name="from" value="@Model.From.ToString("yyyy-MM-dd")" class="form-control" />
+    </div>
+    <div class="col-auto">
+        <label class="form-label" for="to">To</label>
+        <input id="to" type="date" name="to" value="@Model.To.ToString("yyyy-MM-dd")" class="form-control" />
+    </div>
+    <div class="col-auto">
+        <label class="form-label" for="menuItemId">Menu item</label>
+        <select id="menuItemId" name="menuItemId" class="form-select" asp-items="Model.FoodOptions">
+            <option value="">All menu items</option>
+        </select>
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-primary">Apply</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Reset</a>
+    </div>
+</form>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <div class="text-muted small">Units sold</div>
+                <div class="fs-3 fw-bold">@Model.TotalUnits</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <div class="text-muted small">Revenue</div>
+                <div class="fs-3 fw-bold">@($"₱{Model.TotalRevenue:N2}")</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (Model.TotalUnits == 0)
+{
+    <div class="alert alert-info">No sales in this period. Cancelled orders are not counted.</div>
+}
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <div style="position: relative; height: 380px;">
+            <canvas id="salesChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<h4>By menu item</h4>
+<table class="table">
+    <thead>
+        <tr>
+            <th>Menu Item</th>
+            <th>Stall</th>
+            <th>Availability</th>
+            <th class="text-end">Units sold</th>
+            <th class="text-end">Revenue</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var food in Model.Foods)
+        {
+            <tr>
+                <td>@food.Name</td>
+                <td>@food.StallName</td>
+                <td>
+                    @if (food.IsAvailable)
+                    {
+                        <span class="badge bg-success">Available</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary">Sold Out</span>
+                    }
+                </td>
+                <td class="text-end">@food.UnitsSold</td>
+                <td class="text-end">@($"₱{food.Revenue:N2}")</td>
+            </tr>
+        }
+        @if (!Model.Foods.Any())
+        {
+            <tr><td colspan="5" class="text-muted">No menu items yet.</td></tr>
+        }
+    </tbody>
+</table>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+    <script>
+        const labels = @Json.Serialize(Model.ChartLabels);
+        const units = @Json.Serialize(Model.ChartUnits);
+        const revenue = @Json.Serialize(Model.ChartRevenue);
+
+        new Chart(document.getElementById('salesChart'), {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: 'Units sold',
+                        data: units,
+                        yAxisID: 'y',
+                        tension: 0.2,
+                        borderColor: '#0d6efd',
+                        backgroundColor: '#0d6efd'
+                    },
+                    {
+                        label: 'Revenue (₱)',
+                        data: revenue,
+                        yAxisID: 'y1',
+                        tension: 0.2,
+                        borderColor: '#198754',
+                        backgroundColor: '#198754'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                scales: {
+                    y: {
+                        type: 'linear',
+                        position: 'left',
+                        beginAtZero: true,
+                        title: { display: true, text: 'Units sold' },
+                        ticks: { precision: 0 }
+                    },
+                    y1: {
+                        type: 'linear',
+                        position: 'right',
+                        beginAtZero: true,
+                        title: { display: true, text: 'Revenue (₱)' },
+                        grid: { drawOnChartArea: false }
+                    }
+                }
+            }
+        });
+    </script>
+}
