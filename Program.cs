@@ -1,7 +1,8 @@
-using DishFinder.Models;
-using Microsoft.EntityFrameworkCore;
 using DishFinder.Data;
+using DishFinder.Models;
+using DishFinder.Services;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -13,6 +14,8 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
         options.SignIn.RequireConfirmedAccount = false)
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<DishFinderDbContext>();
+
+builder.Services.AddScoped<StockService>(); // For the MenuItem stocks.
 
 
 // Add services to the container.

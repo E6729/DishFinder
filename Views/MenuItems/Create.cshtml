@@ -13,6 +13,12 @@
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             <partial name="_MenuItemFormFields" model="Model" />
             <div class="mb-3">
+                <label asp-for="Stock" class="form-label"></label>
+                <input asp-for="Stock" class="form-control" type="number" min="0" />
+                <span asp-validation-for="Stock" class="text-danger"></span>
+                <div class="form-text">Leave blank if this item isn't stock-tracked.</div>
+            </div>
+            <div class="mb-3">
                 <button type="submit" class="btn btn-primary">Create</button>
                 <a asp-action="Index" class="btn btn-outline-secondary ms-2">Back to List</a>
             </div>

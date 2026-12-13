@@ -1,5 +1,6 @@
 ﻿using DishFinder.Extensions;
 using DishFinder.Models;
+using DishFinder.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -10,12 +11,13 @@ namespace DishFinder.Controllers
     [Authorize]
     public class OrdersController : Controller
     {
-
         private readonly DishFinderDbContext _context;
+        private readonly StockService _stock;
 
-        public OrdersController(DishFinderDbContext context)
+        public OrdersController(DishFinderDbContext context, StockService stock)
         {
             _context = context;
+            _stock = stock;
         }
 
         [Authorize(Roles = "Customer,Admin")]
@@ -23,8 +25,7 @@ namespace DishFinder.Controllers
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (string.IsNullOrEmpty(userId)) return Challenge();
-            // orders where CustomerId == userId, Include(o => o.Stall) and Include(o => o.OrderItems),
-            //       newest first (OrderByDescending on OrderDate)
+
             var orders = await _context.Orders
                 .Where(o => o.CustomerId == userId)
                 .Include(o => o.Stall)
@@ -39,17 +40,16 @@ namespace DishFinder.Controllers
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (string.IsNullOrEmpty(userId)) return Challenge();
-            //start from _context.Orders.Include(Stall).Include(OrderItems)
+
             IQueryable<Order> query = _context.Orders
                 .Include(o => o.Stall)
                 .Include(o => o.OrderItems);
-            //if not Admin, filter with .Where(o => o.Stall!.OwnerId == userId)
-            //       Do the filtering in the query, not in the view, so other stalls' data never leaves the database.
+
             if (!User.IsInRole("Admin"))
             {
                 query = query.Where(o => o.Stall!.OwnerId == userId);
             }
-            //newest first
+
             var orders = await query
                 .OrderByDescending(o => o.OrderDate)
                 .ToListAsync();
@@ -79,11 +79,12 @@ namespace DishFinder.Controllers
         [Authorize(Roles = "Vendor,Admin")]
         public async Task<IActionResult> UpdateStatus(int id, string status)
         {
-            //load the order with its Stall
             var order = await _context.Orders
                 .Include(o => o.Stall)
+                .Include(o => o.OrderItems)
                 .FirstOrDefaultAsync(o => o.Id == id);
-            if(order == null)
+
+            if (order == null)
             {
                 return NotFound();
             }
@@ -91,17 +92,35 @@ namespace DishFinder.Controllers
             {
                 return Forbid();
             }
-            //only accept a valid next status transition
+
             if (!OrderStatus.CanTransition(order.Status, status))
             {
                 TempData["Error"] = $"Cannot change order #{order.Id} from {order.Status} to {status}.";
                 return RedirectToAction(nameof(Incoming));
             }
-            //save, then redirect back to Incoming
-            order.Status = status;
-            await _context.SaveChangesAsync();
-            TempData["Success"] = $"Order #{order.Id} updated to {status}.";
 
+            var oldStatus = order.Status;
+            order.Status = status;
+
+            var isCancelling = !string.Equals(oldStatus, OrderStatus.Cancelled, StringComparison.Ordinal)
+                               && string.Equals(status, OrderStatus.Cancelled, StringComparison.Ordinal);
+
+            if (!isCancelling)
+            {
+                await _context.SaveChangesAsync();
+                TempData["Success"] = $"Order #{order.Id} updated to {status}.";
+                return RedirectToAction(nameof(Incoming));
+            }
+
+            await using var tx = await _context.Database.BeginTransactionAsync();
+            foreach (var line in order.OrderItems.Where(i => i.MenuItemId != null))
+            {
+                await _stock.RestoreAsync(line.MenuItemId!.Value, line.Quantity);
+            }
+            await _context.SaveChangesAsync();
+            await tx.CommitAsync();
+
+            TempData["Success"] = $"Order #{order.Id} cancelled and stock restored.";
             return RedirectToAction(nameof(Incoming));
         }
     }

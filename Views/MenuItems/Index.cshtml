@@ -29,6 +29,9 @@
                 Availability
             </th>
             <th>
+                Stock
+            </th>
+            <th>
                 Stall
             </th>
             <th>
@@ -60,6 +63,7 @@
                     <span class="badge bg-secondary">Sold Out</span>
                 }
             </td>
+                <td>@(item.Stock?.ToString() ?? "—")</td>
             <td>
                 @item.Stall?.Name
             </td>

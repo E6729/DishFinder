@@ -32,5 +32,6 @@ namespace DishFinder.ViewModels
         public bool IsAvailable { get; set; }
         public int UnitsSold { get; set; }
         public decimal Revenue { get; set; }
+        public int? Stock { get; set; }
     }
 }

@@ -16,5 +16,9 @@ namespace DishFinder.Models
 
         public Stall? Stall { get; set; }
         public List<Review> Reviews { get; set; } = new();
+
+        [Range(0, int.MaxValue, ErrorMessage = "Stock can't be negative.")]
+        [Display(Name = "Stock")]
+        public int? Stock { get; set; }   // null = not tracked (unlimited)
     }
 }

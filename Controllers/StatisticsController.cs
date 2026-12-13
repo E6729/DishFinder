@@ -53,7 +53,7 @@ namespace DishFinder.Controllers
 
             var foods = await foodsQuery
                 .OrderBy(m => m.Name)
-                .Select(m => new { m.Id, m.Name, StallName = m.Stall!.Name, m.IsAvailable })
+                .Select(m => new { m.Id, m.Name, StallName = m.Stall!.Name, m.IsAvailable, m.Stock })
                 .ToListAsync();
 
             // Ignore a menu item filter that isn't one of theirs
@@ -131,6 +131,7 @@ namespace DishFinder.Controllers
                         Name = f.Name,
                         StallName = f.StallName,
                         IsAvailable = f.IsAvailable,
+                        Stock = f.Stock,
                         UnitsSold = totals.Units,
                         Revenue = totals.Revenue
                     };

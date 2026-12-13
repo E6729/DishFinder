@@ -75,6 +75,7 @@
             <th>Stall</th>
             <th>Availability</th>
             <th class="text-end">Units sold</th>
+            <th>Stock</th>
             <th class="text-end">Revenue</th>
         </tr>
     </thead>
@@ -95,6 +96,27 @@
                     }
                 </td>
                 <td class="text-end">@food.UnitsSold</td>
+                <td>
+                    @if (food.Stock is null)
+                    {
+                        <span>—</span>
+                    }
+                    else if (food.Stock <= 0)
+                    {
+
+                        <span class="badge bg-danger">Sold out</span>
+                    }
+                    else if (!food.IsAvailable)
+                    {
+
+                        <span class="badge bg-secondary">Unavailable</span>
+                    }
+                    else
+                    {
+
+                        <span>@food.Stock</span>
+                    }
+                </td>
                 <td class="text-end">@($"₱{food.Revenue:N2}")</td>
             </tr>
         }

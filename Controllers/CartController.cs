@@ -1,6 +1,7 @@
 ﻿using DishFinder.Data;
 using DishFinder.Extensions;
 using DishFinder.Models;
+using DishFinder.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -19,18 +20,19 @@ namespace DishFinder.Controllers
 
         private readonly DishFinderDbContext _context;
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly StockService _stock;
 
-        public CartController(DishFinderDbContext context, UserManager<ApplicationUser> userManager)
+        public CartController(DishFinderDbContext context, UserManager<ApplicationUser> userManager, StockService stock)
         {
             _context = context;
             _userManager = userManager;
+            _stock = stock;
         }
 
         private List<CartItem> GetCart()
         {
             var json = HttpContext.Session.GetString("Cart");
-            //if json is null, return a new empty list
-            if(json == null)
+            if (json == null)
             {
                 return new List<CartItem>();
             }
@@ -38,14 +40,11 @@ namespace DishFinder.Controllers
             {
                 return JsonSerializer.Deserialize<List<CartItem>>(json) ?? new List<CartItem>();
             }
-            //otherwise turn the JSON back into a List<CartItem>
         }
 
         private void SaveCart(List<CartItem> cart)
         {
-            //turn the list into a JSON string (JsonSerializer.Serialize)
             var json = JsonSerializer.Serialize(cart);
-            //and store it with HttpContext.Session.SetString("Cart", ...)
             HttpContext.Session.SetString("Cart", json);
         }
 
@@ -53,29 +52,32 @@ namespace DishFinder.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Add(int MenuItemId)
         {
-            // 1. Find the dish in the database (same as how StallsController.Details does it)
             var item = await _context.MenuItems
                 .Include(m => m.Stall)
                 .FirstOrDefaultAsync(m => m.Id == MenuItemId);
-            //    What happens if it's not found?
+
             if (item == null || item.Stall == null || !item.Stall.IsActive)
             {
                 return NotFound();
             }
-            if (!item.IsAvailable)
+            if (!item.IsAvailable || (item.Stock is int stockLeft && stockLeft <= 0))
             {
                 TempData["Error"] = $"\"{item.Name}\" is currently sold out.";
                 return RedirectToAction("Details", "Stalls", new { id = item.StallId });
             }
-            // 2. Get the cart
+
             var cart = GetCart();
-            // 3. Is this dish already in the cart?
             var ExistingItem = cart.FirstOrDefault(c => c.MenuItemId == MenuItemId);
-            if(ExistingItem != null)
+            if (ExistingItem != null)
             {
                 if (ExistingItem.Quantity >= 100)
                 {
                     TempData["Error"] = "Maximum quantity per menu item is 100.";
+                    return RedirectToAction(nameof(Cart));
+                }
+                if (item.Stock is int left && ExistingItem.Quantity >= left)
+                {
+                    TempData["Error"] = $"Only {left} of \"{item.Name}\" available.";
                     return RedirectToAction(nameof(Cart));
                 }
                 ExistingItem.Quantity++;
@@ -89,13 +91,9 @@ namespace DishFinder.Controllers
                     Price = item.Price,
                     Quantity = 1
                 });
-
             }
-            //    yes -> increase its Quantity
-            //    no  -> add a new CartItem built from the dish
-            // 4. Save the cart
+
             SaveCart(cart);
-            // 5. Redirect to the cart's Index action
             return RedirectToAction(nameof(Cart));
         }
 
@@ -114,6 +112,7 @@ namespace DishFinder.Controllers
                 var refreshed = new List<CartItem>();
                 var removedAny = false;
                 var changed = false;
+                var stockClamped = false;
 
                 foreach (var line in cart)
                 {
@@ -128,6 +127,23 @@ namespace DishFinder.Controllers
                     }
 
                     var clampedQty = Math.Clamp(line.Quantity, 1, 100);
+
+                    if (dish.Stock is int stockLeft)
+                    {
+                        if (stockLeft <= 0)
+                        {
+                            removedAny = true;
+                            changed = true;
+                            continue;
+                        }
+                        if (clampedQty > stockLeft)
+                        {
+                            clampedQty = stockLeft;
+                            stockClamped = true;
+                            changed = true;
+                        }
+                    }
+
                     if (line.Name != dish.Name || line.Price != dish.Price || line.Quantity != clampedQty)
                     {
                         changed = true;
@@ -150,6 +166,10 @@ namespace DishFinder.Controllers
                 if (removedAny && TempData["Error"] == null)
                 {
                     TempData["Error"] = "Some unavailable menu items were removed from your cart.";
+                }
+                else if (stockClamped && TempData["Error"] == null)
+                {
+                    TempData["Error"] = "Some quantities were reduced to the available stock.";
                 }
 
                 cart = refreshed;
@@ -176,7 +196,6 @@ namespace DishFinder.Controllers
             }
 
             var cart = GetCart();
-
             var ItemToRemove = cart.FirstOrDefault(c => c.MenuItemId == MenuItemId);
             if (ItemToRemove != null)
             {
@@ -248,6 +267,18 @@ namespace DishFinder.Controllers
                 }
 
                 var dishById = dishes.ToDictionary(d => d.Id);
+
+                // Friendly pre-check; the authoritative guard is the atomic decrement below.
+                foreach (var line in cart)
+                {
+                    var dish = dishById[line.MenuItemId];
+                    if (dish.Stock is int stockLeft && stockLeft < line.Quantity)
+                    {
+                        TempData["Error"] = $"Only {stockLeft} of \"{dish.Name}\" left in stock.";
+                        return RedirectToAction(nameof(Cart));
+                    }
+                }
+
                 var orders = cart
                     .GroupBy(line => dishById[line.MenuItemId].StallId!.Value)
                     .Select(group => new Order
@@ -273,8 +304,21 @@ namespace DishFinder.Controllers
                     })
                     .ToList();
 
+                await using var tx = await _context.Database.BeginTransactionAsync();
+
+                foreach (var line in cart)
+                {
+                    if (!await _stock.TryDecrementAsync(line.MenuItemId, line.Quantity))
+                    {
+                        await tx.RollbackAsync();
+                        TempData["Error"] = $"Not enough stock for \"{line.Name}\". Nothing was saved; your cart is unchanged.";
+                        return RedirectToAction(nameof(Cart));
+                    }
+                }
+
                 _context.Orders.AddRange(orders);
                 await _context.SaveChangesAsync();
+                await tx.CommitAsync();
 
                 SaveCart(new List<CartItem>());
                 HttpContext.Session.Remove(CheckoutTokenSessionKey);

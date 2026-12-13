@@ -209,6 +209,9 @@ namespace DishFinder.Migrations
                     b.Property<int?>("StallId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("Stock")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("StallId");

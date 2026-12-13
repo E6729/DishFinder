@@ -110,7 +110,8 @@ public class MenuItemsController : Controller
                 Price = model.Price,
                 Description = model.Description,
                 IsAvailable = model.IsAvailable,
-                StallId = model.StallId
+                StallId = model.StallId,
+                Stock = model.Stock
             };
             _context.Add(menuitem);
             await _context.SaveChangesAsync();
@@ -149,6 +150,7 @@ public class MenuItemsController : Controller
             Description = menuitem.Description,
             IsAvailable = menuitem.IsAvailable,
             StallId = menuitem.StallId,
+            Stock = menuitem.Stock,
             StallOptions = await GetManageableStallOptionsAsync(menuitem.StallId)
         };
         return View(model);
@@ -188,6 +190,7 @@ public class MenuItemsController : Controller
             existing.Description = model.Description;
             existing.IsAvailable = model.IsAvailable;
             existing.StallId = model.StallId;
+            existing.Stock = model.Stock;
             await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
