@@ -340,6 +340,9 @@ public class StallsController : Controller
                 // 3. Update the database path
                 existing.ImageUrl = "/images/stalls/" + fileName;
             }
+
+            await _context.SaveChangesAsync();
+            return RedirectToAction(nameof(Details), new { id = existing.Id });
         }
 
         await PopulateFormOptionsAsync(model);

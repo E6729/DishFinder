@@ -89,6 +89,7 @@ namespace DishFinder.Controllers
                     MenuItemId = item.Id,
                     Name = item.Name,
                     Price = item.Price,
+                    ImageUrl = item.ImageUrl,
                     Quantity = 1
                 });
             }
@@ -144,7 +145,7 @@ namespace DishFinder.Controllers
                         }
                     }
 
-                    if (line.Name != dish.Name || line.Price != dish.Price || line.Quantity != clampedQty)
+                    if (line.Name != dish.Name || line.Price != dish.Price || line.ImageUrl != dish.ImageUrl || line.Quantity != clampedQty)
                     {
                         changed = true;
                     }
@@ -154,7 +155,8 @@ namespace DishFinder.Controllers
                         MenuItemId = dish.Id,
                         Name = dish.Name,
                         Price = dish.Price,
-                        Quantity = clampedQty
+                        Quantity = clampedQty,
+                        ImageUrl = dish.ImageUrl,
                     });
                 }
 

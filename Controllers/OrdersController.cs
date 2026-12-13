@@ -85,6 +85,7 @@ namespace DishFinder.Controllers
             var order = await _context.Orders
                 .Include(o => o.Stall)
                 .Include(o => o.OrderItems)
+                    .ThenInclude(line => line.MenuItem)
                 .FirstOrDefaultAsync(o => o.Id == id);
 
             if (order == null) return NotFound();

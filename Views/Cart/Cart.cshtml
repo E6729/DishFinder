@@ -27,7 +27,18 @@ else
             {
                 var unitPrice = item.Price ?? 0m;
                 <tr>
-                    <td>@item.Name</td>
+                    <td>
+                        <div class="d-flex align-items-center gap-3">
+                            <span>@item.Name</span>
+                            
+                            @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
+                            {
+                                <img src="@item.ImageUrl" alt="@item.Name"
+                                     style="width: 80px; height: 65px; object-fit: cover;"
+                                     class="rounded" />
+                            }
+                        </div>
+                    </td>
                     <td>@($"₱{unitPrice:N2}")</td>
                     <td>@item.Quantity</td>
                     <td>@($"₱{item.Quantity * unitPrice:N2}")</td>

@@ -34,6 +34,7 @@ namespace DishFinder.ViewModels
         public string? OwnerId { get; set; }
         public double? AverageRating { get; set; }
         public int ReviewCount { get; set; }
+        public string? ImageUrl { get; set; }
     }
 
 }
