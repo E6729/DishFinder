@@ -361,3 +361,9 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Ignore user-uploaded images, but keep the folder structure
+wwwroot/images/menuitems/*
+!wwwroot/images/menuitems/.gitkeep
+wwwroot/images/stalls/*
+!wwwroot/images/stalls/.gitkeep

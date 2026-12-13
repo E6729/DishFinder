@@ -217,6 +217,19 @@ public class StallsController : Controller
                 CuisineId = model.CuisineId,
                 OwnerId = ownerId
             };
+            if (model.ImageFile != null && model.ImageFile.Length > 0)
+            {
+                var fileName = Guid.NewGuid().ToString() + Path.GetExtension(model.ImageFile.FileName);
+                var folderPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", "stalls");
+                Directory.CreateDirectory(folderPath); // Safety net
+
+                var filePath = Path.Combine(folderPath, fileName);
+                using (var stream = new FileStream(filePath, FileMode.Create))
+                {
+                    await model.ImageFile.CopyToAsync(stream);
+                }
+                stall.ImageUrl = "/images/stalls/" + fileName;
+            }
             _context.Add(stall);
             await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
@@ -287,8 +300,32 @@ public class StallsController : Controller
             {
                 existing.OwnerId = string.IsNullOrWhiteSpace(model.OwnerId) ? null : model.OwnerId;
             }
-            await _context.SaveChangesAsync();
-            return RedirectToAction(nameof(Index));
+            if (model.ImageFile != null && model.ImageFile.Length > 0)
+            {
+                // 1. Delete the old image if it exists
+                if (!string.IsNullOrEmpty(existing.ImageUrl))
+                {
+                    var oldImagePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", existing.ImageUrl.TrimStart('/'));
+                    if (System.IO.File.Exists(oldImagePath))
+                    {
+                        System.IO.File.Delete(oldImagePath);
+                    }
+                }
+
+                // 2. Save the new image
+                var fileName = Guid.NewGuid().ToString() + Path.GetExtension(model.ImageFile.FileName);
+                var folderPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", "stalls");
+                Directory.CreateDirectory(folderPath);
+
+                var filePath = Path.Combine(folderPath, fileName);
+                using (var stream = new FileStream(filePath, FileMode.Create))
+                {
+                    await model.ImageFile.CopyToAsync(stream);
+                }
+
+                // 3. Update the database path
+                existing.ImageUrl = "/images/stalls/" + fileName;
+            }
         }
 
         await PopulateFormOptionsAsync(model);

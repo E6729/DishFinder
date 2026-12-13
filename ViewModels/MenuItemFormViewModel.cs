@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.Http;
 
 namespace DishFinder.ViewModels
 {
@@ -27,5 +28,10 @@ namespace DishFinder.ViewModels
         [Range(0, int.MaxValue)]
         [Display(Name = "Stock")]
         public int? Stock { get; set; }
+
+        public string? ImageUrl { get; set; }
+
+        [Display(Name = "Item Image")]
+        public IFormFile? ImageFile { get; set; }
     }
 }

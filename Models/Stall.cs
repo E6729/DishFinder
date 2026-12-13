@@ -19,6 +19,7 @@ namespace DishFinder.Models
         public string? OwnerId { get; set; }
 
         public bool IsActive { get; set; } = true;
+        public string? ImageUrl { get; set; }
     }
 }
     

@@ -113,6 +113,22 @@ public class MenuItemsController : Controller
                 StallId = model.StallId,
                 Stock = model.Stock
             };
+
+            if (model.ImageFile != null && model.ImageFile.Length > 0)
+            {
+                // 1. Generate a unique filename
+                var fileName = Guid.NewGuid().ToString() + Path.GetExtension(model.ImageFile.FileName);
+                var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", "menuitems", fileName);
+
+                // 2. Save the file to wwwroot/images/menuitems
+                using (var stream = new FileStream(filePath, FileMode.Create))
+                {
+                    await model.ImageFile.CopyToAsync(stream);
+                }
+
+                // 3. Save the relative path to the database
+                menuitem.ImageUrl = "/images/menuitems/" + fileName;
+            }
             _context.Add(menuitem);
             await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
@@ -191,6 +207,32 @@ public class MenuItemsController : Controller
             existing.IsAvailable = model.IsAvailable;
             existing.StallId = model.StallId;
             existing.Stock = model.Stock;
+            if (model.ImageFile != null && model.ImageFile.Length > 0)
+            {
+                // 1. Delete the old image if it exists
+                if (!string.IsNullOrEmpty(existing.ImageUrl))
+                {
+                    var oldImagePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", existing.ImageUrl.TrimStart('/'));
+                    if (System.IO.File.Exists(oldImagePath))
+                    {
+                        System.IO.File.Delete(oldImagePath);
+                    }
+                }
+
+                // 2. Save the new image
+                var fileName = Guid.NewGuid().ToString() + Path.GetExtension(model.ImageFile.FileName);
+                var folderPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", "menuitems");
+                Directory.CreateDirectory(folderPath); // Safety net
+
+                var filePath = Path.Combine(folderPath, fileName);
+                using (var stream = new FileStream(filePath, FileMode.Create))
+                {
+                    await model.ImageFile.CopyToAsync(stream);
+                }
+
+                // 3. Update the database path
+                existing.ImageUrl = "/images/menuitems/" + fileName;
+            }
             await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }

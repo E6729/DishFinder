@@ -20,5 +20,6 @@ namespace DishFinder.Models
         [Range(0, int.MaxValue, ErrorMessage = "Stock can't be negative.")]
         [Display(Name = "Stock")]
         public int? Stock { get; set; }   // null = not tracked (unlimited)
+        public string? ImageUrl { get; set; } // nullable
     }
 }
