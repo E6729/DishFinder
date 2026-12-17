@@ -12,6 +12,7 @@
 }
 else
 {
+    <div class="table-responsive">
     <table class="table">
         <thead>
             <tr>
@@ -41,6 +42,7 @@ else
             }
         </tbody>
     </table>
+    </div>
 
     <p class="fw-bold">Total: @($"₱{Model.Sum(item => (item.Price ?? 0m) * item.Quantity):N2}")</p>
 
