@@ -89,6 +89,7 @@ public class StallsController : Controller
         var result = await _stallService.CreateStallAsync(model, ModelState.IsValid);
         if (result.Outcome == StallMutationOutcome.Succeeded)
         {
+            TempData["Success"] = $"Stall \"{model.Name}\" was created.";
             return RedirectToAction(nameof(Index));
         }
 
@@ -149,6 +150,7 @@ public class StallsController : Controller
             case StallMutationOutcome.Forbidden:
                 return Forbid();
             case StallMutationOutcome.Succeeded:
+                TempData["Success"] = $"Stall \"{model.Name}\" was updated.";
                 return RedirectToAction(nameof(Index));
             default:
                 ApplyValidationErrors(result.ValidationErrors);
