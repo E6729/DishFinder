@@ -13,6 +13,7 @@ namespace DishFinder.ViewModels
         [Range(0.01, 100000, ErrorMessage = "Price must be greater than 0.")]
         public decimal Price { get; set; }
 
+        [StringLength(500)]
         public string? Description { get; set; }
 
         [Display(Name = "Available")]

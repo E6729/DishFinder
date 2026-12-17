@@ -48,7 +48,7 @@ Read `docs/PROJECT_MAP.md` for how features and flows connect.
 ## How to work with me (IMPORTANT)
 - Do ONE small task at a time, then STOP and wait for me to say "next"
 - Never start the next task uninvited. No "while I'm at it" changes
-- Before editing, say which files you will touch. After editing, show a short manual test checklist
+- Before editing, say which files you will touch. After editing, list the changed files and a short manual test checklist (do not paste the diff in chat; the review UI already shows it)
 - Make the minimum change in the fewest files. No refactors, renames, or file moves unless the task asks for it
 - If something is missing or unclear, ask me before inventing it
 - Keep code simple and add short comments I can explain in my defense
@@ -76,13 +76,17 @@ Read `docs/PROJECT_MAP.md` for how features and flows connect.
 - Add no new NuGet packages or npm tooling without asking
 - Never print or commit secrets, passwords, or connection strings
 - Use a throwaway account for lockout tests so demo accounts don't get locked
+- Never run `git commit` without confirming first; if asked to "make a commit", clarify whether you want a commit message drafted or an actual git commit executed
 
 ## Frontend rules
 - Plain Bootstrap 5 and Razor, with no React or build tooling
 - Frontend tasks change only views, partials, CSS, and JS: no controller, model, or route changes
 - Do not copy third-party branding (logos, mascots, images, text)
 - Layout and patterns can be inspired by modern food apps, but the name, logo, and colors are ours
-- Merchants see both sets of links: Cart and My Orders (as a buyer), and Manage (their stall and incoming orders). Keep them clearly separated in the account dropdown
+- Brand & theme: **SintaEats** (`wwwroot/images/logo_sintaeats.png`), accent `#C82333`, font `Plus Jakarta Sans`, tokens in `wwwroot/css/site.css` (`--se-accent`, `--se-radius`, `--se-font`)
+- Typography: bold (`700`) for headings, titles, labels, buttons, tabs, and nav items; regular (`400`) for descriptions and body copy; keep tab icons static on hover
+- Navigation: default `/` route serves `Stalls/Index` ("Discovery", `Home/Index` redirects there), "Menu" links to `MenuItems/Index`, and tab switching uses soft navigation in `wwwroot/js/site.js`
+- Merchants see both sets of links: Cart and My Orders (as a buyer), and Manage (their stall and incoming orders). Keep them clearly separated in the account dropdown (Note: Vendor/Admin dropdown links are deferred to a later task; dropdown currently shows Orders, Profile, divider, and Logout)
 
 ## Unfinished / known state
 - Ratings (`Review` model) are not finished. Top Rated sort stays disabled until they work
@@ -93,7 +97,10 @@ Read `docs/PROJECT_MAP.md` for how features and flows connect.
 
 ```powershell
 # Build the project
-dotnet build
+$env:DOTNET_CLI_TELEMETRY_OPTOUT='1'; dotnet build
+
+# Verify compilation while the app is running (avoids apphost lock)
+$env:DOTNET_CLI_TELEMETRY_OPTOUT='1'; dotnet build --no-restore -p:UseAppHost=false
 
 # Run the application
 dotnet run
