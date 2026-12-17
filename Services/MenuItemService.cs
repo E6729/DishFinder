@@ -62,14 +62,9 @@ public class MenuItemService : IMenuItemService
             .Include(m => m.Stall)
             .Where(m => m.Stall != null && m.Stall.IsActive);
 
+        // Merchants can browse all active menu items to order from other stalls;
+        // edit/toggle/delete actions stay restricted to their own stall via CanManage.
         var vendorHasNoStall = false;
-        if (isVendor && !isAdmin)
-        {
-            var hasAssignedStall = !string.IsNullOrEmpty(userId)
-                && await _context.Stalls.AsNoTracking().AnyAsync(s => s.IsActive && s.OwnerId == userId);
-            vendorHasNoStall = !hasAssignedStall;
-            query = query.Where(m => m.Stall!.OwnerId == userId);
-        }
 
         var items = await query.ToListAsync();
         return new MenuItemIndexResult(items, vendorHasNoStall);
@@ -86,11 +81,6 @@ public class MenuItemService : IMenuItemService
         if (menuItem == null || (menuItem.Stall != null && !menuItem.Stall.IsActive && !canManage))
         {
             return new MenuItemAccessResult(MenuItemAccessStatus.NotFound);
-        }
-
-        if (isVendor && !isAdmin && !canManage)
-        {
-            return new MenuItemAccessResult(MenuItemAccessStatus.Forbidden);
         }
 
         return new MenuItemAccessResult(MenuItemAccessStatus.Found, menuItem);

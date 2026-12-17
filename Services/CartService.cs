@@ -44,7 +44,7 @@ public class CartService : ICartService
         Session.SetString(CartSessionKey, json);
     }
 
-    public async Task<CartAddResult> AddItemAsync(int menuItemId)
+    public async Task<CartAddResult> AddItemAsync(int menuItemId, string? userId)
     {
         var item = await _context.MenuItems
             .Include(m => m.Stall)
@@ -53,6 +53,15 @@ public class CartService : ICartService
         if (item == null || item.Stall == null || !item.Stall.IsActive)
         {
             return new CartAddResult(CartAddStatus.NotFound);
+        }
+
+        // Merchants cannot order from their own stall
+        if (!string.IsNullOrEmpty(userId) && item.Stall.OwnerId == userId)
+        {
+            return new CartAddResult(
+                CartAddStatus.OwnStallBlocked,
+                StallId: item.StallId,
+                ErrorMessage: "You cannot order from your own stall.");
         }
 
         if (!item.IsAvailable)
@@ -90,7 +99,7 @@ public class CartService : ICartService
         return new CartAddResult(CartAddStatus.Added);
     }
 
-    public async Task<CartLoadResult> LoadCartAsync()
+    public async Task<CartLoadResult> LoadCartAsync(string? userId)
     {
         var cart = GetCart();
         var removedAny = false;
@@ -112,7 +121,8 @@ public class CartService : ICartService
                 if (!dishes.TryGetValue(line.MenuItemId, out var dish)
                     || !dish.IsAvailable
                     || dish.Stall == null
-                    || !dish.Stall.IsActive)
+                    || !dish.Stall.IsActive
+                    || (!string.IsNullOrEmpty(userId) && dish.Stall.OwnerId == userId))
                 {
                     removedAny = true;
                     changed = true;
@@ -215,6 +225,13 @@ public class CartService : ICartService
                 return new CartCheckoutResult(
                     CartCheckoutStatus.Failed,
                     "One or more menu items in your cart are no longer available.");
+            }
+
+            if (dishes.Any(d => d.Stall!.OwnerId == user.Id))
+            {
+                return new CartCheckoutResult(
+                    CartCheckoutStatus.Failed,
+                    "You cannot order from your own stall. Please review your cart.");
             }
 
             var dishById = dishes.ToDictionary(d => d.Id);

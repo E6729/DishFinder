@@ -1,8 +1,12 @@
-﻿@model DishFinder.Models.Order
+﻿@using System.Security.Claims
+@model DishFinder.Models.Order
 
 @{
     ViewData["Title"] = $"Order #{Model.Id}";
-    var isCustomer = User.IsInRole("Customer");
+    var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    // Check buyer vs. stall manager directly so Admins and dual-role Merchants see the right view
+    var isBuyer = !string.IsNullOrEmpty(currentUserId) && Model.CustomerId == currentUserId;
+    var showBuyerContact = User.CanManage(Model.Stall?.OwnerId) && !isBuyer;
 }
 
 <h1>Order #@Model.Id</h1>
@@ -27,7 +31,7 @@
     <dt class="col-sm-3">Status</dt>
     <dd class="col-sm-9">@Model.Status</dd>
 
-    @if (!isCustomer)
+    @if (showBuyerContact)
     {
         <dt class="col-sm-3">Customer</dt>
         <dd class="col-sm-9">@Model.CustomerName</dd>
@@ -65,7 +69,7 @@
     </tfoot>
 </table>
 
-@if (isCustomer)
+@if (isBuyer)
 {
     <a asp-action="MyOrders">Back to my orders</a>
 }

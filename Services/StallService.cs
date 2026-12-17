@@ -86,14 +86,9 @@ public class StallService : IStallService
 
         IQueryable<Stall> query = _context.Stalls.AsNoTracking().Where(s => s.IsActive);
 
+        // Merchants can browse all active stalls to order from other stalls;
+        // edit/manage actions stay restricted to their own stall via CanManage.
         var vendorHasNoStall = false;
-        if (isVendor && !isAdmin)
-        {
-            var hasAssignedStall = !string.IsNullOrEmpty(userId)
-                && await _context.Stalls.AsNoTracking().AnyAsync(s => s.IsActive && s.OwnerId == userId);
-            vendorHasNoStall = !hasAssignedStall;
-            query = query.Where(s => s.OwnerId == userId);
-        }
 
         if (normalizedStallNumber != null)
         {
@@ -213,11 +208,6 @@ public class StallService : IStallService
         if (stall == null || (!stall.IsActive && !canManage))
         {
             return new StallAccessResult(StallAccessStatus.NotFound);
-        }
-
-        if (isVendor && !isAdmin && !canManage)
-        {
-            return new StallAccessResult(StallAccessStatus.Forbidden);
         }
 
         return new StallAccessResult(StallAccessStatus.Found, stall);

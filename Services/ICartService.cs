@@ -8,8 +8,8 @@ namespace DishFinder.Services;
 /// </summary>
 public interface ICartService
 {
-    Task<CartAddResult> AddItemAsync(int menuItemId);
-    Task<CartLoadResult> LoadCartAsync();
+    Task<CartAddResult> AddItemAsync(int menuItemId, string? userId);
+    Task<CartLoadResult> LoadCartAsync(string? userId);
     void RemoveItem(int menuItemId);
     Task<CartCheckoutResult> CheckoutAsync(string? checkoutToken, ApplicationUser user);
 }
@@ -19,6 +19,7 @@ public enum CartAddStatus
     Added,
     NotFound,
     SoldOut,
+    OwnStallBlocked,
     MaxQuantityReached
 }
 

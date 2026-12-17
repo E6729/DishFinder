@@ -3,10 +3,11 @@ using DishFinder.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace DishFinder.Controllers
 {
-    [Authorize(Roles = "Customer")]
+    [Authorize(Roles = "Customer,Vendor,Admin")]
     public class CartController : Controller
     {
         private readonly ICartService _cartService;
@@ -22,12 +23,14 @@ namespace DishFinder.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Add(int MenuItemId)
         {
-            var result = await _cartService.AddItemAsync(MenuItemId);
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var result = await _cartService.AddItemAsync(MenuItemId, userId);
             switch (result.Status)
             {
                 case CartAddStatus.NotFound:
                     return NotFound();
                 case CartAddStatus.SoldOut:
+                case CartAddStatus.OwnStallBlocked:
                     TempData["Error"] = result.ErrorMessage;
                     return RedirectToAction("Details", "Stalls", new { id = result.StallId });
                 case CartAddStatus.MaxQuantityReached:
@@ -40,7 +43,8 @@ namespace DishFinder.Controllers
 
         public async Task<IActionResult> Cart()
         {
-            var result = await _cartService.LoadCartAsync();
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var result = await _cartService.LoadCartAsync(userId);
             if (result.RemovedUnavailableItems && TempData["Error"] == null)
             {
                 TempData["Error"] = "Some unavailable menu items were removed from your cart.";
@@ -65,7 +69,6 @@ namespace DishFinder.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        [Authorize(Roles = "Customer")]
         public async Task<IActionResult> Checkout(string? checkoutToken)
         {
             var user = await _userManager.GetUserAsync(User);

@@ -75,10 +75,7 @@ public class UserManagementService : IUserManagementService
         var addResult = await _userManager.AddToRoleAsync(user, "Vendor");
         if (addResult.Succeeded)
         {
-            if (await _userManager.IsInRoleAsync(user, "Customer"))
-            {
-                await _userManager.RemoveFromRoleAsync(user, "Customer");
-            }
+            // Keep the Customer role so promoted merchants can continue ordering as buyers
             await _userManager.UpdateSecurityStampAsync(user);
             return new UserRoleChangeResult(
                 UserRoleChangeOutcome.Succeeded,

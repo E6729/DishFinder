@@ -60,7 +60,7 @@ Read `docs/PROJECT_MAP.md` for how features and flows connect.
 - New accounts always register as Customer
 - Merchants (Vendor role) are also customers: they can browse, use the cart, check out, and view their own order history, in addition to managing their own stall
 - Promotion adds the Vendor role and demotion removes it. A promoted or demoted user never loses the ability to order
-- Merchant ordering from their OWN stall: [DECIDE: blocked / allowed]
+- Merchant ordering from their OWN stall: blocked
 - Admin can also order (useful for testing)
 - Flash messages: TempData "Success" / "Error", rendered once in _Layout
 - Currency: ₱ with two decimals everywhere

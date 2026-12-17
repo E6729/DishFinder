@@ -15,7 +15,7 @@ namespace DishFinder.Controllers
             _orderService = orderService;
         }
 
-        [Authorize(Roles = "Customer,Admin")]
+        [Authorize(Roles = "Customer,Vendor,Admin")]
         public async Task<IActionResult> MyOrders()
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
