@@ -226,6 +226,13 @@ p,
   opacity: 1;
 }
 
+.se-header .se-dropdown-section-label {
+  padding: 0.25rem 1rem 0.2rem;
+  color: var(--se-text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
 .se-header .se-btn-login {
   display: inline-flex;
   align-items: center;
