@@ -1,11 +1,11 @@
 ﻿@model IEnumerable<DishFinder.Models.Order>
 
 @{
-    ViewData["Title"] = "Orders Placed";
+    ViewData["Title"] = "Incoming Orders";
 }
 
 
-<h1>Orders</h1>
+<h1>Incoming Orders</h1>
 @if (ViewData["VendorHasNoStall"] is true)
 {
     <div class="alert alert-info" role="alert">
