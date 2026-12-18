@@ -6,14 +6,18 @@
             <h3 class="se-form-section-title mb-3">Stall Info</h3>
 
             <div class="mb-3">
-                <label asp-for="Name" class="form-label"></label>
-                <input asp-for="Name" class="form-control se-filter-input" />
+                <div class="se-field">
+                    <input asp-for="Name" class="form-control se-auth-input" placeholder=" " />
+                    <label asp-for="Name" class="se-field-label">Name</label>
+                </div>
                 <span asp-validation-for="Name" class="text-danger small"></span>
             </div>
 
             <div class="mb-3">
-                <label asp-for="Description" class="form-label"></label>
-                <input asp-for="Description" class="form-control se-filter-input" />
+                <div class="se-field">
+                    <input asp-for="Description" class="form-control se-auth-input" placeholder=" " />
+                    <label asp-for="Description" class="se-field-label">Description</label>
+                </div>
                 <span asp-validation-for="Description" class="text-danger small"></span>
             </div>
 
@@ -21,27 +25,35 @@
                 @if (User.IsInRole("Admin"))
                 {
                     <div class="col-sm-4">
-                        <label asp-for="StallNumber" class="form-label">Stall Number</label>
-                        <input asp-for="StallNumber" class="form-control se-filter-input" maxlength="10" placeholder="e.g. 12A" />
+                        <div class="se-field">
+                            <input asp-for="StallNumber" class="form-control se-auth-input" maxlength="10" placeholder=" " />
+                            <label asp-for="StallNumber" class="se-field-label">Stall Number</label>
+                        </div>
                         <span asp-validation-for="StallNumber" class="text-danger small"></span>
                     </div>
                     <div class="col-sm-8">
-                        <label asp-for="Location" class="form-label"></label>
-                        <select asp-for="Location" class="form-select se-filter-input" asp-items="Model.LocationOptions">
-                            <option value="">-- Select Location (Optional) --</option>
-                        </select>
+                        <div class="se-field se-field-always-float">
+                            <select asp-for="Location" class="form-select se-auth-input" asp-items="Model.LocationOptions">
+                                <option value="">-- Select Location (Optional) --</option>
+                            </select>
+                            <label asp-for="Location" class="se-field-label">Location</label>
+                        </div>
                         <span asp-validation-for="Location" class="text-danger small"></span>
                     </div>
                 }
                 else
                 {
                     <div class="col-sm-4">
-                        <label asp-for="StallNumber" class="form-label">Stall Number</label>
-                        <input asp-for="StallNumber" class="form-control se-filter-input" readonly disabled />
+                        <div class="se-field">
+                            <input asp-for="StallNumber" class="form-control se-auth-input" placeholder=" " readonly disabled />
+                            <label asp-for="StallNumber" class="se-field-label">Stall Number</label>
+                        </div>
                     </div>
                     <div class="col-sm-8">
-                        <label asp-for="Location" class="form-label"></label>
-                        <input asp-for="Location" class="form-control se-filter-input" readonly disabled />
+                        <div class="se-field">
+                            <input asp-for="Location" class="form-control se-auth-input" placeholder=" " readonly disabled />
+                            <label asp-for="Location" class="se-field-label">Location</label>
+                        </div>
                     </div>
                 }
             </div>
@@ -49,10 +61,12 @@
             @if (User.IsInRole("Admin"))
             {
                 <div class="mb-3">
-                    <label asp-for="OwnerId" class="form-label">Merchant Owner</label>
-                    <select asp-for="OwnerId" class="form-select se-filter-input" asp-items="Model.OwnerOptions">
-                        <option value="">-- Unassigned --</option>
-                    </select>
+                    <div class="se-field se-field-always-float">
+                        <select asp-for="OwnerId" class="form-select se-auth-input" asp-items="Model.OwnerOptions">
+                            <option value="">-- Unassigned --</option>
+                        </select>
+                        <label asp-for="OwnerId" class="se-field-label">Merchant Owner</label>
+                    </div>
                     <span asp-validation-for="OwnerId" class="text-danger small"></span>
                 </div>
             }
@@ -86,10 +100,12 @@
             <h3 class="se-form-section-title mb-3">Categories</h3>
 
             <div class="mb-3">
-                <label asp-for="CuisineId" class="form-label">Main Category</label>
-                <select asp-for="CuisineId" class="form-select se-filter-input" asp-items="Model.CuisineOptions" data-se-main-category>
-                    <option value="">-- Select Main Category (Optional) --</option>
-                </select>
+                <div class="se-field se-field-always-float">
+                    <select asp-for="CuisineId" class="form-select se-auth-input" asp-items="Model.CuisineOptions" data-se-main-category>
+                        <option value="">-- Select Main Category (Optional) --</option>
+                    </select>
+                    <label asp-for="CuisineId" class="se-field-label">Main Category</label>
+                </div>
                 <span asp-validation-for="CuisineId" class="text-danger small"></span>
             </div>
 
@@ -147,21 +163,27 @@
                 </div>
             </div>
 
-            <div class="row g-3">
+            <div class="row g-3 mt-1">
                 <div class="col-6">
-                    <label asp-for="OpeningTime" class="form-label">Opening Time</label>
-                    <input asp-for="OpeningTime"
-                           type="time"
-                           value="@(Model.OpeningTime?.ToString("HH:mm"))"
-                           class="form-control se-filter-input" />
+                    <div class="se-field se-field-always-float">
+                        <input asp-for="OpeningTime"
+                               type="time"
+                               value="@(Model.OpeningTime?.ToString("HH:mm"))"
+                               class="form-control se-auth-input"
+                               placeholder=" " />
+                        <label asp-for="OpeningTime" class="se-field-label">Opening Time</label>
+                    </div>
                     <span asp-validation-for="OpeningTime" class="text-danger small"></span>
                 </div>
                 <div class="col-6">
-                    <label asp-for="ClosingTime" class="form-label">Closing Time</label>
-                    <input asp-for="ClosingTime"
-                           type="time"
-                           value="@(Model.ClosingTime?.ToString("HH:mm"))"
-                           class="form-control se-filter-input" />
+                    <div class="se-field se-field-always-float">
+                        <input asp-for="ClosingTime"
+                               type="time"
+                               value="@(Model.ClosingTime?.ToString("HH:mm"))"
+                               class="form-control se-auth-input"
+                               placeholder=" " />
+                        <label asp-for="ClosingTime" class="se-field-label">Closing Time</label>
+                    </div>
                     <span asp-validation-for="ClosingTime" class="text-danger small"></span>
                 </div>
             </div>

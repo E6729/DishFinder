@@ -3,37 +3,47 @@
 <div class="row g-4 align-items-start">
     <div class="col-md-7">
         <div class="mb-3">
-            <label asp-for="Name" class="form-label"></label>
-            <input asp-for="Name" class="form-control se-filter-input" />
+            <div class="se-field">
+                <input asp-for="Name" class="form-control se-auth-input" placeholder=" " />
+                <label asp-for="Name" class="se-field-label">Name</label>
+            </div>
             <span asp-validation-for="Name" class="text-danger small"></span>
         </div>
 
         <div class="row g-3 mb-3">
             <div class="col-sm-6">
-                <label asp-for="Price" class="form-label">Price (₱)</label>
-                <input asp-for="Price" class="form-control se-filter-input" />
+                <div class="se-field">
+                    <input asp-for="Price" class="form-control se-auth-input" placeholder=" " />
+                    <label asp-for="Price" class="se-field-label">Price (₱)</label>
+                </div>
                 <span asp-validation-for="Price" class="text-danger small"></span>
             </div>
             <div class="col-sm-6">
                 @if (User.IsInRole("Admin"))
                 {
-                    <label asp-for="StallId" class="form-label">Stall</label>
-                    <select asp-for="StallId" class="form-select se-filter-input" asp-items="Model.StallOptions">
-                        <option value="">-- Select a Stall --</option>
-                    </select>
+                    <div class="se-field se-field-always-float">
+                        <select asp-for="StallId" class="form-select se-auth-input" asp-items="Model.StallOptions">
+                            <option value="">-- Select a Stall --</option>
+                        </select>
+                        <label asp-for="StallId" class="se-field-label">Stall</label>
+                    </div>
                     <span asp-validation-for="StallId" class="text-danger small"></span>
                 }
                 else
                 {
-                    <label class="form-label">Stall</label>
-                    <input class="form-control se-filter-input" value="@Model.AssignedStallName" readonly disabled />
+                    <div class="se-field">
+                        <input id="AssignedStallName_@Model.Id" class="form-control se-auth-input" value="@Model.AssignedStallName" placeholder=" " readonly disabled />
+                        <label for="AssignedStallName_@Model.Id" class="se-field-label">Stall</label>
+                    </div>
                 }
             </div>
         </div>
 
         <div class="mb-3">
-            <label asp-for="Description" class="form-label"></label>
-            <input asp-for="Description" class="form-control se-filter-input" />
+            <div class="se-field">
+                <input asp-for="Description" class="form-control se-auth-input" placeholder=" " />
+                <label asp-for="Description" class="se-field-label">Description</label>
+            </div>
             <span asp-validation-for="Description" class="text-danger small"></span>
         </div>
 

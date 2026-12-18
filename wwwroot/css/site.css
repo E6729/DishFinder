@@ -520,10 +520,82 @@ p,
   color: var(--se-accent);
 }
 
+.se-auth-input:hover:not(:focus):not(:disabled):not([readonly]) {
+  border-color: #9e9e9e;
+}
+
 .se-auth-input:focus {
   background-color: #ffffff;
   border-color: var(--se-text);
   box-shadow: none;
+}
+
+select.se-auth-input {
+  cursor: pointer;
+  padding-right: 2.25rem;
+}
+
+.se-auth-input:disabled,
+.se-auth-input[readonly] {
+  background-color: #f7f7f7;
+  color: var(--se-text-muted);
+  cursor: default;
+}
+
+.se-field .se-auth-input:disabled:not(:placeholder-shown) + .se-field-label,
+.se-field .se-auth-input[readonly]:not(:placeholder-shown) + .se-field-label {
+  background: linear-gradient(to bottom, #ffffff 50%, #f7f7f7 50%);
+  color: var(--se-text-muted);
+}
+
+/* Keep labels pinned on the top border for controls whose native UI is always visible (select, time) */
+.se-field-always-float .se-field-label {
+  top: 0;
+  left: 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--se-text-muted);
+  background-color: #ffffff;
+}
+
+.se-field-always-float:focus-within .se-field-label {
+  color: var(--se-text);
+}
+
+/* Compact floating-label inputs for filter sidebars */
+.se-field-sm .se-auth-input {
+  min-height: 40px;
+  padding: 0.45rem 0.7rem;
+  font-size: 0.875rem;
+}
+
+.se-field-sm select.se-auth-input {
+  padding-right: 2rem;
+}
+
+.se-field-sm .se-field-label {
+  left: 0.65rem;
+  font-size: 0.84rem;
+}
+
+.se-field-sm .se-auth-input:focus + .se-field-label,
+.se-field-sm .se-auth-input:not(:placeholder-shown) + .se-field-label,
+.se-field-sm .se-auth-input:-webkit-autofill + .se-field-label,
+.se-field-sm.se-field-always-float .se-field-label {
+  left: 0.6rem;
+  font-size: 0.7rem;
+}
+
+/* Instant validation border on standard Stall/MenuItem forms (auth/profile keep per-field .se-edited rules) */
+.se-surface-card .se-auth-input.input-validation-error,
+.modal-content .se-auth-input.input-validation-error {
+  border-color: var(--se-accent);
+  box-shadow: none;
+}
+
+.se-surface-card .se-field .se-auth-input.input-validation-error + .se-field-label,
+.modal-content .se-field .se-auth-input.input-validation-error + .se-field-label {
+  color: var(--se-accent);
 }
 
 /* Only highlight an invalid auth input once that field has been edited (or after submit) */
