@@ -1056,3 +1056,77 @@ document.addEventListener("click", (event) => {
         }
     });
 })();
+
+(() => {
+    const applyLiveFilter = (root) => {
+        const input = root.querySelector("[data-se-filter-input]");
+        const clearBtn = root.querySelector("[data-se-filter-clear]");
+        const emptyEl = root.querySelector("[data-se-filter-empty]");
+        const container = root.querySelector("[data-se-filter-container]");
+        const groups = Array.from(root.querySelectorAll("[data-se-filter-group]"));
+        const items = Array.from(root.querySelectorAll("[data-se-filter-item]"));
+
+        const query = input instanceof HTMLInputElement ? input.value.trim().toLowerCase() : "";
+        if (clearBtn) {
+            clearBtn.classList.toggle("d-none", query === "");
+        }
+
+        let totalVisible = 0;
+        items.forEach((item) => {
+            const haystack = item.getAttribute("data-se-filter-text") || "";
+            const matches = query === "" || haystack.includes(query);
+            item.classList.toggle("d-none", !matches);
+            if (matches) totalVisible++;
+        });
+
+        groups.forEach((group) => {
+            const groupItems = Array.from(group.querySelectorAll("[data-se-filter-item]"));
+            const visibleInGroup = groupItems.filter((el) => !el.classList.contains("d-none")).length;
+            const keepEmptyWhenIdle = group.getAttribute("data-se-filter-keep-empty") === "true";
+            const hideGroup = query !== ""
+                ? visibleInGroup === 0
+                : (visibleInGroup === 0 && !keepEmptyWhenIdle);
+
+            group.classList.toggle("d-none", hideGroup);
+
+            const countEl = group.querySelector("[data-se-filter-group-count]");
+            if (countEl) {
+                countEl.textContent = String(visibleInGroup);
+            }
+
+            const collapseEl = group.querySelector("[data-se-filter-collapse]");
+            if (collapseEl && query !== "" && visibleInGroup > 0 && !collapseEl.classList.contains("show")) {
+                window.bootstrap?.Collapse.getOrCreateInstance(collapseEl, { toggle: false }).show();
+            }
+        });
+
+        if (container) {
+            container.classList.toggle("d-none", query !== "" && totalVisible === 0);
+        }
+
+        if (emptyEl) {
+            emptyEl.classList.toggle("d-none", !(query !== "" && totalVisible === 0));
+        }
+    };
+
+    document.addEventListener("input", (event) => {
+        const target = event.target;
+        if (!(target instanceof HTMLInputElement) || !target.matches("[data-se-filter-input]")) return;
+        const root = target.closest("[data-se-live-filter-root]");
+        if (root) applyLiveFilter(root);
+    });
+
+    document.addEventListener("click", (event) => {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+        const clearBtn = target.closest("[data-se-filter-clear]");
+        if (!clearBtn) return;
+        const root = clearBtn.closest("[data-se-live-filter-root]");
+        const input = root?.querySelector("[data-se-filter-input]");
+        if (root && input instanceof HTMLInputElement) {
+            input.value = "";
+            input.focus();
+            applyLiveFilter(root);
+        }
+    });
+})();

@@ -53,9 +53,9 @@
                 @if (User.IsInRole("Admin"))
                 {
                     <li>
-                        <a class="dropdown-item se-dropdown-item" asp-area="" asp-controller="Users" asp-action="Index">
-                            <span class="se-dropdown-icon" aria-hidden="true"><i class="bi bi-people"></i></span>
-                            <span>Manage Users</span>
+                        <a class="dropdown-item se-dropdown-item" asp-area="" asp-controller="Admin" asp-action="Index">
+                            <span class="se-dropdown-icon" aria-hidden="true"><i class="bi bi-shield-lock"></i></span>
+                            <span>Admin Panel</span>
                         </a>
                     </li>
                 }

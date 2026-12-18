@@ -40,6 +40,7 @@ builder.Services.AddScoped<IStallService, StallService>();
 builder.Services.AddScoped<IMenuItemService, MenuItemService>();
 builder.Services.AddScoped<IReviewService, ReviewService>();
 builder.Services.AddScoped<IUserManagementService, UserManagementService>();
+builder.Services.AddScoped<IAdminService, AdminService>();
 
 builder.Services.AddRazorPages(options =>
 {

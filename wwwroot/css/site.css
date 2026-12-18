@@ -2768,3 +2768,39 @@ select.se-filter-input {
 .se-star-btn:hover {
   transform: scale(1.08);
 }
+
+/* Admin panel & order live search */
+.se-admin-search {
+  max-width: 280px;
+}
+
+.se-admin-thumb {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--se-border);
+  background-color: #f3f4f6;
+}
+
+.se-admin-thumb-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #b0b5bc;
+  font-size: 0.95rem;
+}
+
+.se-admin-row-link {
+  transition: color 0.15s ease;
+}
+
+.se-admin-row-link:hover {
+  color: var(--se-accent) !important;
+}
+
+.se-danger-card {
+  border-color: rgba(200, 35, 51, 0.35);
+}

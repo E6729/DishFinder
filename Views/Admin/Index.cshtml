@@ -1,0 +1,735 @@
+@using System.Security.Claims
+@using DishFinder.Extensions
+@using DishFinder.Models
+@model DishFinder.ViewModels.AdminPanelViewModel
+
+@{
+    ViewData["Title"] = "Admin Panel";
+    var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    var currentTabUrl = Url.Action("Index", "Admin", new { tab = Model.ActiveTab }) ?? "/Admin";
+}
+
+<nav aria-label="Breadcrumb" class="mb-3">
+    <ol class="se-breadcrumb list-unstyled d-flex flex-wrap align-items-center gap-2 mb-0">
+        <li><a asp-controller="Stalls" asp-action="Index">Discovery</a></li>
+        <li class="se-breadcrumb-sep" aria-hidden="true"><i class="bi bi-chevron-right"></i></li>
+        <li class="se-breadcrumb-current" aria-current="page">Admin Panel</li>
+    </ol>
+</nav>
+
+<header class="mb-3">
+    <h1 class="se-page-title mb-1">Admin Panel</h1>
+    <p class="text-muted small mb-0">Manage stalls, menu items, users, orders, and system settings.</p>
+</header>
+
+<nav class="se-dashboard-tabs d-flex align-items-center mb-4" aria-label="Admin panel sections">
+    <a asp-action="Index"
+       asp-route-tab="stalls"
+       class="se-dashboard-tab @(Model.ActiveTab == "stalls" ? "is-active" : "")"
+       aria-current="@(Model.ActiveTab == "stalls" ? "page" : null)">
+        <i class="bi bi-shop" aria-hidden="true"></i>
+        <span>Stalls</span>
+        <span class="se-dashboard-count">@Model.StallCount</span>
+    </a>
+    <a asp-action="Index"
+       asp-route-tab="menu"
+       class="se-dashboard-tab @(Model.ActiveTab == "menu" ? "is-active" : "")"
+       aria-current="@(Model.ActiveTab == "menu" ? "page" : null)">
+        <i class="bi bi-journal-text" aria-hidden="true"></i>
+        <span>Menu Items</span>
+        <span class="se-dashboard-count">@Model.MenuItemCount</span>
+    </a>
+    <a asp-action="Index"
+       asp-route-tab="users"
+       class="se-dashboard-tab @(Model.ActiveTab == "users" ? "is-active" : "")"
+       aria-current="@(Model.ActiveTab == "users" ? "page" : null)">
+        <i class="bi bi-people" aria-hidden="true"></i>
+        <span>Users</span>
+        <span class="se-dashboard-count">@Model.UserCount</span>
+    </a>
+    <a asp-action="Index"
+       asp-route-tab="orders"
+       class="se-dashboard-tab @(Model.ActiveTab == "orders" ? "is-active" : "")"
+       aria-current="@(Model.ActiveTab == "orders" ? "page" : null)">
+        <i class="bi bi-receipt" aria-hidden="true"></i>
+        <span>Orders</span>
+        <span class="se-dashboard-count">@Model.OrderCount</span>
+    </a>
+    <a asp-action="Index"
+       asp-route-tab="settings"
+       class="se-dashboard-tab @(Model.ActiveTab == "settings" ? "is-active" : "")"
+       aria-current="@(Model.ActiveTab == "settings" ? "page" : null)">
+        <i class="bi bi-gear" aria-hidden="true"></i>
+        <span>Settings</span>
+    </a>
+</nav>
+
+@if (Model.ActiveTab == "stalls")
+{
+    <div data-se-live-filter-root>
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+            <h2 class="se-filter-heading mb-0">Stalls</h2>
+            <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                @if (Model.Stalls.Count > 0)
+                {
+                    <div class="se-search-bar se-store-search se-admin-search">
+                        <i class="bi bi-search se-search-icon" aria-hidden="true"></i>
+                        <label for="AdminStallsSearch" class="visually-hidden">Search stalls</label>
+                        <input id="AdminStallsSearch"
+                               type="search"
+                               placeholder="Search stalls, location, owner..."
+                               autocomplete="off"
+                               class="form-control se-search-input se-store-search-input"
+                               data-se-filter-input />
+                        <button type="button"
+                                class="se-search-clear d-none"
+                                aria-label="Clear search"
+                                data-se-filter-clear>
+                            <i class="bi bi-x-lg" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                }
+                <a asp-controller="Stalls" asp-action="Create" class="btn se-btn-accent d-inline-flex align-items-center gap-1">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                    <span>Add Stall</span>
+                </a>
+            </div>
+        </div>
+
+        @if (Model.Stalls.Count == 0)
+        {
+            <div class="se-empty-state text-center">
+                <i class="bi bi-shop se-empty-icon" aria-hidden="true"></i>
+                <p class="mb-3 fw-bold text-dark">No stalls yet.</p>
+                <a asp-controller="Stalls" asp-action="Create" class="btn se-btn-accent">Add Stall</a>
+            </div>
+        }
+        else
+        {
+            <div class="se-table-card" data-se-filter-container>
+                <div class="table-responsive">
+                    <table class="table se-table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Stall</th>
+                                <th>Location</th>
+                                <th>Category</th>
+                                <th>Merchant</th>
+                                <th class="text-end">Items</th>
+                                <th class="text-end">Orders</th>
+                                <th>Status</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var stall in Model.Stalls)
+                            {
+                                var stallLabel = string.IsNullOrWhiteSpace(stall.StallNumber)
+                                    ? stall.Name
+                                    : $"Stall {stall.StallNumber} • {stall.Name}";
+                                var statusLabel = stall.IsActive ? "Active" : "Inactive";
+                                var haystack = $"{stall.Name} {stall.StallNumber} stall {stall.StallNumber} {stall.Location} {stall.CuisineName} {stall.OwnerDisplay ?? "unassigned"} {statusLabel}".ToLowerInvariant();
+                                <tr data-se-filter-item data-se-filter-text="@haystack">
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="se-admin-thumb flex-shrink-0">
+                                                @if (!string.IsNullOrWhiteSpace(stall.ImageUrl))
+                                                {
+                                                    <img src="@stall.ImageUrl" alt="@stall.Name" class="se-stall-thumb-img" loading="lazy" />
+                                                }
+                                                else
+                                                {
+                                                    <div class="se-admin-thumb-placeholder" aria-hidden="true"><i class="bi bi-shop"></i></div>
+                                                }
+                                            </div>
+                                            <a asp-controller="Stalls" asp-action="Details" asp-route-id="@stall.Id" class="fw-bold text-dark text-decoration-none se-admin-row-link">
+                                                @stallLabel
+                                            </a>
+                                        </div>
+                                    </td>
+                                    <td class="text-muted">@(string.IsNullOrWhiteSpace(stall.Location) ? "—" : stall.Location)</td>
+                                    <td class="text-muted">@(string.IsNullOrWhiteSpace(stall.CuisineName) ? "—" : stall.CuisineName)</td>
+                                    <td>
+                                        @if (!string.IsNullOrWhiteSpace(stall.OwnerDisplay))
+                                        {
+                                            <span>@stall.OwnerDisplay</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">Unassigned</span>
+                                        }
+                                    </td>
+                                    <td class="text-end">@stall.MenuItemCount</td>
+                                    <td class="text-end">@stall.OrderCount</td>
+                                    <td>
+                                        <span class="se-pill @(stall.IsActive ? "se-pill-success" : "se-pill-muted")">@statusLabel</span>
+                                    </td>
+                                    <td class="text-end text-nowrap">
+                                        <div class="dropdown d-inline-block">
+                                            <button type="button"
+                                                    class="se-card-gear-btn"
+                                                    data-bs-toggle="dropdown"
+                                                    data-bs-popper-config='{"strategy":"fixed"}'
+                                                    aria-expanded="false"
+                                                    aria-label="Actions for @stall.Name">
+                                                <i class="bi bi-three-dots" aria-hidden="true"></i>
+                                            </button>
+                                            <ul class="dropdown-menu dropdown-menu-end se-card-dropdown-menu">
+                                                <li>
+                                                    <a class="dropdown-item se-card-dropdown-item" asp-controller="Stalls" asp-action="Dashboard" asp-route-id="@stall.Id">
+                                                        <i class="bi bi-sliders" aria-hidden="true"></i>
+                                                        <span>Manage Stall</span>
+                                                    </a>
+                                                </li>
+                                                <li>
+                                                    <a class="dropdown-item se-card-dropdown-item" asp-controller="Stalls" asp-action="Edit" asp-route-id="@stall.Id">
+                                                        <i class="bi bi-pencil" aria-hidden="true"></i>
+                                                        <span>Edit Settings</span>
+                                                    </a>
+                                                </li>
+                                                @if (stall.IsActive)
+                                                {
+                                                    <li><hr class="dropdown-divider se-dropdown-divider" /></li>
+                                                    <li>
+                                                        <a class="dropdown-item se-card-dropdown-item se-card-dropdown-danger" asp-controller="Stalls" asp-action="Delete" asp-route-id="@stall.Id">
+                                                            <i class="bi bi-trash" aria-hidden="true"></i>
+                                                            <span>Delete Stall</span>
+                                                        </a>
+                                                    </li>
+                                                }
+                                            </ul>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="se-empty-state text-center d-none" data-se-filter-empty>
+                <i class="bi bi-search se-empty-icon" aria-hidden="true"></i>
+                <p class="mb-0 fw-bold text-dark">No stalls match your search.</p>
+            </div>
+        }
+    </div>
+}
+else if (Model.ActiveTab == "menu")
+{
+    <div data-se-live-filter-root>
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+            <h2 class="se-filter-heading mb-0">Menu Items</h2>
+            <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                @if (Model.MenuItems.Count > 0)
+                {
+                    <div class="se-search-bar se-store-search se-admin-search">
+                        <i class="bi bi-search se-search-icon" aria-hidden="true"></i>
+                        <label for="AdminMenuSearch" class="visually-hidden">Search menu items</label>
+                        <input id="AdminMenuSearch"
+                               type="search"
+                               placeholder="Search items, stall, status..."
+                               autocomplete="off"
+                               class="form-control se-search-input se-store-search-input"
+                               data-se-filter-input />
+                        <button type="button"
+                                class="se-search-clear d-none"
+                                aria-label="Clear search"
+                                data-se-filter-clear>
+                            <i class="bi bi-x-lg" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                }
+                <a asp-controller="MenuItems" asp-action="Create" class="btn se-btn-accent d-inline-flex align-items-center gap-1">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                    <span>Add Menu Item</span>
+                </a>
+            </div>
+        </div>
+
+        @if (Model.MenuItems.Count == 0)
+        {
+            <div class="se-empty-state text-center">
+                <i class="bi bi-journal-text se-empty-icon" aria-hidden="true"></i>
+                <p class="mb-3 fw-bold text-dark">No menu items yet.</p>
+                <a asp-controller="MenuItems" asp-action="Create" class="btn se-btn-accent">Add Menu Item</a>
+            </div>
+        }
+        else
+        {
+            <div class="se-table-card" data-se-filter-container>
+                <div class="table-responsive">
+                    <table class="table se-table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th>Stall</th>
+                                <th class="text-end">Price</th>
+                                <th>Status</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.MenuItems)
+                            {
+                                var stallLabel = string.IsNullOrWhiteSpace(item.StallNumber)
+                                    ? item.StallName
+                                    : $"Stall {item.StallNumber} • {item.StallName}";
+                                var statusLabel = item.IsAvailable ? "Available" : "Sold out";
+                                var haystack = $"{item.Name} {item.StallName} {item.StallNumber} stall {item.StallNumber} {statusLabel}".ToLowerInvariant();
+                                <tr data-se-filter-item data-se-filter-text="@haystack">
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="se-admin-thumb flex-shrink-0">
+                                                @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
+                                                {
+                                                    <img src="@item.ImageUrl" alt="@item.Name" class="se-stall-thumb-img" loading="lazy" />
+                                                }
+                                                else
+                                                {
+                                                    <div class="se-admin-thumb-placeholder" aria-hidden="true"><i class="bi bi-image"></i></div>
+                                                }
+                                            </div>
+                                            <span class="fw-bold text-dark">@item.Name</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <a asp-controller="Stalls" asp-action="Details" asp-route-id="@item.StallId" class="text-decoration-none text-muted se-admin-row-link">
+                                            @stallLabel
+                                        </a>
+                                        @if (!item.StallIsActive)
+                                        {
+                                            <span class="se-pill se-pill-muted ms-1">Inactive</span>
+                                        }
+                                    </td>
+                                    <td class="text-end text-nowrap fw-bold" style="color: #111111;">₱@item.Price.ToString("N2")</td>
+                                    <td>
+                                        <span class="se-pill @(item.IsAvailable ? "se-pill-success" : "se-pill-accent")">@statusLabel</span>
+                                    </td>
+                                    <td class="text-end text-nowrap">
+                                        @if (item.StallIsActive)
+                                        {
+                                            <div class="dropdown d-inline-block">
+                                                <button type="button"
+                                                        class="se-card-gear-btn"
+                                                        data-bs-toggle="dropdown"
+                                                        data-bs-popper-config='{"strategy":"fixed"}'
+                                                        aria-expanded="false"
+                                                        aria-label="Actions for @item.Name">
+                                                    <i class="bi bi-three-dots" aria-hidden="true"></i>
+                                                </button>
+                                                <ul class="dropdown-menu dropdown-menu-end se-card-dropdown-menu">
+                                                    <li>
+                                                        <form asp-controller="MenuItems" asp-action="ToggleAvailability" method="post">
+                                                            <input type="hidden" name="id" value="@item.Id" />
+                                                            <input type="hidden" name="returnUrl" value="@currentTabUrl" />
+                                                            <button type="submit" class="dropdown-item se-card-dropdown-item">
+                                                                <i class="bi @(item.IsAvailable ? "bi-slash-circle" : "bi-check-circle")" aria-hidden="true"></i>
+                                                                <span>@(item.IsAvailable ? "Mark as Sold Out" : "Mark as Available")</span>
+                                                            </button>
+                                                        </form>
+                                                    </li>
+                                                    <li>
+                                                        <a class="dropdown-item se-card-dropdown-item"
+                                                           asp-controller="MenuItems"
+                                                           asp-action="Edit"
+                                                           asp-route-id="@item.Id"
+                                                           asp-route-returnUrl="@currentTabUrl"
+                                                           data-se-edit-menu-trigger>
+                                                            <i class="bi bi-pencil" aria-hidden="true"></i>
+                                                            <span>Edit</span>
+                                                        </a>
+                                                    </li>
+                                                    <li><hr class="dropdown-divider se-dropdown-divider" /></li>
+                                                    <li>
+                                                        <a class="dropdown-item se-card-dropdown-item se-card-dropdown-danger" asp-controller="MenuItems" asp-action="Delete" asp-route-id="@item.Id">
+                                                            <i class="bi bi-trash" aria-hidden="true"></i>
+                                                            <span>Delete</span>
+                                                        </a>
+                                                    </li>
+                                                </ul>
+                                            </div>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="se-empty-state text-center d-none" data-se-filter-empty>
+                <i class="bi bi-search se-empty-icon" aria-hidden="true"></i>
+                <p class="mb-0 fw-bold text-dark">No menu items match your search.</p>
+            </div>
+        }
+    </div>
+}
+else if (Model.ActiveTab == "users")
+{
+    <div data-se-live-filter-root>
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+            <h2 class="se-filter-heading mb-0">Users</h2>
+            @if (Model.Users.Count > 0)
+            {
+                <div class="se-search-bar se-store-search se-admin-search ms-auto">
+                    <i class="bi bi-search se-search-icon" aria-hidden="true"></i>
+                    <label for="AdminUsersSearch" class="visually-hidden">Search users</label>
+                    <input id="AdminUsersSearch"
+                           type="search"
+                           placeholder="Search name, email, role..."
+                           autocomplete="off"
+                           class="form-control se-search-input se-store-search-input"
+                           data-se-filter-input />
+                    <button type="button"
+                            class="se-search-clear d-none"
+                            aria-label="Clear search"
+                            data-se-filter-clear>
+                        <i class="bi bi-x-lg" aria-hidden="true"></i>
+                    </button>
+                </div>
+            }
+        </div>
+
+        <div class="se-table-card" data-se-filter-container>
+            <div class="table-responsive">
+                <table class="table se-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var user in Model.Users)
+                        {
+                            var isAdmin = user.Roles.Contains("Admin");
+                            var isVendor = user.Roles.Contains("Vendor");
+                            var isCurrentUser = user.Id == currentUserId;
+                            var roleKeywords = string.Join(" ", user.Roles.Select(r => r == "Vendor" ? "merchant vendor" : r));
+                            var haystack = $"{user.FullName} {user.Email} {roleKeywords}".ToLowerInvariant();
+                            <tr data-se-filter-item data-se-filter-text="@haystack">
+                                <td class="fw-bold text-dark">
+                                    @(string.IsNullOrWhiteSpace(user.FullName) ? "—" : user.FullName)
+                                    @if (isCurrentUser)
+                                    {
+                                        <span class="se-pill se-pill-muted ms-1">You</span>
+                                    }
+                                </td>
+                                <td>@user.Email</td>
+                                <td>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        @foreach (var role in user.Roles)
+                                        {
+                                            var label = role == "Vendor" ? "Merchant" : role;
+                                            var pillClass = role switch
+                                            {
+                                                "Admin" => "se-pill-accent",
+                                                "Vendor" => "se-pill-warning",
+                                                _ => "se-pill-muted"
+                                            };
+                                            <span class="se-pill @pillClass">@label</span>
+                                        }
+                                    </div>
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    @if (!isAdmin && !isCurrentUser)
+                                    {
+                                        @if (isVendor)
+                                        {
+                                            <form asp-controller="Users" asp-action="DemoteToCustomer" method="post" class="d-inline">
+                                                <input type="hidden" name="userId" value="@user.Id" />
+                                                <input type="hidden" name="returnUrl" value="@currentTabUrl" />
+                                                <button type="submit" class="btn se-btn-outline btn-sm">Demote to Customer</button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <form asp-controller="Users" asp-action="PromoteToVendor" method="post" class="d-inline">
+                                                <input type="hidden" name="userId" value="@user.Id" />
+                                                <input type="hidden" name="returnUrl" value="@currentTabUrl" />
+                                                <button type="submit" class="btn se-btn-accent btn-sm">Promote to Merchant</button>
+                                            </form>
+                                        }
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="se-empty-state text-center d-none" data-se-filter-empty>
+            <i class="bi bi-search se-empty-icon" aria-hidden="true"></i>
+            <p class="mb-0 fw-bold text-dark">No users match your search.</p>
+        </div>
+    </div>
+}
+else if (Model.ActiveTab == "orders")
+{
+    <div data-se-live-filter-root>
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+            <h2 class="se-filter-heading mb-0">All Orders</h2>
+            @if (Model.Orders.Count > 0)
+            {
+                <div class="se-search-bar se-store-search se-admin-search ms-auto">
+                    <i class="bi bi-search se-search-icon" aria-hidden="true"></i>
+                    <label for="AdminOrdersSearch" class="visually-hidden">Search orders</label>
+                    <input id="AdminOrdersSearch"
+                           type="search"
+                           placeholder="Search #code, customer, stall, status..."
+                           autocomplete="off"
+                           class="form-control se-search-input se-store-search-input"
+                           data-se-filter-input />
+                    <button type="button"
+                            class="se-search-clear d-none"
+                            aria-label="Clear search"
+                            data-se-filter-clear>
+                        <i class="bi bi-x-lg" aria-hidden="true"></i>
+                    </button>
+                </div>
+            }
+        </div>
+
+        @if (Model.Orders.Count == 0)
+        {
+            <div class="se-empty-state text-center">
+                <i class="bi bi-receipt se-empty-icon" aria-hidden="true"></i>
+                <p class="mb-0 fw-bold text-dark">No orders have been placed yet.</p>
+            </div>
+        }
+        else
+        {
+            <div class="se-table-card" data-se-filter-container>
+                <div class="table-responsive">
+                    <table class="table se-table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Order</th>
+                                <th>Stall</th>
+                                <th>Customer</th>
+                                <th>Items</th>
+                                <th class="text-end">Total</th>
+                                <th>Status</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var order in Model.Orders)
+                            {
+                                var stallLabel = string.IsNullOrWhiteSpace(order.Stall?.StallNumber)
+                                    ? order.Stall?.Name ?? "Stall"
+                                    : $"Stall {order.Stall.StallNumber} • {order.Stall.Name}";
+                                var statusPillClass = order.Status switch
+                                {
+                                    OrderStatus.Pending or OrderStatus.Preparing => "se-pill-warning",
+                                    OrderStatus.Ready or OrderStatus.Completed => "se-pill-success",
+                                    OrderStatus.Cancelled => "se-pill-accent",
+                                    _ => "se-pill-muted"
+                                };
+                                var canAccept = OrderStatus.CanTransition(order.Status, OrderStatus.Preparing);
+                                var canReady = OrderStatus.CanTransition(order.Status, OrderStatus.Ready);
+                                var canComplete = OrderStatus.CanTransition(order.Status, OrderStatus.Completed);
+                                var canCancel = OrderStatus.CanTransition(order.Status, OrderStatus.Cancelled);
+                                var canDelete = order.Status == OrderStatus.Completed || order.Status == OrderStatus.Cancelled;
+                                var itemSummary = string.Join(" ", order.OrderItems.Select(i => i.ItemName));
+                                var haystack = $"{order.OrderCode} #{order.OrderCode} {stallLabel} {order.CustomerName} {order.CustomerPhone} {order.Status} {itemSummary}".ToLowerInvariant();
+                                <tr data-se-filter-item data-se-filter-text="@haystack">
+                                    <td class="text-nowrap">
+                                        <a asp-controller="Orders" asp-action="Details" asp-route-id="@order.OrderCode" class="fw-bold text-dark text-decoration-none se-admin-row-link">
+                                            Order #@order.OrderCode
+                                        </a>
+                                        <div class="small text-muted">@order.OrderDate.ToManilaTimeString()</div>
+                                    </td>
+                                    <td>@stallLabel</td>
+                                    <td>
+                                        <div class="fw-semibold text-dark">@order.CustomerName</div>
+                                        @if (!string.IsNullOrWhiteSpace(order.CustomerPhone))
+                                        {
+                                            <div class="small text-muted">@order.CustomerPhone</div>
+                                        }
+                                    </td>
+                                    <td class="small">
+                                        @foreach (var line in order.OrderItems)
+                                        {
+                                            <div><strong>@(line.Quantity)×</strong> @line.ItemName</div>
+                                        }
+                                    </td>
+                                    <td class="text-end text-nowrap fw-bold" style="color: #111111;">₱@order.Total.ToString("N2")</td>
+                                    <td><span class="se-pill @statusPillClass">@order.Status</span></td>
+                                    <td class="text-end text-nowrap">
+                                        <div class="dropdown d-inline-block">
+                                            <button type="button"
+                                                    class="se-card-gear-btn"
+                                                    data-bs-toggle="dropdown"
+                                                    data-bs-popper-config='{"strategy":"fixed"}'
+                                                    aria-expanded="false"
+                                                    aria-label="Actions for Order #@order.OrderCode">
+                                                <i class="bi bi-three-dots" aria-hidden="true"></i>
+                                            </button>
+                                            <ul class="dropdown-menu dropdown-menu-end se-card-dropdown-menu">
+                                                <li>
+                                                    <a class="dropdown-item se-card-dropdown-item" asp-controller="Orders" asp-action="Details" asp-route-id="@order.OrderCode">
+                                                        <i class="bi bi-eye" aria-hidden="true"></i>
+                                                        <span>View details</span>
+                                                    </a>
+                                                </li>
+                                                @if (canAccept)
+                                                {
+                                                    <li>
+                                                        <form asp-controller="Orders" asp-action="UpdateStatus" method="post">
+                                                            <input type="hidden" name="id" value="@order.Id" />
+                                                            <input type="hidden" name="status" value="@OrderStatus.Preparing" />
+                                                            <input type="hidden" name="returnUrl" value="@currentTabUrl" />
+                                                            <button type="submit" class="dropdown-item se-card-dropdown-item">
+                                                                <i class="bi bi-check2" aria-hidden="true"></i>
+                                                                <span>Accept</span>
+                                                            </button>
+                                                        </form>
+                                                    </li>
+                                                }
+                                                @if (canReady)
+                                                {
+                                                    <li>
+                                                        <form asp-controller="Orders" asp-action="UpdateStatus" method="post">
+                                                            <input type="hidden" name="id" value="@order.Id" />
+                                                            <input type="hidden" name="status" value="@OrderStatus.Ready" />
+                                                            <input type="hidden" name="returnUrl" value="@currentTabUrl" />
+                                                            <button type="submit" class="dropdown-item se-card-dropdown-item">
+                                                                <i class="bi bi-bag-check" aria-hidden="true"></i>
+                                                                <span>Set as ready to claim</span>
+                                                            </button>
+                                                        </form>
+                                                    </li>
+                                                }
+                                                @if (canComplete)
+                                                {
+                                                    <li>
+                                                        <form asp-controller="Orders" asp-action="UpdateStatus" method="post">
+                                                            <input type="hidden" name="id" value="@order.Id" />
+                                                            <input type="hidden" name="status" value="@OrderStatus.Completed" />
+                                                            <input type="hidden" name="returnUrl" value="@currentTabUrl" />
+                                                            <button type="submit" class="dropdown-item se-card-dropdown-item">
+                                                                <i class="bi bi-check-circle" aria-hidden="true"></i>
+                                                                <span>Mark as complete</span>
+                                                            </button>
+                                                        </form>
+                                                    </li>
+                                                }
+                                                @if (canCancel)
+                                                {
+                                                    <li><hr class="dropdown-divider se-dropdown-divider" /></li>
+                                                    <li>
+                                                        <form asp-controller="Orders" asp-action="UpdateStatus" method="post">
+                                                            <input type="hidden" name="id" value="@order.Id" />
+                                                            <input type="hidden" name="status" value="@OrderStatus.Cancelled" />
+                                                            <input type="hidden" name="returnUrl" value="@currentTabUrl" />
+                                                            <button type="submit" class="dropdown-item se-card-dropdown-item se-card-dropdown-danger">
+                                                                <i class="bi bi-x-circle" aria-hidden="true"></i>
+                                                                <span>Cancel</span>
+                                                            </button>
+                                                        </form>
+                                                    </li>
+                                                }
+                                                @if (canDelete)
+                                                {
+                                                    <li><hr class="dropdown-divider se-dropdown-divider" /></li>
+                                                    <li>
+                                                        <form asp-controller="Orders" asp-action="Delete" method="post"
+                                                              onsubmit="return confirm('Permanently delete Order #@order.OrderCode? This also removes it from the customer\'s order history.');">
+                                                            <input type="hidden" name="id" value="@order.Id" />
+                                                            <input type="hidden" name="returnUrl" value="@currentTabUrl" />
+                                                            <button type="submit" class="dropdown-item se-card-dropdown-item se-card-dropdown-danger">
+                                                                <i class="bi bi-trash" aria-hidden="true"></i>
+                                                                <span>Delete</span>
+                                                            </button>
+                                                        </form>
+                                                    </li>
+                                                }
+                                            </ul>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="se-empty-state text-center d-none" data-se-filter-empty>
+                <i class="bi bi-search se-empty-icon" aria-hidden="true"></i>
+                <p class="mb-0 fw-bold text-dark">No orders match your search.</p>
+            </div>
+        }
+    </div>
+}
+else if (Model.ActiveTab == "settings")
+{
+    <section class="se-surface-card se-danger-card" style="max-width: 600px;">
+        <div class="d-flex align-items-center gap-2 mb-2">
+            <i class="bi bi-exclamation-triangle-fill text-danger" aria-hidden="true"></i>
+            <h2 class="se-filter-heading mb-0 text-danger">Reset Database</h2>
+        </div>
+        <p class="small text-muted mb-3">
+            This permanently deletes operational data so you can start fresh. <strong>This action cannot be undone.</strong>
+        </p>
+
+        <div class="row g-3 small mb-4">
+            <div class="col-sm-6">
+                <div class="fw-bold text-dark mb-1">Will be deleted</div>
+                <ul class="text-muted ps-3 mb-0">
+                    <li>All orders &amp; order items</li>
+                    <li>All reviews</li>
+                    <li>All menu items</li>
+                    <li>All stalls &amp; tag links</li>
+                    <li>Customer &amp; Merchant accounts</li>
+                    <li>Uploaded stall &amp; menu images</li>
+                </ul>
+            </div>
+            <div class="col-sm-6">
+                <div class="fw-bold text-dark mb-1">Will be kept</div>
+                <ul class="text-muted ps-3 mb-0">
+                    <li>All Admin accounts</li>
+                    <li>Roles (Customer, Merchant, Admin)</li>
+                    <li>All 17 food categories</li>
+                </ul>
+            </div>
+        </div>
+
+        <form asp-controller="Admin"
+              asp-action="ResetDatabase"
+              method="post"
+              onsubmit="if (!confirm('Are you sure? This will permanently erase all stalls, menu items, orders, reviews, uploaded images, and non-admin accounts.')) return false; var btn = this.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Resetting...';">
+            <div class="mb-3">
+                <div class="se-field">
+                    <input type="text"
+                           id="ResetConfirmationPhrase"
+                           name="confirmationPhrase"
+                           class="form-control se-auth-input"
+                           autocomplete="off"
+                           placeholder=" "
+                           required />
+                    <label for="ResetConfirmationPhrase" class="se-field-label">Type RESET to confirm</label>
+                </div>
+            </div>
+            <div class="mb-4">
+                <div class="se-field">
+                    <input type="password"
+                           id="ResetAdminPassword"
+                           name="password"
+                           class="form-control se-auth-input"
+                           autocomplete="current-password"
+                           placeholder=" "
+                           required />
+                    <label for="ResetAdminPassword" class="se-field-label">Admin password</label>
+                </div>
+            </div>
+            <button type="submit" class="btn se-btn-accent d-inline-flex align-items-center gap-2">
+                <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                <span>Reset Database</span>
+            </button>
+        </form>
+    </section>
+}

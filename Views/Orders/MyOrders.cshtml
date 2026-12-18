@@ -21,7 +21,29 @@
     </ol>
 </nav>
 
-<h1 class="se-page-title mb-4">My Orders</h1>
+<div data-se-live-filter-root>
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <h1 class="se-page-title mb-0">My Orders</h1>
+    @if (orders.Count > 0)
+    {
+        <div class="se-search-bar se-store-search se-admin-search ms-auto">
+            <i class="bi bi-search se-search-icon" aria-hidden="true"></i>
+            <label for="MyOrdersSearchInput" class="visually-hidden">Search orders</label>
+            <input id="MyOrdersSearchInput"
+                   type="search"
+                   placeholder="Search #code, stall, item, status..."
+                   autocomplete="off"
+                   class="form-control se-search-input se-store-search-input"
+                   data-se-filter-input />
+            <button type="button"
+                    class="se-search-clear d-none"
+                    aria-label="Clear search"
+                    data-se-filter-clear>
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
+        </div>
+    }
+</div>
 
 @if (orders.Count == 0)
 {
@@ -42,7 +64,7 @@ else
         }
 
         var groupId = $"my-orders-group-{group.Key}";
-        <section class="se-receipt-section mb-4">
+        <section class="se-receipt-section mb-4" data-se-filter-group>
             <button type="button"
                     class="se-receipt-group-toggle d-flex align-items-center justify-content-between w-100 mb-3"
                     data-bs-toggle="collapse"
@@ -51,12 +73,12 @@ else
                     aria-controls="@groupId">
                 <span class="d-inline-flex align-items-center gap-2">
                     <span class="se-receipt-group-title">@group.Heading</span>
-                    <span class="se-dashboard-count">@groupOrders.Count</span>
+                    <span class="se-dashboard-count" data-se-filter-group-count>@groupOrders.Count</span>
                 </span>
                 <i class="bi bi-chevron-down se-receipt-chevron" aria-hidden="true"></i>
             </button>
 
-            <div class="collapse show" id="@groupId">
+            <div class="collapse show" id="@groupId" data-se-filter-collapse>
                 <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
                     @foreach (var order in groupOrders)
                     {
@@ -73,8 +95,9 @@ else
                         var toneClass = order.Status == OrderStatus.Completed || order.Status == OrderStatus.Cancelled
                             ? "se-receipt-completed"
                             : "";
+                        var orderHaystack = $"{order.OrderCode} #{order.OrderCode} {stallLabel} {order.Stall?.Location} {order.Status} {string.Join(" ", order.OrderItems.Select(i => i.ItemName))}".ToLowerInvariant();
 
-                        <div class="col">
+                        <div class="col" data-se-filter-item data-se-filter-text="@orderHaystack">
                             <article class="se-receipt-card @toneClass h-100 d-flex flex-column">
                                 <div class="se-receipt-header d-flex align-items-start justify-content-between gap-2">
                                     <div>
@@ -133,4 +156,10 @@ else
             </div>
         </section>
     }
+
+    <div class="se-empty-state text-center d-none" data-se-filter-empty>
+        <i class="bi bi-search se-empty-icon" aria-hidden="true"></i>
+        <p class="mb-0 fw-bold text-dark">No orders match your search.</p>
+    </div>
 }
+</div>

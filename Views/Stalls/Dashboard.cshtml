@@ -251,7 +251,29 @@
 }
 else if (Model.ActiveTab == "orders")
 {
-    <h2 class="se-filter-heading mb-3">Incoming Orders</h2>
+    <div data-se-live-filter-root>
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+        <h2 class="se-filter-heading mb-0">Incoming Orders</h2>
+        @if (Model.Orders.Any())
+        {
+            <div class="se-search-bar se-store-search se-admin-search ms-auto">
+                <i class="bi bi-search se-search-icon" aria-hidden="true"></i>
+                <label for="IncomingOrdersSearchInput" class="visually-hidden">Search incoming orders</label>
+                <input id="IncomingOrdersSearchInput"
+                       type="search"
+                       placeholder="Search #code, customer, item..."
+                       autocomplete="off"
+                       class="form-control se-search-input se-store-search-input"
+                       data-se-filter-input />
+                <button type="button"
+                        class="se-search-clear d-none"
+                        aria-label="Clear search"
+                        data-se-filter-clear>
+                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                </button>
+            </div>
+        }
+    </div>
 
     @if (!Model.Orders.Any())
     {
@@ -280,7 +302,7 @@ else if (Model.ActiveTab == "orders")
             }
 
             var groupId = $"orders-group-{group.Status.ToLowerInvariant()}";
-            <section class="se-receipt-section mb-4">
+            <section class="se-receipt-section mb-4" data-se-filter-group data-se-filter-keep-empty="@(!group.HideWhenEmpty ? "true" : "false")">
                 <button type="button"
                         class="se-receipt-group-toggle d-flex align-items-center justify-content-between w-100 mb-3"
                         data-bs-toggle="collapse"
@@ -289,12 +311,12 @@ else if (Model.ActiveTab == "orders")
                         aria-controls="@groupId">
                     <span class="d-inline-flex align-items-center gap-2">
                         <span class="se-receipt-group-title">@group.Heading</span>
-                        <span class="se-dashboard-count">@groupOrders.Count</span>
+                        <span class="se-dashboard-count" data-se-filter-group-count>@groupOrders.Count</span>
                     </span>
                     <i class="bi bi-chevron-down se-receipt-chevron" aria-hidden="true"></i>
                 </button>
 
-                <div class="collapse show" id="@groupId">
+                <div class="collapse show" id="@groupId" data-se-filter-collapse>
                 @if (groupOrders.Count == 0)
                 {
                     <p class="text-muted small mb-0">@group.EmptyText</p>
@@ -308,8 +330,9 @@ else if (Model.ActiveTab == "orders")
                             var canCancel = order.Status == OrderStatus.Pending && OrderStatus.CanTransition(order.Status, OrderStatus.Cancelled);
                             var canReady = OrderStatus.CanTransition(order.Status, OrderStatus.Ready);
                             var canComplete = OrderStatus.CanTransition(order.Status, OrderStatus.Completed);
+                            var orderHaystack = $"{order.OrderCode} #{order.OrderCode} {order.CustomerName} {order.CustomerPhone} {order.Status} {string.Join(" ", order.OrderItems.Select(i => i.ItemName))}".ToLowerInvariant();
 
-                            <div class="col">
+                            <div class="col" data-se-filter-item data-se-filter-text="@orderHaystack">
                                 <article class="se-receipt-card @group.ToneClass h-100 d-flex flex-column">
                                     <div class="se-receipt-header d-flex align-items-start justify-content-between gap-2">
                                         <div>
@@ -435,7 +458,13 @@ else if (Model.ActiveTab == "orders")
                 </div>
             </section>
         }
+
+        <div class="se-empty-state text-center d-none" data-se-filter-empty>
+            <i class="bi bi-search se-empty-icon" aria-hidden="true"></i>
+            <p class="mb-0 fw-bold text-dark">No orders match your search.</p>
+        </div>
     }
+    </div>
 }
 else if (Model.ActiveTab == "settings" && Model.SettingsForm != null)
 {

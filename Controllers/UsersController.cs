@@ -15,31 +15,30 @@ namespace DishFinder.Controllers
             _userManagementService = userManagementService;
         }
 
-        public async Task<IActionResult> Index()
+        public IActionResult Index()
         {
-            var model = await _userManagementService.GetAllUsersAsync();
-            return View(model);
+            return RedirectToAction("Index", "Admin", new { tab = "users" });
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> PromoteToVendor(string userId)
+        public async Task<IActionResult> PromoteToVendor(string userId, string? returnUrl = null)
         {
             var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             var result = await _userManagementService.PromoteToVendorAsync(userId, currentUserId);
-            return HandleRoleChangeResult(result);
+            return HandleRoleChangeResult(result, returnUrl);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DemoteToCustomer(string userId)
+        public async Task<IActionResult> DemoteToCustomer(string userId, string? returnUrl = null)
         {
             var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             var result = await _userManagementService.DemoteToCustomerAsync(userId, currentUserId);
-            return HandleRoleChangeResult(result);
+            return HandleRoleChangeResult(result, returnUrl);
         }
 
-        private IActionResult HandleRoleChangeResult(UserRoleChangeResult result)
+        private IActionResult HandleRoleChangeResult(UserRoleChangeResult result, string? returnUrl)
         {
             switch (result.Outcome)
             {
@@ -47,13 +46,18 @@ namespace DishFinder.Controllers
                     return NotFound();
                 case UserRoleChangeOutcome.Failed:
                     TempData["Error"] = result.Message;
-                    return RedirectToAction(nameof(Index));
+                    break;
                 case UserRoleChangeOutcome.Succeeded:
                     TempData["Success"] = result.Message;
-                    return RedirectToAction(nameof(Index));
-                default:
-                    return RedirectToAction(nameof(Index));
+                    break;
             }
+
+            if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+            {
+                return LocalRedirect(returnUrl);
+            }
+
+            return RedirectToAction("Index", "Admin", new { tab = "users" });
         }
     }
 }
