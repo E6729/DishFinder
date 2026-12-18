@@ -5,6 +5,14 @@
     ViewData["Title"] = "Profile";
 }
 
+<nav aria-label="Breadcrumb" class="mb-3">
+    <ol class="se-breadcrumb list-unstyled d-flex flex-wrap align-items-center gap-2 mb-0">
+        <li><a asp-area="" asp-controller="Stalls" asp-action="Index">Discovery</a></li>
+        <li class="se-breadcrumb-sep" aria-hidden="true"><i class="bi bi-chevron-right"></i></li>
+        <li class="se-breadcrumb-current" aria-current="page">Profile</li>
+    </ol>
+</nav>
+
 <div class="se-profile-wrapper">
     <section class="se-profile-section" aria-labelledby="profile-heading">
         <h1 id="profile-heading" class="se-profile-heading mb-3">Profile</h1>

@@ -312,6 +312,45 @@ else
                                                 }
                                             </div>
 
+                                            @if (User.CanManage(item.StallOwnerId))
+                                            {
+                                                <div class="dropdown se-card-gear-wrap se-card-gear-wrap-menu">
+                                                    <button type="button"
+                                                            class="se-card-gear-btn"
+                                                            data-bs-toggle="dropdown"
+                                                            aria-expanded="false"
+                                                            aria-label="Manage @item.Name"
+                                                            title="Manage item">
+                                                        <i class="bi bi-gear" aria-hidden="true"></i>
+                                                    </button>
+                                                    <ul class="dropdown-menu dropdown-menu-end se-card-dropdown-menu">
+                                                        <li>
+                                                            <form asp-action="ToggleAvailability" method="post">
+                                                                <input type="hidden" name="id" value="@item.Id" />
+                                                                <input type="hidden" name="returnUrl" value="@currentUrl" />
+                                                                <button type="submit" class="dropdown-item se-card-dropdown-item">
+                                                                    <i class="bi @(item.IsAvailable ? "bi-slash-circle" : "bi-check-circle")" aria-hidden="true"></i>
+                                                                    <span>@(item.IsAvailable ? "Mark Sold Out" : "Mark Available")</span>
+                                                                </button>
+                                                            </form>
+                                                        </li>
+                                                        <li>
+                                                            <a class="dropdown-item se-card-dropdown-item" asp-action="Edit" asp-route-id="@item.Id">
+                                                                <i class="bi bi-pencil" aria-hidden="true"></i>
+                                                                <span>Edit</span>
+                                                            </a>
+                                                        </li>
+                                                        <li><hr class="dropdown-divider se-dropdown-divider" /></li>
+                                                        <li>
+                                                            <a class="dropdown-item se-card-dropdown-item se-card-dropdown-danger" asp-action="Delete" asp-route-id="@item.Id">
+                                                                <i class="bi bi-trash" aria-hidden="true"></i>
+                                                                <span>Delete</span>
+                                                            </a>
+                                                        </li>
+                                                    </ul>
+                                                </div>
+                                            }
+
                                             @if (item.IsAvailable && isAuthenticated && !isOwnStall && canOrderRole)
                                             {
                                                 <form asp-controller="Cart"

@@ -125,7 +125,7 @@
                                 }
                             </div>
 
-                            <div class="se-menu-thumb-wrap flex-shrink-0 align-self-center">
+                            <div class="se-menu-thumb-wrap position-relative flex-shrink-0 align-self-center">
                                 <div class="se-menu-thumb">
                                     @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
                                     {
@@ -141,21 +141,43 @@
                                         </div>
                                     }
                                 </div>
-                            </div>
-                        </div>
 
-                        <div class="se-stall-actions d-flex align-items-center flex-wrap gap-2 mt-3 pt-2">
-                            <form asp-controller="MenuItems" asp-action="ToggleAvailability" method="post" class="d-inline">
-                                <input type="hidden" name="id" value="@item.Id" />
-                                <input type="hidden" name="returnUrl" value="@currentTabUrl" />
-                                <button type="submit" class="se-menu-action-btn">
-                                    @(item.IsAvailable ? "Mark Sold Out" : "Mark Available")
-                                </button>
-                            </form>
-                            <span class="text-muted" aria-hidden="true">·</span>
-                            <a asp-controller="MenuItems" asp-action="Edit" asp-route-id="@item.Id">Edit</a>
-                            <span class="text-muted" aria-hidden="true">·</span>
-                            <a asp-controller="MenuItems" asp-action="Delete" asp-route-id="@item.Id">Delete</a>
+                                <div class="dropdown se-card-gear-wrap se-card-gear-wrap-menu">
+                                    <button type="button"
+                                            class="se-card-gear-btn"
+                                            data-bs-toggle="dropdown"
+                                            aria-expanded="false"
+                                            aria-label="Manage @item.Name"
+                                            title="Manage item">
+                                        <i class="bi bi-gear" aria-hidden="true"></i>
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end se-card-dropdown-menu">
+                                        <li>
+                                            <form asp-controller="MenuItems" asp-action="ToggleAvailability" method="post">
+                                                <input type="hidden" name="id" value="@item.Id" />
+                                                <input type="hidden" name="returnUrl" value="@currentTabUrl" />
+                                                <button type="submit" class="dropdown-item se-card-dropdown-item">
+                                                    <i class="bi @(item.IsAvailable ? "bi-slash-circle" : "bi-check-circle")" aria-hidden="true"></i>
+                                                    <span>@(item.IsAvailable ? "Mark Sold Out" : "Mark Available")</span>
+                                                </button>
+                                            </form>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item se-card-dropdown-item" asp-controller="MenuItems" asp-action="Edit" asp-route-id="@item.Id">
+                                                <i class="bi bi-pencil" aria-hidden="true"></i>
+                                                <span>Edit</span>
+                                            </a>
+                                        </li>
+                                        <li><hr class="dropdown-divider se-dropdown-divider" /></li>
+                                        <li>
+                                            <a class="dropdown-item se-card-dropdown-item se-card-dropdown-danger" asp-controller="MenuItems" asp-action="Delete" asp-route-id="@item.Id">
+                                                <i class="bi bi-trash" aria-hidden="true"></i>
+                                                <span>Delete</span>
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
                         </div>
                     </article>
                 </div>

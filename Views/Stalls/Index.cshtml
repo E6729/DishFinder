@@ -273,6 +273,44 @@ else
                                             }
                                         </div>
 
+                                        @if (User.CanManage(item.OwnerId))
+                                        {
+                                            <div class="dropdown se-card-gear-wrap">
+                                                <button type="button"
+                                                        class="se-card-gear-btn"
+                                                        data-bs-toggle="dropdown"
+                                                        aria-expanded="false"
+                                                        aria-label="Manage @item.Name"
+                                                        title="Manage stall">
+                                                    <i class="bi bi-gear" aria-hidden="true"></i>
+                                                </button>
+                                                <ul class="dropdown-menu dropdown-menu-end se-card-dropdown-menu">
+                                                    <li>
+                                                        <a class="dropdown-item se-card-dropdown-item" asp-action="Dashboard" asp-route-id="@item.Id">
+                                                            <i class="bi bi-speedometer2" aria-hidden="true"></i>
+                                                            <span>Manage Stall</span>
+                                                        </a>
+                                                    </li>
+                                                    <li>
+                                                        <a class="dropdown-item se-card-dropdown-item" asp-action="Edit" asp-route-id="@item.Id">
+                                                            <i class="bi bi-pencil" aria-hidden="true"></i>
+                                                            <span>Edit Settings</span>
+                                                        </a>
+                                                    </li>
+                                                    @if (User.IsInRole("Admin"))
+                                                    {
+                                                        <li><hr class="dropdown-divider se-dropdown-divider" /></li>
+                                                        <li>
+                                                            <a class="dropdown-item se-card-dropdown-item se-card-dropdown-danger" asp-action="Delete" asp-route-id="@item.Id">
+                                                                <i class="bi bi-trash" aria-hidden="true"></i>
+                                                                <span>Delete Stall</span>
+                                                            </a>
+                                                        </li>
+                                                    }
+                                                </ul>
+                                            </div>
+                                        }
+
                                         <div class="se-stall-body">
                                             <div class="d-flex align-items-center justify-content-between gap-2">
                                                 <h2 class="se-stall-name text-truncate mb-0 flex-grow-1" title="@item.Name">
@@ -320,13 +358,6 @@ else
                                             }
                                         </div>
                                     </div>
-
-                                    @if (User.IsInRole("Admin"))
-                                    {
-                                        <div class="se-stall-actions position-relative z-1 d-flex align-items-center mt-2 pt-2">
-                                            <a asp-action="Delete" asp-route-id="@item.Id">Delete</a>
-                                        </div>
-                                    }
                                 </article>
                             </div>
                         }

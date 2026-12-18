@@ -4,6 +4,14 @@
     ViewData["Title"] = "Error";
 }
 
+<nav aria-label="Breadcrumb" class="mb-2">
+    <ol class="se-breadcrumb list-unstyled d-flex flex-wrap align-items-center gap-2 mb-0">
+        <li><a asp-controller="Stalls" asp-action="Index">Discovery</a></li>
+        <li class="se-breadcrumb-sep" aria-hidden="true"><i class="bi bi-chevron-right"></i></li>
+        <li class="se-breadcrumb-current" aria-current="page">Error</li>
+    </ol>
+</nav>
+
 <section class="se-picker-wrapper text-center">
     <div class="se-surface-card se-surface-card-narrow w-100">
         <i class="bi bi-exclamation-triangle se-empty-icon" style="color: var(--se-accent);" aria-hidden="true"></i>
@@ -17,6 +25,6 @@
             </p>
         }
 
-        <a asp-controller="Stalls" asp-action="Index" class="btn se-btn-accent">Back to Discovery</a>
+        <a asp-controller="Stalls" asp-action="Index" class="btn se-btn-accent">Go to Discovery</a>
     </div>
 </section>

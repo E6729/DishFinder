@@ -1652,6 +1652,10 @@ select.se-filter-input {
   text-decoration: underline;
 }
 
+.se-table select.se-filter-input {
+  min-width: 120px;
+}
+
 .se-btn-outline-danger {
   border: 1px solid rgba(200, 35, 51, 0.35);
   border-radius: var(--se-radius);
@@ -1934,4 +1938,92 @@ select.se-filter-input {
   .se-store-search {
     max-width: 100%;
   }
+}
+
+/* Compact circular settings gear dropdown on Stall and Menu Item cards */
+.se-card-gear-wrap {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.55rem;
+  z-index: 3;
+}
+
+.se-card-gear-wrap-menu {
+  top: -6px;
+  right: -6px;
+}
+
+.se-card-gear-wrap:has(.show) {
+  z-index: 20;
+}
+
+.se-card-gear-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--se-border-strong);
+  border-radius: 999px;
+  background-color: #ffffff;
+  color: var(--se-text);
+  font-size: 0.9rem;
+  line-height: 1;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.se-card-gear-btn:hover,
+.se-card-gear-btn[aria-expanded="true"] {
+  border-color: var(--se-text);
+  background-color: var(--se-hover-bg);
+  color: #111111;
+}
+
+.se-card-gear-btn:focus,
+.se-card-gear-btn:active:focus {
+  box-shadow: none;
+  outline: none;
+}
+
+.se-card-dropdown-menu {
+  min-width: 175px;
+  margin-top: 0.35rem !important;
+  padding: 0.35rem;
+  border: 1px solid var(--se-border-strong);
+  border-radius: calc(var(--se-radius) + 4px);
+  background-color: #ffffff;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+}
+
+.se-card-dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.5rem 0.7rem;
+  border-radius: var(--se-radius);
+  color: var(--se-text);
+  font-family: var(--se-font);
+  font-size: 0.82rem;
+  font-weight: 700;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.se-card-dropdown-item:hover,
+.se-card-dropdown-item:focus,
+.se-card-dropdown-item:active {
+  background-color: var(--se-hover-bg);
+  color: #111111;
+}
+
+.se-card-dropdown-danger {
+  color: var(--se-accent);
+}
+
+.se-card-dropdown-danger:hover,
+.se-card-dropdown-danger:focus,
+.se-card-dropdown-danger:active {
+  background-color: var(--se-accent-soft);
+  color: var(--se-accent-hover);
 }

@@ -5,11 +5,19 @@
     ViewData["Title"] = "Locked Out";
 }
 
+<nav aria-label="Breadcrumb" class="mb-2">
+    <ol class="se-breadcrumb list-unstyled d-flex flex-wrap align-items-center gap-2 mb-0">
+        <li><a asp-area="" asp-controller="Stalls" asp-action="Index">Discovery</a></li>
+        <li class="se-breadcrumb-sep" aria-hidden="true"><i class="bi bi-chevron-right"></i></li>
+        <li class="se-breadcrumb-current" aria-current="page">Locked Out</li>
+    </ol>
+</nav>
+
 <section class="se-picker-wrapper text-center">
     <div class="se-surface-card se-surface-card-narrow w-100">
         <i class="bi bi-lock se-empty-icon" style="color: var(--se-accent);" aria-hidden="true"></i>
         <h1 class="se-page-title mb-2">Account locked</h1>
         <p class="text-muted mb-4">This account has been temporarily locked. Please try again later.</p>
-        <a asp-area="" asp-controller="Stalls" asp-action="Index" class="btn se-btn-accent">Back to Discovery</a>
+        <a asp-area="" asp-controller="Stalls" asp-action="Index" class="btn se-btn-accent">Go to Discovery</a>
     </div>
 </section>
