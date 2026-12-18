@@ -321,17 +321,10 @@ else
                                         </div>
                                     </div>
 
-                                    @if (User.CanManage(item.OwnerId))
+                                    @if (User.IsInRole("Admin"))
                                     {
-                                        <div class="se-stall-actions position-relative z-1 d-flex align-items-center flex-wrap gap-2 mt-2 pt-2">
-                                            <a asp-action="Edit" asp-route-id="@item.Id">Edit</a>
-                                            @if (User.IsInRole("Admin"))
-                                            {
-                                                <span class="text-muted" aria-hidden="true">·</span>
-                                                <a asp-action="Delete" asp-route-id="@item.Id">Delete</a>
-                                            }
-                                            <span class="text-muted" aria-hidden="true">·</span>
-                                            <a asp-controller="MenuItems" asp-action="Create">Add Menu Item</a>
+                                        <div class="se-stall-actions position-relative z-1 d-flex align-items-center mt-2 pt-2">
+                                            <a asp-action="Delete" asp-route-id="@item.Id">Delete</a>
                                         </div>
                                     }
                                 </article>
