@@ -82,17 +82,23 @@ else
                                            checked="@(Model.SortBy == "relevance")" />
                                     <label class="form-check-label" for="sort_relevance">Relevance</label>
                                 </div>
-                                @* Disabled until the Review/ratings feature is finished *@
                                 <div class="form-check se-filter-check-row">
                                     <input class="form-check-input se-filter-check"
                                            type="radio"
                                            name="sortBy"
                                            id="sort_top_rated"
                                            value="top-rated"
-                                           disabled />
-                                    <label class="form-check-label text-muted" for="sort_top_rated" title="Ratings are coming soon">
-                                        Top Rated
-                                    </label>
+                                           checked="@(Model.SortBy == "top-rated")" />
+                                    <label class="form-check-label" for="sort_top_rated">Top Rated</label>
+                                </div>
+                                <div class="form-check se-filter-check-row">
+                                    <input class="form-check-input se-filter-check"
+                                           type="radio"
+                                           name="sortBy"
+                                           id="sort_most_reviewed"
+                                           value="most-reviewed"
+                                           checked="@(Model.SortBy == "most-reviewed")" />
+                                    <label class="form-check-label" for="sort_most_reviewed">Most Reviewed</label>
                                 </div>
                                 <div class="form-check se-filter-check-row">
                                     <input class="form-check-input se-filter-check"
@@ -107,10 +113,10 @@ else
                                     <input class="form-check-input se-filter-check"
                                            type="radio"
                                            name="sortBy"
-                                           id="sort_stall_number"
-                                           value="stall-number"
-                                           checked="@(Model.SortBy == "stall-number")" />
-                                    <label class="form-check-label" for="sort_stall_number">Stall Number</label>
+                                           id="sort_name_desc"
+                                           value="name-desc"
+                                           checked="@(Model.SortBy == "name-desc")" />
+                                    <label class="form-check-label" for="sort_name_desc">Name (Z to A)</label>
                                 </div>
                             </div>
 
@@ -172,6 +178,26 @@ else
                                                    class="form-control se-auth-input" />
                                             <label for="MaxPrice" class="se-field-label">Max</label>
                                         </div>
+                                    </div>
+                                </div>
+                                <div class="mt-2">
+                                    <div class="form-check se-filter-check-row">
+                                        <input class="form-check-input se-filter-check"
+                                               type="radio"
+                                               name="sortBy"
+                                               id="sort_price_asc"
+                                               value="price-asc"
+                                               checked="@(Model.SortBy == "price-asc")" />
+                                        <label class="form-check-label" for="sort_price_asc">Price: Low to High</label>
+                                    </div>
+                                    <div class="form-check se-filter-check-row">
+                                        <input class="form-check-input se-filter-check"
+                                               type="radio"
+                                               name="sortBy"
+                                               id="sort_price_desc"
+                                               value="price-desc"
+                                               checked="@(Model.SortBy == "price-desc")" />
+                                        <label class="form-check-label" for="sort_price_desc">Price: High to Low</label>
                                     </div>
                                 </div>
                             </div>

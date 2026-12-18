@@ -136,9 +136,12 @@ public class MenuItemService : IMenuItemService
     {
         var normalizedSort = filter.SortBy?.ToLowerInvariant() switch
         {
-            "name" => "name",
+            "top-rated" => "top-rated",
+            "most-reviewed" => "most-reviewed",
             "price-asc" => "price-asc",
             "price-desc" => "price-desc",
+            "name" => "name",
+            "name-desc" => "name-desc",
             _ => "relevance"
         };
 
@@ -211,30 +214,53 @@ public class MenuItemService : IMenuItemService
             query = query.Where(m => m.Price <= maxPrice.Value);
         }
 
-        var projected = query.Select(m => new MenuItemListItemViewModel
+        var projected = query.Select(m => new
         {
-            Id = m.Id,
-            Name = m.Name,
-            Price = m.Price,
-            Description = m.Description,
-            IsAvailable = m.IsAvailable,
-            ImageUrl = m.ImageUrl,
-            StallId = m.StallId,
-            StallName = m.Stall != null ? m.Stall.Name : null,
-            StallNumber = m.Stall != null ? m.Stall.StallNumber : null,
-            StallOwnerId = m.Stall != null ? m.Stall.OwnerId : null,
-            StallLocation = m.Stall != null ? m.Stall.Location : null
+            Item = new MenuItemListItemViewModel
+            {
+                Id = m.Id,
+                Name = m.Name,
+                Price = m.Price,
+                Description = m.Description,
+                IsAvailable = m.IsAvailable,
+                ImageUrl = m.ImageUrl,
+                StallId = m.StallId,
+                StallName = m.Stall != null ? m.Stall.Name : null,
+                StallNumber = m.Stall != null ? m.Stall.StallNumber : null,
+                StallOwnerId = m.Stall != null ? m.Stall.OwnerId : null,
+                StallLocation = m.Stall != null ? m.Stall.Location : null
+            },
+            StallAverageRating = m.Stall != null ? m.Stall.Reviews.Average(r => (double?)r.Rating) : null,
+            StallReviewCount = m.Stall != null ? m.Stall.Reviews.Count() : 0
         });
 
+        var searchLower = trimmedSearch?.ToLowerInvariant();
         projected = normalizedSort switch
         {
-            "name" => projected.OrderBy(m => m.Name).ThenBy(m => m.Id),
-            "price-asc" => projected.OrderBy(m => m.Price).ThenBy(m => m.Name),
-            "price-desc" => projected.OrderByDescending(m => m.Price).ThenBy(m => m.Name),
-            _ => projected.OrderByDescending(m => m.IsAvailable).ThenBy(m => m.Id)
+            "top-rated" => projected
+                .OrderBy(x => x.StallAverageRating == null ? 1 : 0)
+                .ThenByDescending(x => x.StallAverageRating)
+                .ThenByDescending(x => x.StallReviewCount)
+                .ThenBy(x => x.Item.Name),
+            "most-reviewed" => projected
+                .OrderByDescending(x => x.StallReviewCount)
+                .ThenBy(x => x.StallAverageRating == null ? 1 : 0)
+                .ThenByDescending(x => x.StallAverageRating)
+                .ThenBy(x => x.Item.Name),
+            "price-asc" => projected.OrderBy(x => x.Item.Price).ThenBy(x => x.Item.Name),
+            "price-desc" => projected.OrderByDescending(x => x.Item.Price).ThenBy(x => x.Item.Name),
+            "name" => projected.OrderBy(x => x.Item.Name).ThenBy(x => x.Item.Id),
+            "name-desc" => projected.OrderByDescending(x => x.Item.Name).ThenByDescending(x => x.Item.Id),
+            _ when !string.IsNullOrEmpty(searchLower) => projected
+                .OrderBy(x => x.Item.Name.ToLower() == searchLower ? 0
+                    : x.Item.Name.ToLower().StartsWith(searchLower) ? 1
+                    : x.Item.Name.ToLower().Contains(searchLower) ? 2 : 3)
+                .ThenByDescending(x => x.Item.IsAvailable)
+                .ThenBy(x => x.Item.Id),
+            _ => projected.OrderByDescending(x => x.Item.IsAvailable).ThenBy(x => x.Item.Id)
         };
 
-        var items = await projected.ToListAsync();
+        var items = await projected.Select(x => x.Item).ToListAsync();
 
         var viewModel = new MenuItemIndexViewModel
         {

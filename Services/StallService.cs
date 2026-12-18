@@ -204,8 +204,11 @@ public class StallService : IStallService
         var normalizedSort = filter.SortBy?.ToLowerInvariant() switch
         {
             "top-rated" => "top-rated",
+            "most-reviewed" => "most-reviewed",
+            "price-asc" => "price-asc",
+            "price-desc" => "price-desc",
             "name" => "name",
-            "stall-number" => "stall-number",
+            "name-desc" => "name-desc",
             _ => "relevance"
         };
 
@@ -299,33 +302,43 @@ public class StallService : IStallService
             OperatingDays = s.OperatingDays
         });
 
-        List<StallListItemViewModel> stalls;
-        if (normalizedSort == "stall-number")
+        var searchLower = trimmedSearch?.ToLowerInvariant();
+        projected = normalizedSort switch
         {
-            var rawStalls = await projected.ToListAsync();
-            stalls = rawStalls
-                .OrderBy(s => GetStallNumberSortKey(s.StallNumber))
-                .ThenBy(s => s.Name, StringComparer.OrdinalIgnoreCase)
-                .ToList();
-        }
-        else
-        {
-            projected = normalizedSort switch
-            {
-                "top-rated" => projected
-                    .OrderBy(s => s.AverageRating == null ? 1 : 0)
-                    .ThenByDescending(s => s.AverageRating)
-                    .ThenByDescending(s => s.ReviewCount)
-                    .ThenBy(s => s.Name),
-                "name" => projected
-                    .OrderBy(s => s.Name)
-                    .ThenBy(s => s.Id),
-                _ => projected
-                    .OrderBy(s => s.Id)
-                    .ThenBy(s => s.Name)
-            };
-            stalls = await projected.ToListAsync();
-        }
+            "top-rated" => projected
+                .OrderBy(s => s.AverageRating == null ? 1 : 0)
+                .ThenByDescending(s => s.AverageRating)
+                .ThenByDescending(s => s.ReviewCount)
+                .ThenBy(s => s.Name),
+            "most-reviewed" => projected
+                .OrderByDescending(s => s.ReviewCount)
+                .ThenBy(s => s.AverageRating == null ? 1 : 0)
+                .ThenByDescending(s => s.AverageRating)
+                .ThenBy(s => s.Name),
+            "price-asc" => projected
+                .OrderBy(s => s.StartingPrice == null ? 1 : 0)
+                .ThenBy(s => s.StartingPrice)
+                .ThenBy(s => s.Name),
+            "price-desc" => projected
+                .OrderBy(s => s.StartingPrice == null ? 1 : 0)
+                .ThenByDescending(s => s.StartingPrice)
+                .ThenBy(s => s.Name),
+            "name" => projected
+                .OrderBy(s => s.Name)
+                .ThenBy(s => s.Id),
+            "name-desc" => projected
+                .OrderByDescending(s => s.Name)
+                .ThenByDescending(s => s.Id),
+            _ when !string.IsNullOrEmpty(searchLower) => projected
+                .OrderBy(s => s.Name.ToLower() == searchLower ? 0
+                    : s.Name.ToLower().StartsWith(searchLower) ? 1
+                    : s.Name.ToLower().Contains(searchLower) ? 2 : 3)
+                .ThenBy(s => s.Id),
+            _ => projected
+                .OrderBy(s => s.Id)
+                .ThenBy(s => s.Name)
+        };
+        var stalls = await projected.ToListAsync();
 
         var rawCuisines = await _context.Cuisines
             .AsNoTracking()
