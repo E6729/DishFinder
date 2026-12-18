@@ -17,12 +17,14 @@ namespace DishFinder.Migrations
                 type: "time",
                 nullable: true);
 
-            migrationBuilder.AddColumn<string>(
-                name: "ImageUrl",
-                table: "Stalls",
-                type: "nvarchar(500)",
-                maxLength: 500,
-                nullable: true);
+            // Guard ImageUrl in case a teammate's DB already has it from the picture-property branch
+            migrationBuilder.Sql(
+                """
+                IF COL_LENGTH(N'dbo.Stalls', N'ImageUrl') IS NULL
+                    ALTER TABLE [Stalls] ADD [ImageUrl] nvarchar(500) NULL;
+                ELSE
+                    ALTER TABLE [Stalls] ALTER COLUMN [ImageUrl] nvarchar(500) NULL;
+                """);
 
             migrationBuilder.AddColumn<TimeOnly>(
                 name: "OpeningTime",
@@ -41,15 +43,15 @@ namespace DishFinder.Migrations
                 table: "Stalls",
                 keyColumn: "Id",
                 keyValue: 1,
-                columns: new[] { "ClosingTime", "ImageUrl", "OpeningTime", "OperatingDays" },
-                values: new object[] { null, null, null, null });
+                columns: new[] { "ClosingTime", "OpeningTime", "OperatingDays" },
+                values: new object[] { null, null, null });
 
             migrationBuilder.UpdateData(
                 table: "Stalls",
                 keyColumn: "Id",
                 keyValue: 2,
-                columns: new[] { "ClosingTime", "ImageUrl", "OpeningTime", "OperatingDays" },
-                values: new object[] { null, null, null, null });
+                columns: new[] { "ClosingTime", "OpeningTime", "OperatingDays" },
+                values: new object[] { null, null, null });
         }
 
         /// <inheritdoc />
@@ -59,9 +61,11 @@ namespace DishFinder.Migrations
                 name: "ClosingTime",
                 table: "Stalls");
 
-            migrationBuilder.DropColumn(
-                name: "ImageUrl",
-                table: "Stalls");
+            migrationBuilder.Sql(
+                """
+                IF COL_LENGTH(N'dbo.Stalls', N'ImageUrl') IS NOT NULL
+                    ALTER TABLE [Stalls] DROP COLUMN [ImageUrl];
+                """);
 
             migrationBuilder.DropColumn(
                 name: "OpeningTime",

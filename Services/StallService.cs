@@ -261,7 +261,14 @@ public class StallService : IStallService
                 .Average(r => (double?)r.Rating),
             ReviewCount = s.MenuItems
                 .SelectMany(m => m.Reviews)
-                .Count()
+                .Count(),
+            ImageUrl = s.ImageUrl,
+            StartingPrice = s.MenuItems
+                .Where(m => m.IsAvailable)
+                .Min(m => (decimal?)m.Price),
+            OpeningTime = s.OpeningTime,
+            ClosingTime = s.ClosingTime,
+            OperatingDays = s.OperatingDays
         });
 
         List<StallListItemViewModel> stalls;
