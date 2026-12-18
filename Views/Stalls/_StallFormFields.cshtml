@@ -49,6 +49,64 @@ else
     <span asp-validation-for="CuisineId" class="text-danger"></span>
 </div>
 
+<div class="mb-3">
+    <label asp-for="ImageFile" class="form-label">Stall Image</label>
+    @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
+    {
+        <div class="mb-2">
+            <img src="@Model.ImageUrl"
+                 alt="Current stall image"
+                 class="img-thumbnail d-block mb-2"
+                 style="max-height: 140px; object-fit: cover;" />
+            <div class="form-check">
+                <input asp-for="RemoveImage" class="form-check-input" />
+                <label asp-for="RemoveImage" class="form-check-label">Remove current image</label>
+            </div>
+        </div>
+    }
+    <input asp-for="ImageFile" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control" />
+    <div class="form-text">Optional. JPG, PNG, or WEBP up to 2 MB.</div>
+    <span asp-validation-for="ImageFile" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <span class="form-label d-block">Operating Days</span>
+    <div class="d-flex flex-wrap gap-3">
+        @foreach (var day in DishFinder.ViewModels.StallFormViewModel.AllDays)
+        {
+            var isChecked = Model.SelectedDays.Contains(day, StringComparer.OrdinalIgnoreCase);
+            <div class="form-check">
+                <input class="form-check-input"
+                       type="checkbox"
+                       name="SelectedDays"
+                       value="@day"
+                       id="day_@day"
+                       checked="@isChecked" />
+                <label class="form-check-label" for="day_@day">@day</label>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-6">
+        <label asp-for="OpeningTime" class="form-label">Opening Time</label>
+        <input asp-for="OpeningTime"
+               type="time"
+               value="@(Model.OpeningTime?.ToString("HH:mm"))"
+               class="form-control" />
+        <span asp-validation-for="OpeningTime" class="text-danger"></span>
+    </div>
+    <div class="col-6">
+        <label asp-for="ClosingTime" class="form-label">Closing Time</label>
+        <input asp-for="ClosingTime"
+               type="time"
+               value="@(Model.ClosingTime?.ToString("HH:mm"))"
+               class="form-control" />
+        <span asp-validation-for="ClosingTime" class="text-danger"></span>
+    </div>
+</div>
+
 @if (User.IsInRole("Admin"))
 {
     <div class="mb-3">

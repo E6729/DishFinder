@@ -361,3 +361,7 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Ignore uploaded stall images while keeping the folder
+wwwroot/images/stalls/*
+!wwwroot/images/stalls/.gitkeep

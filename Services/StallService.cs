@@ -12,13 +12,134 @@ namespace DishFinder.Services;
 /// </summary>
 public class StallService : IStallService
 {
+    private const long MaxImageBytes = 2 * 1024 * 1024;
+    private const string StallImagesPrefix = "/images/stalls/";
+    private static readonly string[] AllowedImageExtensions = { ".jpg", ".jpeg", ".png", ".webp" };
+
     private readonly DishFinderDbContext _context;
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly IWebHostEnvironment _environment;
 
-    public StallService(DishFinderDbContext context, UserManager<ApplicationUser> userManager)
+    public StallService(
+        DishFinderDbContext context,
+        UserManager<ApplicationUser> userManager,
+        IWebHostEnvironment environment)
     {
         _context = context;
         _userManager = userManager;
+        _environment = environment;
+    }
+
+    private static string? ValidateImageFile(IFormFile? file)
+    {
+        if (file == null)
+        {
+            return null;
+        }
+
+        if (file.Length == 0)
+        {
+            return "The uploaded image file is empty.";
+        }
+
+        if (file.Length > MaxImageBytes)
+        {
+            return "Stall image must be 2 MB or smaller.";
+        }
+
+        var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+        if (!AllowedImageExtensions.Contains(extension, StringComparer.Ordinal))
+        {
+            return "Only JPG, PNG, and WEBP images are allowed.";
+        }
+
+        if (!file.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Please upload a valid image file.";
+        }
+
+        return null;
+    }
+
+    private async Task<string> SaveImageFileAsync(IFormFile file)
+    {
+        var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+        var fileName = $"{Guid.NewGuid():N}{extension}";
+        var folderPath = Path.Combine(_environment.WebRootPath, "images", "stalls");
+        Directory.CreateDirectory(folderPath);
+
+        var fullPath = Path.Combine(folderPath, fileName);
+        await using var stream = new FileStream(fullPath, FileMode.Create);
+        await file.CopyToAsync(stream);
+
+        return StallImagesPrefix + fileName;
+    }
+
+    private void DeleteImageFile(string? imageUrl)
+    {
+        if (string.IsNullOrWhiteSpace(imageUrl)
+            || !imageUrl.StartsWith(StallImagesPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        // Use only the file name so a stored path can never escape wwwroot/images/stalls
+        var fileName = Path.GetFileName(imageUrl);
+        if (string.IsNullOrWhiteSpace(fileName) || fileName == ".gitkeep")
+        {
+            return;
+        }
+
+        var fullPath = Path.Combine(_environment.WebRootPath, "images", "stalls", fileName);
+        if (File.Exists(fullPath))
+        {
+            File.Delete(fullPath);
+        }
+    }
+
+    private static string? NormalizeOperatingDays(IEnumerable<string>? selectedDays)
+    {
+        if (selectedDays == null)
+        {
+            return null;
+        }
+
+        // Keep only canonical Mon-Sun codes in standard weekday order
+        var chosen = selectedDays.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var ordered = StallFormViewModel.AllDays.Where(chosen.Contains).ToArray();
+        return ordered.Length == 0 ? null : string.Join(",", ordered);
+    }
+
+    private static List<string> ParseOperatingDays(string? storedDays)
+    {
+        if (string.IsNullOrWhiteSpace(storedDays))
+        {
+            return new List<string>();
+        }
+
+        var chosen = storedDays
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return StallFormViewModel.AllDays.Where(chosen.Contains).ToList();
+    }
+
+    private static void ValidateSchedule(TimeOnly? openingTime, TimeOnly? closingTime, List<StallValidationError> errors)
+    {
+        if (openingTime.HasValue != closingTime.HasValue)
+        {
+            var missingField = openingTime.HasValue
+                ? nameof(StallFormViewModel.ClosingTime)
+                : nameof(StallFormViewModel.OpeningTime);
+            errors.Add(new StallValidationError(missingField, "Please enter both opening and closing times."));
+            return;
+        }
+
+        if (openingTime.HasValue && closingTime.HasValue && closingTime.Value <= openingTime.Value)
+        {
+            errors.Add(new StallValidationError(
+                nameof(StallFormViewModel.ClosingTime),
+                "Closing time must be later than opening time."));
+        }
     }
 
     private static string? NormalizeStallNumber(string? stallNumber)
@@ -288,10 +409,21 @@ public class StallService : IStallService
             }
         }
 
+        ValidateSchedule(model.OpeningTime, model.ClosingTime, errors);
+        var imageError = ValidateImageFile(model.ImageFile);
+        if (imageError != null)
+        {
+            errors.Add(new StallValidationError(nameof(model.ImageFile), imageError));
+        }
+
         if (!baseModelStateValid || errors.Count > 0)
         {
             return new StallMutationResult(StallMutationOutcome.ValidationFailed, errors);
         }
+
+        var savedImageUrl = model.ImageFile != null
+            ? await SaveImageFileAsync(model.ImageFile)
+            : null;
 
         var stall = new Stall
         {
@@ -300,7 +432,11 @@ public class StallService : IStallService
             StallNumber = model.StallNumber,
             Location = model.Location,
             CuisineId = model.CuisineId,
-            OwnerId = ownerId
+            OwnerId = ownerId,
+            ImageUrl = savedImageUrl,
+            OpeningTime = model.OpeningTime,
+            ClosingTime = model.ClosingTime,
+            OperatingDays = NormalizeOperatingDays(model.SelectedDays)
         };
 
         _context.Add(stall);
@@ -311,6 +447,7 @@ public class StallService : IStallService
         }
         catch (DbUpdateException)
         {
+            DeleteImageFile(savedImageUrl);
             errors.Add(new StallValidationError(
                 nameof(model.StallNumber),
                 "Unable to save stall. The stall number may already be in use."));
@@ -339,7 +476,11 @@ public class StallService : IStallService
             StallNumber = stall.StallNumber,
             Location = stall.Location,
             CuisineId = stall.CuisineId,
-            OwnerId = stall.OwnerId
+            OwnerId = stall.OwnerId,
+            ImageUrl = stall.ImageUrl,
+            OpeningTime = stall.OpeningTime,
+            ClosingTime = stall.ClosingTime,
+            SelectedDays = ParseOperatingDays(stall.OperatingDays)
         };
 
         await PopulateFormOptionsAsync(model, isAdmin);
@@ -412,14 +553,38 @@ public class StallService : IStallService
             model.OwnerId = existing.OwnerId;
         }
 
+        ValidateSchedule(model.OpeningTime, model.ClosingTime, errors);
+        var imageError = ValidateImageFile(model.ImageFile);
+        if (imageError != null)
+        {
+            errors.Add(new StallValidationError(nameof(model.ImageFile), imageError));
+        }
+
         if (!baseModelStateValid || errors.Count > 0)
         {
+            // Keep the existing preview visible when returning validation errors
+            model.ImageUrl = existing.ImageUrl;
             return new StallMutationResult(StallMutationOutcome.ValidationFailed, errors);
+        }
+
+        var oldImageUrl = existing.ImageUrl;
+        string? newImageUrl = null;
+        if (model.ImageFile != null)
+        {
+            newImageUrl = await SaveImageFileAsync(model.ImageFile);
+            existing.ImageUrl = newImageUrl;
+        }
+        else if (model.RemoveImage)
+        {
+            existing.ImageUrl = null;
         }
 
         existing.Name = model.Name;
         existing.Description = model.Description;
         existing.CuisineId = model.CuisineId;
+        existing.OpeningTime = model.OpeningTime;
+        existing.ClosingTime = model.ClosingTime;
+        existing.OperatingDays = NormalizeOperatingDays(model.SelectedDays);
         if (isAdmin)
         {
             existing.StallNumber = model.StallNumber;
@@ -430,10 +595,16 @@ public class StallService : IStallService
         try
         {
             await _context.SaveChangesAsync();
+            if (newImageUrl != null || model.RemoveImage)
+            {
+                DeleteImageFile(oldImageUrl);
+            }
             return new StallMutationResult(StallMutationOutcome.Succeeded);
         }
         catch (DbUpdateException)
         {
+            DeleteImageFile(newImageUrl);
+            model.ImageUrl = oldImageUrl;
             errors.Add(new StallValidationError(
                 nameof(model.StallNumber),
                 "Unable to save stall. The stall number may already be in use."));
@@ -501,9 +672,11 @@ public class StallService : IStallService
             message = $"Stall \"{stall.Name}\" was deleted.";
         }
 
+        var imageToDelete = !hasOrders ? stall.ImageUrl : null;
         try
         {
             await _context.SaveChangesAsync();
+            DeleteImageFile(imageToDelete);
         }
         catch (DbUpdateConcurrencyException)
         {

@@ -21,6 +21,17 @@ namespace DishFinder.Models
         public string? OwnerId { get; set; }
 
         public bool IsActive { get; set; } = true;
+
+        // Matches the ImageUrl naming on the picture-property branch
+        [StringLength(500)]
+        public string? ImageUrl { get; set; }
+
+        public TimeOnly? OpeningTime { get; set; }
+        public TimeOnly? ClosingTime { get; set; }
+
+        // Comma-separated canonical short day names, e.g. "Mon,Tue,Wed,Thu,Fri"
+        [StringLength(50)]
+        public string? OperatingDays { get; set; }
     }
 }
     

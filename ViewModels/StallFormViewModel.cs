@@ -1,10 +1,13 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace DishFinder.ViewModels
 {
     public class StallFormViewModel
     {
+        public static readonly string[] AllDays = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" };
+
         public int Id { get; set; }
 
         [Required, StringLength(100)]
@@ -25,6 +28,25 @@ namespace DishFinder.ViewModels
 
         [Display(Name = "Merchant Owner")]
         public string? OwnerId { get; set; }
+
+        public string? ImageUrl { get; set; }
+
+        [Display(Name = "Stall Image")]
+        public IFormFile? ImageFile { get; set; }
+
+        [Display(Name = "Remove current image")]
+        public bool RemoveImage { get; set; }
+
+        [Display(Name = "Opening Time")]
+        [DataType(DataType.Time)]
+        public TimeOnly? OpeningTime { get; set; }
+
+        [Display(Name = "Closing Time")]
+        [DataType(DataType.Time)]
+        public TimeOnly? ClosingTime { get; set; }
+
+        [Display(Name = "Operating Days")]
+        public List<string> SelectedDays { get; set; } = new();
 
         public IEnumerable<SelectListItem> LocationOptions { get; set; } = Enumerable.Empty<SelectListItem>();
         public IEnumerable<SelectListItem> CuisineOptions { get; set; } = Enumerable.Empty<SelectListItem>();

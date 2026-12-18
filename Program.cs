@@ -105,6 +105,8 @@ app.UseAuthentication();
 
 app.UseAuthorization();
 
+// Serve runtime-uploaded images from wwwroot (MapStaticAssets only serves build-time files)
+app.UseStaticFiles();
 app.MapStaticAssets();
 
 app.UseSession(); //For sessions as well
