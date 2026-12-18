@@ -239,6 +239,11 @@ public class MenuItemService : IMenuItemService
             StallReviewCount = m.Stall != null ? m.Stall.Reviews.Count() : 0
         });
 
+        if (normalizedSort is "top-rated" or "most-reviewed")
+        {
+            projected = projected.Where(x => x.StallReviewCount > 0);
+        }
+
         var searchLower = trimmedSearch?.ToLowerInvariant();
         var ordered = normalizedSort switch
         {

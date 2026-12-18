@@ -307,6 +307,11 @@ public class StallService : IStallService
             OperatingDays = s.OperatingDays
         });
 
+        if (normalizedSort is "top-rated" or "most-reviewed")
+        {
+            projected = projected.Where(s => s.ReviewCount > 0);
+        }
+
         var searchLower = trimmedSearch?.ToLowerInvariant();
         IOrderedQueryable<StallListItemViewModel> ordered = normalizedSort switch
         {
