@@ -611,6 +611,14 @@ public class MenuItemService : IMenuItemService
                 $"Menu item \"{menuItem.Name}\" has existing orders and cannot be deleted. Mark it as unavailable instead.");
         }
 
+        var linkedReviews = await _context.Reviews
+            .Where(r => r.MenuItemId == menuItem.Id)
+            .ToListAsync();
+        foreach (var review in linkedReviews)
+        {
+            review.MenuItemId = null;
+        }
+
         var imageToDelete = menuItem.ImageUrl;
         _context.MenuItems.Remove(menuItem);
         try

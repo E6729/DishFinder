@@ -827,3 +827,217 @@ document.addEventListener("click", (event) => {
         }
     });
 })();
+
+(() => {
+    const getModalParts = () => {
+        const modalEl = document.getElementById("seReviewsModal");
+        const bodyEl = modalEl?.querySelector("[data-se-reviews-modal-body]");
+        return { modalEl, bodyEl };
+    };
+
+    const renderModalError = (bodyEl, title, message) => {
+        bodyEl.innerHTML =
+            `<div class="modal-header border-bottom"><h2 class="modal-title h5 fw-bold text-dark mb-0" id="seReviewsModalLabel">${title}</h2>` +
+            `<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>` +
+            `<div class="modal-body text-danger small">${message}</div>`;
+    };
+
+    const loadReviewsModal = async (url, { showModal, title }) => {
+        const { modalEl, bodyEl } = getModalParts();
+        if (!modalEl || !bodyEl || !window.bootstrap || !url) return;
+
+        if (showModal) {
+            bodyEl.innerHTML = '<div class="modal-body text-center py-5 text-muted">Loading...</div>';
+            window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        } else {
+            const scrollBody = bodyEl.querySelector(".modal-body");
+            if (scrollBody) scrollBody.style.opacity = "0.6";
+        }
+
+        try {
+            const response = await fetch(url, { headers: { "X-Requested-With": "XMLHttpRequest" } });
+            if (response.status === 401) {
+                window.location.reload();
+                return;
+            }
+            if (response.status === 403) {
+                renderModalError(bodyEl, title, "Only customers with a completed order from this stall can leave a review.");
+                return;
+            }
+            if (!response.ok) {
+                renderModalError(bodyEl, title, "Unable to load reviews right now. Please try again.");
+                return;
+            }
+            bodyEl.innerHTML = await response.text();
+        } catch {
+            renderModalError(bodyEl, title, "Unable to load reviews right now. Please try again.");
+        }
+    };
+
+    const getCheckedRating = (picker) => {
+        const checked = picker.querySelector('input[name="Rating"]:checked');
+        const val = checked ? parseInt(checked.value, 10) : 0;
+        return Number.isNaN(val) ? 0 : val;
+    };
+
+    const paintStarPicker = (picker, value) => {
+        picker.querySelectorAll("[data-star-value]").forEach((btn) => {
+            const starVal = parseInt(btn.getAttribute("data-star-value") || "0", 10);
+            const active = starVal <= value;
+            btn.classList.toggle("is-active", active);
+            const icon = btn.querySelector("i");
+            if (icon) {
+                icon.classList.toggle("bi-star-fill", active);
+                icon.classList.toggle("bi-star", !active);
+            }
+        });
+        const label = picker.closest("form")?.querySelector("[data-se-star-label]");
+        if (label) {
+            label.textContent = value > 0
+                ? `${value} of 5 ${value === 1 ? "star" : "stars"}`
+                : "Select a rating";
+        }
+    };
+
+    const validateReviewComment = (textarea) => {
+        const trimmed = textarea.value.trim();
+        if (trimmed.length === 0) return "Please enter a review comment.";
+        if (trimmed.length < 3 || trimmed.length > 500) return "Comment must be between 3 and 500 characters.";
+        return "";
+    };
+
+    document.addEventListener("click", (event) => {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+
+        const openReviews = target.closest("[data-se-reviews-trigger]");
+        if (openReviews) {
+            event.preventDefault();
+            loadReviewsModal(openReviews.getAttribute("data-url"), { showModal: true, title: "Reviews" });
+            return;
+        }
+
+        const openForm = target.closest("[data-se-review-form-trigger]");
+        if (openForm) {
+            event.preventDefault();
+            loadReviewsModal(openForm.getAttribute("data-url"), { showModal: true, title: "Review" });
+            return;
+        }
+
+        const sortBtn = target.closest("[data-se-reviews-sort]");
+        if (sortBtn) {
+            event.preventDefault();
+            loadReviewsModal(sortBtn.getAttribute("data-url"), { showModal: false, title: "Reviews" });
+        }
+    });
+
+    document.addEventListener("mouseover", (event) => {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+        const btn = target.closest("[data-se-star-picker] [data-star-value]");
+        if (!btn) return;
+        const picker = btn.closest("[data-se-star-picker]");
+        const val = parseInt(btn.getAttribute("data-star-value") || "0", 10);
+        if (picker && val > 0) paintStarPicker(picker, val);
+    });
+
+    document.addEventListener("mouseout", (event) => {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+        const picker = target.closest("[data-se-star-picker]");
+        if (!picker) return;
+        if (event.relatedTarget instanceof Node && picker.contains(event.relatedTarget)) return;
+        paintStarPicker(picker, getCheckedRating(picker));
+    });
+
+    document.addEventListener("change", (event) => {
+        const target = event.target;
+        if (!(target instanceof HTMLInputElement) || target.name !== "Rating") return;
+        const picker = target.closest("[data-se-star-picker]");
+        if (!picker) return;
+        paintStarPicker(picker, getCheckedRating(picker));
+        const err = picker.closest("form")?.querySelector("[data-se-rating-error]");
+        if (err) err.textContent = "";
+    });
+
+    document.addEventListener("input", (event) => {
+        const target = event.target;
+        if (!(target instanceof HTMLTextAreaElement) || !target.matches("[data-se-review-comment]")) return;
+        const form = target.closest("form");
+        const counter = form?.querySelector("[data-se-review-counter]");
+        if (counter) counter.textContent = `${target.value.length} / 500`;
+        if (target.classList.contains("input-validation-error")) {
+            const msg = validateReviewComment(target);
+            target.classList.toggle("input-validation-error", Boolean(msg));
+            const err = form?.querySelector("[data-se-comment-error]");
+            if (err) err.textContent = msg;
+        }
+    });
+
+    document.addEventListener("submit", async (event) => {
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement) || !form.matches("[data-se-review-form]")) return;
+
+        event.preventDefault();
+        const picker = form.querySelector("[data-se-star-picker]");
+        const textarea = form.querySelector("[data-se-review-comment]");
+        const ratingErr = form.querySelector("[data-se-rating-error]");
+        const commentErr = form.querySelector("[data-se-comment-error]");
+
+        const rating = picker ? getCheckedRating(picker) : 0;
+        const ratingMsg = rating >= 1 && rating <= 5 ? "" : "Please select a rating from 1 to 5 stars.";
+        const commentMsg = textarea instanceof HTMLTextAreaElement ? validateReviewComment(textarea) : "";
+
+        if (ratingErr) ratingErr.textContent = ratingMsg;
+        if (commentErr) commentErr.textContent = commentMsg;
+        if (textarea instanceof HTMLTextAreaElement) {
+            textarea.classList.toggle("input-validation-error", Boolean(commentMsg));
+        }
+
+        if (ratingMsg) {
+            picker?.querySelector('input[name="Rating"]')?.focus();
+            return;
+        }
+        if (commentMsg && textarea instanceof HTMLTextAreaElement) {
+            textarea.focus();
+            return;
+        }
+
+        const submitBtn = form.querySelector('button[type="submit"]');
+        const originalText = submitBtn instanceof HTMLButtonElement ? submitBtn.textContent : "";
+        if (submitBtn instanceof HTMLButtonElement) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = "Saving...";
+        }
+
+        const { bodyEl } = getModalParts();
+        try {
+            const response = await fetch(form.action, {
+                method: "POST",
+                headers: { "X-Requested-With": "XMLHttpRequest" },
+                body: new FormData(form)
+            });
+
+            const contentType = response.headers.get("content-type") || "";
+            if (response.ok && contentType.includes("application/json")) {
+                const data = await response.json();
+                window.location.href = data.redirectUrl || window.location.href;
+                return;
+            }
+
+            if (response.status === 400 && bodyEl) {
+                bodyEl.innerHTML = await response.text();
+                return;
+            }
+
+            if (bodyEl) {
+                renderModalError(bodyEl, "Review", "Unable to save your review right now. Please try again.");
+            }
+        } catch {
+            if (submitBtn instanceof HTMLButtonElement) {
+                submitBtn.disabled = false;
+                submitBtn.textContent = originalText || "Submit review";
+            }
+        }
+    });
+})();

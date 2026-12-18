@@ -346,18 +346,26 @@ namespace DishFinder.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("MenuItemId")
+                    b.Property<int?>("MenuItemId")
                         .HasColumnType("int");
 
                     b.Property<int>("Rating")
                         .HasColumnType("int");
 
+                    b.Property<int>("StallId")
+                        .HasColumnType("int");
+
                     b.Property<string>("UserId")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
 
                     b.HasKey("Id");
 
                     b.HasIndex("MenuItemId");
+
+                    b.HasIndex("StallId", "UserId")
+                        .IsUnique()
+                        .HasFilter("[UserId] IS NOT NULL");
 
                     b.ToTable("Reviews");
 
@@ -368,7 +376,8 @@ namespace DishFinder.Migrations
                             Comment = "yummy",
                             CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             MenuItemId = 2,
-                            Rating = 5
+                            Rating = 5,
+                            StallId = 1
                         },
                         new
                         {
@@ -376,7 +385,8 @@ namespace DishFinder.Migrations
                             Comment = "solid alumsal",
                             CreatedAt = new DateTime(2026, 12, 1, 1, 0, 0, 0, DateTimeKind.Utc),
                             MenuItemId = 2,
-                            Rating = 4
+                            Rating = 4,
+                            StallId = 1
                         });
                 });
 
@@ -656,10 +666,17 @@ namespace DishFinder.Migrations
                     b.HasOne("DishFinder.Models.MenuItem", "MenuItem")
                         .WithMany("Reviews")
                         .HasForeignKey("MenuItemId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("DishFinder.Models.Stall", "Stall")
+                        .WithMany("Reviews")
+                        .HasForeignKey("StallId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("MenuItem");
+
+                    b.Navigation("Stall");
                 });
 
             modelBuilder.Entity("DishFinder.Models.Stall", b =>
@@ -755,6 +772,8 @@ namespace DishFinder.Migrations
             modelBuilder.Entity("DishFinder.Models.Stall", b =>
                 {
                     b.Navigation("MenuItems");
+
+                    b.Navigation("Reviews");
                 });
 #pragma warning restore 612, 618
         }

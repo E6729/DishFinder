@@ -8,10 +8,12 @@ using System.Security.Claims;
 public class StallsController : Controller
 {
     private readonly IStallService _stallService;
+    private readonly IReviewService _reviewService;
 
-    public StallsController(IStallService stallService)
+    public StallsController(IStallService stallService, IReviewService reviewService)
     {
         _stallService = stallService;
+        _reviewService = reviewService;
     }
 
     private void ApplyValidationErrors(IReadOnlyList<StallValidationError>? errors)
@@ -109,11 +111,22 @@ public class StallsController : Controller
             return NotFound();
         }
 
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var isAdmin = User.IsInRole("Admin");
+        var isVendor = User.IsInRole("Vendor");
+
         var result = await _stallService.GetStallDetailsAsync(
             id.Value,
-            User.FindFirstValue(ClaimTypes.NameIdentifier),
-            User.IsInRole("Admin"),
-            User.IsInRole("Vendor"));
+            userId,
+            isAdmin,
+            isVendor);
+
+        if (result.Status == StallAccessStatus.Found && result.Stall != null)
+        {
+            var eligibility = await _reviewService.GetReviewEligibilityAsync(id.Value, userId, isAdmin, isVendor);
+            ViewData["CanReview"] = eligibility.CanReview;
+            ViewData["HasExistingReview"] = eligibility.HasExistingReview;
+        }
 
         return result.Status switch
         {

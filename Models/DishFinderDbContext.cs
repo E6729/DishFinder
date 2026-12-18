@@ -58,6 +58,24 @@ namespace DishFinder.Models
                 .HasForeignKey(oi => oi.MenuItemId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            // Stall-level reviews cascade on stall hard-delete; MenuItem uses Restrict to avoid SQL Server multiple cascade paths
+            modelBuilder.Entity<Review>()
+                .HasOne(r => r.Stall)
+                .WithMany(s => s.Reviews)
+                .HasForeignKey(r => r.StallId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<Review>()
+                .HasOne(r => r.MenuItem)
+                .WithMany(m => m.Reviews)
+                .HasForeignKey(r => r.MenuItemId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Review>()
+                .HasIndex(r => new { r.StallId, r.UserId })
+                .IsUnique()
+                .HasFilter("[UserId] IS NOT NULL");
+
             // Preserve existing IDs 1-13 so existing Stalls.CuisineId foreign keys stay valid
             modelBuilder.Entity<Cuisine>().HasData(
                 new Cuisine { Id = 1, Name = "Campus Classic" },
@@ -91,8 +109,8 @@ namespace DishFinder.Models
                 );
 
             modelBuilder.Entity<Review>().HasData(
-                new Review { Id = 1, MenuItemId = 2, Rating = 5, Comment = "yummy", CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc) },
-                new Review { Id = 2, MenuItemId = 2, Rating = 4, Comment = "solid alumsal", CreatedAt = new DateTime(2026, 12, 1, 1, 0, 0, DateTimeKind.Utc) }
+                new Review { Id = 1, StallId = 1, MenuItemId = 2, Rating = 5, Comment = "yummy", CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc) },
+                new Review { Id = 2, StallId = 1, MenuItemId = 2, Rating = 4, Comment = "solid alumsal", CreatedAt = new DateTime(2026, 12, 1, 1, 0, 0, DateTimeKind.Utc) }
                 );
         }
     }

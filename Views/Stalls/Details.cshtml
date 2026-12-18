@@ -10,6 +10,8 @@
     var canOrderRole = User.IsInRole("Customer") || User.IsInRole("Vendor") || User.IsInRole("Admin");
     var isOwnStall = !string.IsNullOrEmpty(currentUserId) && Model.OwnerId == currentUserId;
     var canManage = User.CanManage(Model.OwnerId);
+    var canReview = ViewData["CanReview"] is true;
+    var hasExistingReview = ViewData["HasExistingReview"] is true;
     var currentUrl = Context.Request.Path + Context.Request.QueryString;
 
     var tags = new List<string>();
@@ -42,7 +44,7 @@
         ? orderedItems.Where(m => m.IsAvailable).Min(m => m.Price)
         : null;
 
-    var allRatings = Model.MenuItems.SelectMany(m => m.Reviews).Select(r => r.Rating).ToList();
+    var allRatings = Model.Reviews.Select(r => r.Rating).ToList();
     var reviewCount = allRatings.Count;
     double? averageRating = reviewCount > 0 ? allRatings.Average() : null;
 }
@@ -134,12 +136,18 @@
 
                 @if (averageRating.HasValue)
                 {
-                    <div class="se-store-subrow d-flex flex-wrap align-items-center gap-3 mt-2">
+                    <div class="se-store-subrow d-flex flex-wrap align-items-center gap-2 mt-2">
                         <span class="se-stall-rating">
                             <i class="bi bi-star-fill se-stall-star" aria-hidden="true"></i>
                             <span class="se-stall-rating-value">@averageRating.Value.ToString("0.0")/5</span>
                             <span class="text-muted">(@reviewCount)</span>
                         </span>
+                        <button type="button"
+                                class="se-see-reviews-btn"
+                                data-se-reviews-trigger
+                                data-url="@Url.Action("ForStall", "Reviews", new { stallId = Model.Id })">
+                            See reviews
+                        </button>
                     </div>
                 }
 
@@ -157,6 +165,18 @@
                     <i class="bi bi-sliders" aria-hidden="true"></i>
                     <span>Manage Stall</span>
                 </a>
+            </div>
+        }
+        else if (canReview)
+        {
+            <div class="flex-shrink-0">
+                <button type="button"
+                        class="btn se-btn-outline d-inline-flex align-items-center gap-2"
+                        data-se-review-form-trigger
+                        data-url="@Url.Action("Form", "Reviews", new { stallId = Model.Id })">
+                    <i class="bi @(hasExistingReview ? "bi-pencil" : "bi-star")" aria-hidden="true"></i>
+                    <span>@(hasExistingReview ? "Edit review" : "Leave a review")</span>
+                </button>
             </div>
         }
     </div>
@@ -347,4 +367,10 @@
             <p class="mb-0 fw-bold text-dark">No menu items match your filter.</p>
         </div>
     }
+</div>
+
+<div class="modal fade" id="seReviewsModal" tabindex="-1" aria-labelledby="seReviewsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content se-modal-content" data-se-reviews-modal-body></div>
+    </div>
 </div>

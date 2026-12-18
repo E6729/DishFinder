@@ -286,11 +286,9 @@ public class StallService : IStallService
             Location = s.Location,
             CuisineName = s.Cuisine != null ? s.Cuisine.Name : null,
             OwnerId = s.OwnerId,
-            AverageRating = s.MenuItems
-                .SelectMany(m => m.Reviews)
+            AverageRating = s.Reviews
                 .Average(r => (double?)r.Rating),
-            ReviewCount = s.MenuItems
-                .SelectMany(m => m.Reviews)
+            ReviewCount = s.Reviews
                 .Count(),
             ImageUrl = s.ImageUrl,
             StartingPrice = s.MenuItems
@@ -431,7 +429,7 @@ public class StallService : IStallService
 
         var reviewQuery = _context.Reviews
             .AsNoTracking()
-            .Where(r => r.MenuItem != null && r.MenuItem.StallId == stall.Id);
+            .Where(r => r.StallId == stall.Id);
         var reviewCount = await reviewQuery.CountAsync();
         double? averageRating = reviewCount > 0
             ? await reviewQuery.AverageAsync(r => (double)r.Rating)
@@ -521,7 +519,7 @@ public class StallService : IStallService
             .Include(s => s.Cuisine)
             .Include(s => s.SubTags)
             .Include(s => s.MenuItems)
-                .ThenInclude(m => m.Reviews)
+            .Include(s => s.Reviews)
             .FirstOrDefaultAsync(m => m.Id == id);
 
         var canManage = stall != null && CanManage(stall.OwnerId, userId, isAdmin, isVendor);
@@ -917,6 +915,13 @@ public class StallService : IStallService
         }
         else
         {
+            var stallReviews = await _context.Reviews
+                .Where(r => r.StallId == stall.Id)
+                .ToListAsync();
+            if (stallReviews.Count > 0)
+            {
+                _context.Reviews.RemoveRange(stallReviews);
+            }
             if (stall.MenuItems.Count > 0)
             {
                 _context.MenuItems.RemoveRange(stall.MenuItems);
