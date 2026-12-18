@@ -1,63 +1,90 @@
 @model DishFinder.ViewModels.MenuItemFormViewModel
 
-<div class="mb-3">
-    <label asp-for="Name" class="form-label"></label>
-    <input asp-for="Name" class="form-control se-filter-input" />
-    <span asp-validation-for="Name" class="text-danger small"></span>
-</div>
+<div class="row g-4 align-items-start">
+    <div class="col-md-7">
+        <div class="mb-3">
+            <label asp-for="Name" class="form-label"></label>
+            <input asp-for="Name" class="form-control se-filter-input" />
+            <span asp-validation-for="Name" class="text-danger small"></span>
+        </div>
 
-<div class="mb-3">
-    <label asp-for="Price" class="form-label">Price (₱)</label>
-    <input asp-for="Price" class="form-control se-filter-input" />
-    <span asp-validation-for="Price" class="text-danger small"></span>
-</div>
-
-<div class="mb-3">
-    <label asp-for="Description" class="form-label"></label>
-    <input asp-for="Description" class="form-control se-filter-input" />
-    <span asp-validation-for="Description" class="text-danger small"></span>
-</div>
-
-<div class="mb-3">
-    <label asp-for="ImageFile" class="form-label">Menu Item Image</label>
-    @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
-    {
-        <div class="mb-2">
-            <img src="@Model.ImageUrl"
-                 alt="Current menu item image"
-                 class="img-thumbnail d-block mb-2"
-                 style="max-height: 140px; object-fit: cover; border-radius: 10px;" />
-            <div class="form-check se-filter-check-row">
-                <input asp-for="RemoveImage" class="form-check-input se-filter-check" />
-                <label asp-for="RemoveImage" class="form-check-label">Remove current image</label>
+        <div class="row g-3 mb-3">
+            <div class="col-sm-6">
+                <label asp-for="Price" class="form-label">Price (₱)</label>
+                <input asp-for="Price" class="form-control se-filter-input" />
+                <span asp-validation-for="Price" class="text-danger small"></span>
+            </div>
+            <div class="col-sm-6">
+                @if (User.IsInRole("Admin"))
+                {
+                    <label asp-for="StallId" class="form-label">Stall</label>
+                    <select asp-for="StallId" class="form-select se-filter-input" asp-items="Model.StallOptions">
+                        <option value="">-- Select a Stall --</option>
+                    </select>
+                    <span asp-validation-for="StallId" class="text-danger small"></span>
+                }
+                else
+                {
+                    <label class="form-label">Stall</label>
+                    <input class="form-control se-filter-input" value="@Model.AssignedStallName" readonly disabled />
+                }
             </div>
         </div>
-    }
-    <input asp-for="ImageFile" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control se-filter-input" />
-    <div class="form-text">Optional. JPG, PNG, or WEBP up to 2 MB.</div>
-    <span asp-validation-for="ImageFile" class="text-danger small"></span>
-</div>
 
-<div class="form-check se-filter-check-row mb-3">
-    <input asp-for="IsAvailable" class="form-check-input se-filter-check" />
-    <label asp-for="IsAvailable" class="form-check-label">Available</label>
-    <span asp-validation-for="IsAvailable" class="text-danger small d-block"></span>
-</div>
+        <div class="mb-3">
+            <label asp-for="Description" class="form-label"></label>
+            <input asp-for="Description" class="form-control se-filter-input" />
+            <span asp-validation-for="Description" class="text-danger small"></span>
+        </div>
 
-@if (User.IsInRole("Admin"))
-{
-    <div class="mb-3">
-        <label asp-for="StallId" class="form-label">Stall</label>
-        <select asp-for="StallId" class="form-select se-filter-input" asp-items="Model.StallOptions">
-            <option value="">-- Select a Stall --</option>
-        </select>
-        <span asp-validation-for="StallId" class="text-danger small"></span>
+        <div>
+            <span class="form-label d-block mb-2">Availability</span>
+            <div class="se-status-toggle" role="group" aria-label="Availability">
+                <input type="radio"
+                       class="btn-check"
+                       name="IsAvailable"
+                       id="isAvailable_true_@Model.Id"
+                       value="true"
+                       autocomplete="off"
+                       checked="@Model.IsAvailable" />
+                <label class="se-status-option se-status-available" for="isAvailable_true_@Model.Id">
+                    <i class="bi bi-check-circle" aria-hidden="true"></i>
+                    <span>Available</span>
+                </label>
+
+                <input type="radio"
+                       class="btn-check"
+                       name="IsAvailable"
+                       id="isAvailable_false_@Model.Id"
+                       value="false"
+                       autocomplete="off"
+                       checked="@(!Model.IsAvailable)" />
+                <label class="se-status-option se-status-soldout" for="isAvailable_false_@Model.Id">
+                    <i class="bi bi-slash-circle" aria-hidden="true"></i>
+                    <span>Sold Out</span>
+                </label>
+            </div>
+            <span asp-validation-for="IsAvailable" class="text-danger small d-block mt-1"></span>
+        </div>
     </div>
-}
-else
-{
-    <div class="mb-3">
-        <label class="form-label">Stall</label>
-        <input class="form-control se-filter-input" value="@Model.AssignedStallName" readonly disabled />
+
+    <div class="col-md-5">
+        <label asp-for="ImageFile" class="form-label">Menu Item Image</label>
+        @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
+        {
+            <div class="mb-3">
+                <img src="@Model.ImageUrl"
+                     alt="Current menu item image"
+                     class="img-thumbnail d-block mb-2 w-100"
+                     style="max-height: 200px; object-fit: cover; border-radius: 10px;" />
+                <div class="form-check se-filter-check-row">
+                    <input asp-for="RemoveImage" class="form-check-input se-filter-check" />
+                    <label asp-for="RemoveImage" class="form-check-label">Remove current image</label>
+                </div>
+            </div>
+        }
+        <input asp-for="ImageFile" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control se-filter-input" />
+        <div class="form-text">Optional. JPG, PNG, or WEBP up to 2 MB.</div>
+        <span asp-validation-for="ImageFile" class="text-danger small"></span>
     </div>
-}
+</div>

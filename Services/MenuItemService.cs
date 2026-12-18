@@ -270,22 +270,6 @@ public class MenuItemService : IMenuItemService
         return new MenuItemIndexResult(viewModel, vendorHasNoStall);
     }
 
-    public async Task<MenuItemAccessResult> GetMenuItemDetailsAsync(int id, string? userId, bool isAdmin, bool isVendor)
-    {
-        var menuItem = await _context.MenuItems
-            .AsNoTracking()
-            .Include(m => m.Stall)
-            .FirstOrDefaultAsync(m => m.Id == id);
-
-        var canManage = menuItem?.Stall != null && CanManage(menuItem.Stall.OwnerId, userId, isAdmin, isVendor);
-        if (menuItem == null || (menuItem.Stall != null && !menuItem.Stall.IsActive && !canManage))
-        {
-            return new MenuItemAccessResult(MenuItemAccessStatus.NotFound);
-        }
-
-        return new MenuItemAccessResult(MenuItemAccessStatus.Found, menuItem);
-    }
-
     public async Task<MenuItemCreateLoadResult> GetCreateFormAsync(string? userId, bool isAdmin)
     {
         if (isAdmin)

@@ -9,7 +9,6 @@ namespace DishFinder.Services;
 public interface IMenuItemService
 {
     Task<MenuItemIndexResult> GetMenuItemsIndexAsync(MenuItemFilterRequest filter, string? userId, bool isAdmin, bool isVendor);
-    Task<MenuItemAccessResult> GetMenuItemDetailsAsync(int id, string? userId, bool isAdmin, bool isVendor);
     Task<MenuItemCreateLoadResult> GetCreateFormAsync(string? userId, bool isAdmin);
     Task<MenuItemMutationResult> CreateMenuItemAsync(MenuItemFormViewModel model, string? userId, bool isAdmin, bool isVendor, bool baseModelStateValid);
     Task<MenuItemEditLoadResult> GetEditFormAsync(int id, string? userId, bool isAdmin, bool isVendor);

@@ -256,19 +256,13 @@ else
                             var isOwnStall = !string.IsNullOrEmpty(currentUserId) && item.StallOwnerId == currentUserId;
                             var stallLabel = string.IsNullOrWhiteSpace(item.StallNumber)
                                 ? item.StallName
-                                : $"{item.StallName} • Stall {item.StallNumber}";
+                                : $"Stall {item.StallNumber} • {item.StallName}";
 
                             <div class="col">
                                 <article class="se-menu-card @(!item.IsAvailable ? "is-sold-out" : "") h-100 d-flex flex-column">
                                     <div class="position-relative d-flex align-items-stretch justify-content-between gap-3 flex-grow-1">
                                         <div class="se-menu-info flex-grow-1 d-flex flex-column">
-                                            <h2 class="se-menu-name text-truncate mb-0" title="@item.Name">
-                                                <a asp-action="Details"
-                                                   asp-route-id="@item.Id"
-                                                   class="se-menu-link stretched-link text-decoration-none">
-                                                    @item.Name
-                                                </a>
-                                            </h2>
+                                            <h2 class="se-menu-name text-truncate mb-0" title="@item.Name">@item.Name</h2>
 
                                             <div class="d-flex align-items-center flex-wrap gap-2 mt-1">
                                                 <span class="se-menu-price">₱@item.Price.ToString("N2")</span>
@@ -331,12 +325,16 @@ else
                                                                 <input type="hidden" name="returnUrl" value="@currentUrl" />
                                                                 <button type="submit" class="dropdown-item se-card-dropdown-item">
                                                                     <i class="bi @(item.IsAvailable ? "bi-slash-circle" : "bi-check-circle")" aria-hidden="true"></i>
-                                                                    <span>@(item.IsAvailable ? "Mark Sold Out" : "Mark Available")</span>
+                                                                    <span>@(item.IsAvailable ? "Mark as Sold Out" : "Mark as Available")</span>
                                                                 </button>
                                                             </form>
                                                         </li>
                                                         <li>
-                                                            <a class="dropdown-item se-card-dropdown-item" asp-action="Edit" asp-route-id="@item.Id">
+                                                            <a class="dropdown-item se-card-dropdown-item"
+                                                               asp-action="Edit"
+                                                               asp-route-id="@item.Id"
+                                                               asp-route-returnUrl="@currentUrl"
+                                                               data-se-edit-menu-trigger>
                                                                 <i class="bi bi-pencil" aria-hidden="true"></i>
                                                                 <span>Edit</span>
                                                             </a>

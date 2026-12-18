@@ -14,16 +14,14 @@
 
 <h1 class="se-page-title mb-4">Create Stall</h1>
 
-<div class="se-surface-card se-surface-card-narrow">
-    <form asp-action="Create" method="post" enctype="multipart/form-data">
-        <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
-        <partial name="_StallFormFields" model="Model" />
-        <div class="d-flex flex-wrap gap-2 mt-4">
-            <button type="submit" class="btn se-btn-accent">Create Stall</button>
-            <a asp-action="Index" class="btn se-btn-outline">Cancel</a>
-        </div>
-    </form>
-</div>
+<form asp-action="Create" method="post" enctype="multipart/form-data">
+    <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+    <partial name="_StallFormFields" model="Model" />
+    <div class="d-flex flex-wrap justify-content-end gap-2 mt-4">
+        <a asp-action="Index" class="btn se-btn-outline">Cancel</a>
+        <button type="submit" class="btn se-btn-accent">Create Stall</button>
+    </div>
+</form>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

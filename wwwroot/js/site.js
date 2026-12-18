@@ -746,3 +746,80 @@ document.addEventListener("click", (event) => {
         }
     });
 })();
+
+// Load and submit the centered Edit Menu Item modal via fetch
+(function () {
+    document.addEventListener("click", async (event) => {
+        const trigger = event.target instanceof Element ? event.target.closest("a[data-se-edit-menu-trigger]") : null;
+        if (!trigger) return;
+
+        const modalEl = document.getElementById("seEditMenuItemModal");
+        const bodyEl = modalEl?.querySelector("[data-se-edit-menu-body]");
+        if (!modalEl || !bodyEl || !window.bootstrap) return;
+
+        event.preventDefault();
+        const url = trigger.getAttribute("href");
+        if (!url) return;
+
+        bodyEl.innerHTML = '<div class="modal-body text-center py-5 text-muted">Loading...</div>';
+        const modal = window.bootstrap.Modal.getOrCreateInstance(modalEl);
+        modal.show();
+
+        try {
+            const response = await fetch(url, { headers: { "X-Requested-With": "XMLHttpRequest" } });
+            if (!response.ok) {
+                bodyEl.innerHTML = '<div class="modal-header"><h2 class="modal-title h5 mb-0">Edit Menu Item</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div><div class="modal-body text-danger">Unable to load this menu item. Please refresh and try again.</div>';
+                return;
+            }
+            bodyEl.innerHTML = await response.text();
+            if (window.jQuery && window.jQuery.validator && window.jQuery.validator.unobtrusive) {
+                window.jQuery.validator.unobtrusive.parse(bodyEl);
+            }
+        } catch {
+            bodyEl.innerHTML = '<div class="modal-header"><h2 class="modal-title h5 mb-0">Edit Menu Item</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div><div class="modal-body text-danger">Unable to load this menu item. Please try again.</div>';
+        }
+    });
+
+    document.addEventListener("submit", async (event) => {
+        const form = event.target instanceof HTMLFormElement && event.target.matches("[data-se-edit-menu-form]")
+            ? event.target
+            : null;
+        if (!form) return;
+
+        event.preventDefault();
+        const modalEl = document.getElementById("seEditMenuItemModal");
+        const bodyEl = modalEl?.querySelector("[data-se-edit-menu-body]");
+        const submitBtn = form.querySelector('button[type="submit"]');
+        if (submitBtn instanceof HTMLButtonElement) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = "Saving...";
+        }
+
+        try {
+            const response = await fetch(form.action, {
+                method: "POST",
+                headers: { "X-Requested-With": "XMLHttpRequest" },
+                body: new FormData(form)
+            });
+
+            const contentType = response.headers.get("content-type") || "";
+            if (response.ok && contentType.includes("application/json")) {
+                const data = await response.json();
+                window.location.href = data.redirectUrl || window.location.href;
+                return;
+            }
+
+            if (bodyEl) {
+                bodyEl.innerHTML = await response.text();
+                if (window.jQuery && window.jQuery.validator && window.jQuery.validator.unobtrusive) {
+                    window.jQuery.validator.unobtrusive.parse(bodyEl);
+                }
+            }
+        } catch {
+            if (submitBtn instanceof HTMLButtonElement) {
+                submitBtn.disabled = false;
+                submitBtn.textContent = "Save Changes";
+            }
+        }
+    });
+})();

@@ -48,29 +48,6 @@ public class MenuItemsController : Controller
         return View(result.ViewModel);
     }
 
-    // GET: MENUITEMS/Details/5
-    [AllowAnonymous]
-    public async Task<IActionResult> Details(int? id)
-    {
-        if (id == null)
-        {
-            return NotFound();
-        }
-
-        var result = await _menuItemService.GetMenuItemDetailsAsync(
-            id.Value,
-            User.FindFirstValue(ClaimTypes.NameIdentifier),
-            User.IsInRole("Admin"),
-            User.IsInRole("Vendor"));
-
-        return result.Status switch
-        {
-            MenuItemAccessStatus.NotFound => NotFound(),
-            MenuItemAccessStatus.Forbidden => Forbid(),
-            _ => View(result.Item)
-        };
-    }
-
     // GET: MENUITEMS/Create
     public async Task<IActionResult> Create()
     {
@@ -131,8 +108,8 @@ public class MenuItemsController : Controller
         }
     }
 
-    // GET: MENUITEMS/Edit/5
-    public async Task<IActionResult> Edit(int? id)
+    // GET: MENUITEMS/Edit/5 (renders the centered modal partial)
+    public async Task<IActionResult> Edit(int? id, string? returnUrl = null)
     {
         if (id == null)
         {
@@ -145,25 +122,33 @@ public class MenuItemsController : Controller
             User.IsInRole("Admin"),
             User.IsInRole("Vendor"));
 
-        return result.Status switch
-        {
-            MenuItemAccessStatus.NotFound => NotFound(),
-            MenuItemAccessStatus.Forbidden => Forbid(),
-            _ => View(result.Model)
-        };
+        if (result.Status == MenuItemAccessStatus.NotFound) return NotFound();
+        if (result.Status == MenuItemAccessStatus.Forbidden) return Forbid();
+
+        ViewData["ReturnUrl"] = !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl)
+            ? returnUrl
+            : Url.Action(nameof(Index));
+        return PartialView("_EditModalContent", result.Model);
     }
 
     // POST: MENUITEMS/Edit/5
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int? id, MenuItemFormViewModel model)
+    public async Task<IActionResult> Edit(int? id, MenuItemFormViewModel model, string? returnUrl = null)
     {
         if (id == null || id != model.Id)
         {
             return NotFound();
         }
 
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         var isAdmin = User.IsInRole("Admin");
+        var isVendor = User.IsInRole("Vendor");
+        var isAjax = string.Equals(Request.Headers["X-Requested-With"], "XMLHttpRequest", StringComparison.OrdinalIgnoreCase);
+        var safeReturnUrl = !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl)
+            ? returnUrl
+            : Url.Action(nameof(Index)) ?? "/MenuItems";
+
         if (!isAdmin)
         {
             ModelState.Remove(nameof(model.StallId));
@@ -172,9 +157,9 @@ public class MenuItemsController : Controller
         var result = await _menuItemService.UpdateMenuItemAsync(
             id.Value,
             model,
-            User.FindFirstValue(ClaimTypes.NameIdentifier),
+            userId,
             isAdmin,
-            User.IsInRole("Vendor"),
+            isVendor,
             ModelState.IsValid);
 
         switch (result.Outcome)
@@ -185,17 +170,26 @@ public class MenuItemsController : Controller
                 return Forbid();
             case MenuItemMutationOutcome.Succeeded:
                 TempData["Success"] = result.Message;
-                return RedirectToAction(nameof(Index));
+                return isAjax
+                    ? Json(new { ok = true, redirectUrl = safeReturnUrl })
+                    : LocalRedirect(safeReturnUrl);
             case MenuItemMutationOutcome.Failed:
                 ModelState.AddModelError(string.Empty, result.Message ?? "Unable to save menu item.");
-                return View(model);
+                break;
             default:
                 if (!string.IsNullOrEmpty(result.ValidationField) && !string.IsNullOrEmpty(result.Message))
                 {
                     ModelState.AddModelError(result.ValidationField, result.Message);
                 }
-                return View(model);
+                break;
         }
+
+        ViewData["ReturnUrl"] = safeReturnUrl;
+        if (isAjax)
+        {
+            Response.StatusCode = 400;
+        }
+        return PartialView("_EditModalContent", model);
     }
 
     // POST: MENUITEMS/ToggleAvailability/5
