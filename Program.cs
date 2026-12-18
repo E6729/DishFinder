@@ -40,7 +40,11 @@ builder.Services.AddScoped<IStallService, StallService>();
 builder.Services.AddScoped<IMenuItemService, MenuItemService>();
 builder.Services.AddScoped<IUserManagementService, UserManagementService>();
 
-builder.Services.AddRazorPages(); //For the Accounts pages
+builder.Services.AddRazorPages(options =>
+{
+    // Clean URL for the Profile page instead of /Identity/Account/Manage
+    options.Conventions.AddAreaPageRoute("Identity", "/Account/Manage/Index", "Account");
+}); //For the Accounts pages
 
 var app = builder.Build();
 
