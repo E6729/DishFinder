@@ -16,9 +16,26 @@ public class MenuItemsController : Controller
 
     // GET: MENUITEMS
     [AllowAnonymous]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(
+        string? searchQuery,
+        string? sortBy,
+        bool availableOnly,
+        string? location,
+        List<int>? selectedCuisines,
+        decimal? minPrice,
+        decimal? maxPrice)
     {
+        var filter = new MenuItemFilterRequest(
+            searchQuery,
+            sortBy,
+            availableOnly,
+            location,
+            selectedCuisines,
+            minPrice,
+            maxPrice);
+
         var result = await _menuItemService.GetMenuItemsIndexAsync(
+            filter,
             User.FindFirstValue(ClaimTypes.NameIdentifier),
             User.IsInRole("Admin"),
             User.IsInRole("Vendor"));
@@ -28,7 +45,7 @@ public class MenuItemsController : Controller
             ViewData["VendorHasNoStall"] = true;
         }
 
-        return View(result.Items);
+        return View(result.ViewModel);
     }
 
     // GET: MENUITEMS/Details/5

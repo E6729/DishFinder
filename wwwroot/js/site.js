@@ -429,7 +429,7 @@ document.addEventListener("click", (event) => {
             searchInput: root.querySelector("input[data-se-live-search]"),
             hiddenSearch: root.querySelector("input[data-se-hidden-search]"),
             clearSearchBtn: root.querySelector(".se-search-bar [data-se-clear-search]"),
-            resultsEl: document.getElementById("se-stall-results"),
+            resultsEl: root.querySelector("[data-se-live-results]") || document.getElementById("se-stall-results"),
             clearFilterLinks: Array.from(root.querySelectorAll(".se-filter-offcanvas [data-se-clear-filters]")),
             filterCountBadge: document.querySelector("[data-se-filter-count]")
         };
@@ -440,6 +440,7 @@ document.addEventListener("click", (event) => {
         let count = 0;
         const sort = filterForm.querySelector('input[name="sortBy"]:checked');
         if (sort && sort.value !== "relevance") count++;
+        if (filterForm.querySelector('input[name="availableOnly"]:checked')) count++;
         const location = filterForm.querySelector('select[name="location"]');
         if (location && location.value.trim() !== "") count++;
         if (filterForm.querySelectorAll('input[name="selectedCuisines"]:checked').length > 0) count++;
@@ -518,7 +519,7 @@ document.addEventListener("click", (event) => {
 
             const html = await response.text();
             const doc = new DOMParser().parseFromString(html, "text/html");
-            const nextResults = doc.getElementById("se-stall-results");
+            const nextResults = doc.getElementById(els.resultsEl.id);
             if (!nextResults) {
                 window.location.href = url;
                 return;
@@ -590,7 +591,7 @@ document.addEventListener("click", (event) => {
             if (defaultSort instanceof HTMLInputElement) defaultSort.checked = true;
             const location = els.filterForm.querySelector('select[name="location"]');
             if (location instanceof HTMLSelectElement) location.value = "";
-            els.filterForm.querySelectorAll('input[name="selectedCuisines"]').forEach((cb) => {
+            els.filterForm.querySelectorAll('input[name="selectedCuisines"], input[name="availableOnly"]').forEach((cb) => {
                 if (cb instanceof HTMLInputElement) cb.checked = false;
             });
             els.filterForm.querySelectorAll('input[name="minPrice"], input[name="maxPrice"]').forEach((input) => {

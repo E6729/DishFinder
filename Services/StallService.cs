@@ -25,7 +25,7 @@ public class StallService : IStallService
         "Coffee", "Milk Tea", "Waffles & Pancakes", "Variety"
     };
 
-    private static int GetCategorySortIndex(string name)
+    internal static int GetCategorySortIndex(string name)
     {
         var index = Array.FindIndex(CategoryDisplayOrder, c => string.Equals(c, name, StringComparison.OrdinalIgnoreCase));
         return index >= 0 ? index : int.MaxValue;

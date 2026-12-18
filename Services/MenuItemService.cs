@@ -128,19 +128,143 @@ public class MenuItemService : IMenuItemService
         }).ToList();
     }
 
-    public async Task<MenuItemIndexResult> GetMenuItemsIndexAsync(string? userId, bool isAdmin, bool isVendor)
+    public async Task<MenuItemIndexResult> GetMenuItemsIndexAsync(
+        MenuItemFilterRequest filter,
+        string? userId,
+        bool isAdmin,
+        bool isVendor)
     {
+        var normalizedSort = filter.SortBy?.ToLowerInvariant() switch
+        {
+            "name" => "name",
+            "price-asc" => "price-asc",
+            "price-desc" => "price-desc",
+            _ => "relevance"
+        };
+
+        var trimmedSearch = string.IsNullOrWhiteSpace(filter.SearchQuery)
+            ? null
+            : filter.SearchQuery.Trim();
+        var normalizedLocation = StallLocation.All.FirstOrDefault(l =>
+            string.Equals(l, filter.Location?.Trim(), StringComparison.OrdinalIgnoreCase));
+        var selectedCuisines = (filter.SelectedCuisines ?? new List<int>())
+            .Distinct()
+            .ToList();
+
+        var minPrice = filter.MinPrice;
+        var maxPrice = filter.MaxPrice;
+        if (minPrice.HasValue && minPrice.Value < 0) minPrice = 0;
+        if (maxPrice.HasValue && maxPrice.Value < 0) maxPrice = 0;
+        if (minPrice.HasValue && maxPrice.HasValue && minPrice.Value > maxPrice.Value)
+        {
+            (minPrice, maxPrice) = (maxPrice, minPrice);
+        }
+
         IQueryable<MenuItem> query = _context.MenuItems
             .AsNoTracking()
-            .Include(m => m.Stall)
             .Where(m => m.Stall != null && m.Stall.IsActive);
 
         // Merchants can browse all active menu items to order from other stalls;
         // edit/toggle/delete actions stay restricted to their own stall via CanManage.
         var vendorHasNoStall = false;
 
-        var items = await query.ToListAsync();
-        return new MenuItemIndexResult(items, vendorHasNoStall);
+        if (filter.AvailableOnly)
+        {
+            query = query.Where(m => m.IsAvailable);
+        }
+
+        if (trimmedSearch != null)
+        {
+            var termUpper = trimmedSearch.ToUpperInvariant();
+            var stallNumberTerm = termUpper.StartsWith("STALL ", StringComparison.Ordinal)
+                ? termUpper["STALL ".Length..].Trim()
+                : termUpper;
+
+            query = query.Where(m =>
+                m.Name.ToUpper().Contains(termUpper)
+                || (m.Description != null && m.Description.ToUpper().Contains(termUpper))
+                || (m.Stall != null && m.Stall.Name.ToUpper().Contains(termUpper))
+                || (m.Stall != null && m.Stall.StallNumber != null && !string.IsNullOrEmpty(stallNumberTerm)
+                    && m.Stall.StallNumber.ToUpper().Contains(stallNumberTerm))
+                || (m.Stall != null && m.Stall.Cuisine != null && m.Stall.Cuisine.Name.ToUpper().Contains(termUpper)));
+        }
+
+        if (normalizedLocation != null)
+        {
+            query = query.Where(m => m.Stall != null && m.Stall.Location == normalizedLocation);
+        }
+
+        if (selectedCuisines.Count > 0)
+        {
+            query = query.Where(m =>
+                m.Stall != null && m.Stall.CuisineId.HasValue && selectedCuisines.Contains(m.Stall.CuisineId.Value));
+        }
+
+        if (minPrice.HasValue)
+        {
+            query = query.Where(m => m.Price >= minPrice.Value);
+        }
+
+        if (maxPrice.HasValue)
+        {
+            query = query.Where(m => m.Price <= maxPrice.Value);
+        }
+
+        var projected = query.Select(m => new MenuItemListItemViewModel
+        {
+            Id = m.Id,
+            Name = m.Name,
+            Price = m.Price,
+            Description = m.Description,
+            IsAvailable = m.IsAvailable,
+            ImageUrl = m.ImageUrl,
+            StallId = m.StallId,
+            StallName = m.Stall != null ? m.Stall.Name : null,
+            StallNumber = m.Stall != null ? m.Stall.StallNumber : null,
+            StallOwnerId = m.Stall != null ? m.Stall.OwnerId : null,
+            StallLocation = m.Stall != null ? m.Stall.Location : null,
+            CuisineName = m.Stall != null && m.Stall.Cuisine != null ? m.Stall.Cuisine.Name : null
+        });
+
+        projected = normalizedSort switch
+        {
+            "name" => projected.OrderBy(m => m.Name).ThenBy(m => m.Id),
+            "price-asc" => projected.OrderBy(m => m.Price).ThenBy(m => m.Name),
+            "price-desc" => projected.OrderByDescending(m => m.Price).ThenBy(m => m.Name),
+            _ => projected.OrderByDescending(m => m.IsAvailable).ThenBy(m => m.Id)
+        };
+
+        var items = await projected.ToListAsync();
+
+        var rawCuisines = await _context.Cuisines
+            .AsNoTracking()
+            .Select(c => new CuisineOptionViewModel
+            {
+                Id = c.Id,
+                Name = c.Name
+            })
+            .ToListAsync();
+
+        var availableCuisines = rawCuisines
+            .OrderBy(c => StallService.GetCategorySortIndex(c.Name))
+            .ThenBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var viewModel = new MenuItemIndexViewModel
+        {
+            SearchQuery = trimmedSearch,
+            SortBy = normalizedSort,
+            AvailableOnly = filter.AvailableOnly,
+            SelectedLocation = normalizedLocation,
+            SelectedCuisines = selectedCuisines,
+            MinPrice = minPrice,
+            MaxPrice = maxPrice,
+            AvailableLocations = StallLocation.All,
+            AvailableCuisines = availableCuisines,
+            Items = items
+        };
+
+        return new MenuItemIndexResult(viewModel, vendorHasNoStall);
     }
 
     public async Task<MenuItemAccessResult> GetMenuItemDetailsAsync(int id, string? userId, bool isAdmin, bool isVendor)
