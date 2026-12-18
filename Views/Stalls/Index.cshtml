@@ -235,6 +235,13 @@ else
                 }
                 else
                 {
+                    @if (!string.IsNullOrWhiteSpace(Model.SearchQuery) || Model.HasActiveFilters)
+                    {
+                        var stallCount = Model.Stalls.Count;
+                        <p class="text-muted small mb-3" role="status" aria-live="polite">
+                            @(stallCount == 1 ? "1 stall found" : $"{stallCount} stalls found")
+                        </p>
+                    }
                     <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-4">
                         @foreach (var item in Model.Stalls)
                         {
