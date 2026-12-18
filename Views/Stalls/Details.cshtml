@@ -39,9 +39,12 @@
         .OrderByDescending(m => m.IsAvailable)
         .ThenBy(m => m.Name)
         .ToList();
-    var availableCount = orderedItems.Count(m => m.IsAvailable);
+    var availableItems = orderedItems.Where(m => m.IsAvailable).ToList();
+    var soldOutItems = orderedItems.Where(m => !m.IsAvailable).ToList();
+    var availableCount = availableItems.Count;
+    var soldOutCount = soldOutItems.Count;
     decimal? startingPrice = availableCount > 0
-        ? orderedItems.Where(m => m.IsAvailable).Min(m => m.Price)
+        ? availableItems.Min(m => m.Price)
         : null;
 
     var allRatings = Model.Reviews.Select(r => r.Rating).ToList();
@@ -160,7 +163,11 @@
 
         @if (canManage)
         {
-            <div class="flex-shrink-0">
+            <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
+                <a asp-controller="MenuItems" asp-action="Create" class="btn se-btn-accent d-inline-flex align-items-center gap-2">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                    <span>Add Menu Item</span>
+                </a>
                 <a asp-action="Dashboard" asp-route-id="@Model.Id" class="btn se-btn-outline d-inline-flex align-items-center gap-2">
                     <i class="bi bi-sliders" aria-hidden="true"></i>
                     <span>Manage Stall</span>
@@ -183,54 +190,51 @@
 </header>
 
 <div data-se-store-menu>
-    <div class="se-store-toolbar d-flex flex-wrap align-items-center justify-content-between gap-3 pb-3 mb-4">
-        <div class="d-flex flex-wrap align-items-center gap-3 flex-grow-1">
-            @if (orderedItems.Any())
-            {
-                <div class="se-search-bar se-store-search">
-                    <i class="bi bi-search se-search-icon" aria-hidden="true"></i>
-                    <label for="InMenuSearchInput" class="visually-hidden">Search in menu</label>
-                    <input id="InMenuSearchInput"
-                           type="search"
-                           placeholder="Search in menu"
-                           autocomplete="off"
-                           class="form-control se-search-input se-store-search-input"
-                           data-se-in-menu-search />
-                    <button type="button"
-                            class="se-search-clear d-none"
-                            aria-label="Clear menu search"
-                            data-se-in-menu-clear>
-                        <i class="bi bi-x-lg" aria-hidden="true"></i>
-                    </button>
-                </div>
+    @if (orderedItems.Any())
+    {
+        <div class="se-store-toolbar d-flex flex-wrap align-items-center justify-content-between gap-3 pb-3 mb-4">
+            <div class="d-flex flex-wrap align-items-center gap-2" role="tablist" aria-label="Filter stall menu">
+                <button type="button"
+                        class="se-store-filter-tab is-active"
+                        role="tab"
+                        aria-selected="true"
+                        data-se-in-menu-filter="all">
+                    All (@orderedItems.Count)
+                </button>
+                <button type="button"
+                        class="se-store-filter-tab"
+                        role="tab"
+                        aria-selected="false"
+                        data-se-in-menu-filter="available">
+                    Available (@availableCount)
+                </button>
+                <button type="button"
+                        class="se-store-filter-tab"
+                        role="tab"
+                        aria-selected="false"
+                        data-se-in-menu-filter="sold-out">
+                    Sold out (@soldOutCount)
+                </button>
+            </div>
 
-                <div class="d-flex align-items-center gap-2" role="tablist" aria-label="Filter stall menu">
-                    <button type="button"
-                            class="se-store-filter-tab is-active"
-                            role="tab"
-                            aria-selected="true"
-                            data-se-in-menu-filter="all">
-                        All (@orderedItems.Count)
-                    </button>
-                    <button type="button"
-                            class="se-store-filter-tab"
-                            role="tab"
-                            aria-selected="false"
-                            data-se-in-menu-filter="available">
-                        Available (@availableCount)
-                    </button>
-                </div>
-            }
+            <div class="se-search-bar se-store-search ms-auto">
+                <i class="bi bi-search se-search-icon" aria-hidden="true"></i>
+                <label for="InMenuSearchInput" class="visually-hidden">Search in menu</label>
+                <input id="InMenuSearchInput"
+                       type="search"
+                       placeholder="Search in menu"
+                       autocomplete="off"
+                       class="form-control se-search-input se-store-search-input"
+                       data-se-in-menu-search />
+                <button type="button"
+                        class="se-search-clear d-none"
+                        aria-label="Clear menu search"
+                        data-se-in-menu-clear>
+                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                </button>
+            </div>
         </div>
-
-        @if (canManage)
-        {
-            <a asp-controller="MenuItems" asp-action="Create" class="btn se-btn-accent btn-sm d-inline-flex align-items-center gap-1">
-                <i class="bi bi-plus-lg" aria-hidden="true"></i>
-                <span>Add Menu Item</span>
-            </a>
-        }
-    </div>
+    }
 
     @if (!orderedItems.Any())
     {
@@ -241,16 +245,11 @@
     }
     else
     {
-        <h2 class="se-store-section-title mb-3" data-se-in-menu-heading>Menu</h2>
-
-        <div class="row row-cols-1 row-cols-md-2 g-3" data-se-in-menu-grid>
-            @foreach (var item in orderedItems)
-            {
-                var searchHaystack = $"{item.Name} {item.Description}".ToLowerInvariant();
-                <div class="col"
-                     data-se-in-menu-card
-                     data-se-search-text="@searchHaystack"
-                     data-se-available="@(item.IsAvailable ? "true" : "false")">
+        Func<DishFinder.Models.MenuItem, Microsoft.AspNetCore.Html.IHtmlContent> renderCard =
+            @<div class="col"
+                  data-se-in-menu-card
+                  data-se-search-text="@($"{item.Name} {item.Description}".ToLowerInvariant())"
+                  data-se-available="@(item.IsAvailable ? "true" : "false")">
                     <article class="se-menu-card @(!item.IsAvailable ? "is-sold-out" : "") h-100 d-flex flex-column">
                         <div class="position-relative d-flex align-items-stretch justify-content-between gap-3 flex-grow-1">
                             <div class="se-menu-info flex-grow-1 d-flex flex-column">
@@ -358,9 +357,46 @@
                             </div>
                         </div>
                     </article>
+                </div>;
+
+        @if (availableCount > 0)
+        {
+            <section class="@(soldOutCount > 0 ? "mb-4" : "")" data-se-in-menu-section="available">
+                <h2 class="se-store-section-title mb-3" data-se-in-menu-heading>Menu</h2>
+                <div class="row row-cols-1 row-cols-md-2 g-3">
+                    @foreach (var item in availableItems)
+                    {
+                        @renderCard(item)
+                    }
                 </div>
-            }
-        </div>
+            </section>
+        }
+
+        @if (soldOutCount > 0)
+        {
+            <section class="se-receipt-section mb-4" data-se-in-menu-section="sold-out">
+                <button type="button"
+                        class="se-receipt-group-toggle d-flex align-items-center justify-content-between w-100 mb-3"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#stallSoldOutMenu"
+                        aria-expanded="true"
+                        aria-controls="stallSoldOutMenu">
+                    <span class="d-inline-flex align-items-center gap-2">
+                        <span class="se-receipt-group-title">Sold out</span>
+                        <span class="se-dashboard-count" data-se-soldout-count>@soldOutCount</span>
+                    </span>
+                    <i class="bi bi-chevron-down se-receipt-chevron" aria-hidden="true"></i>
+                </button>
+                <div class="collapse show" id="stallSoldOutMenu" data-se-soldout-collapse>
+                    <div class="row row-cols-1 row-cols-md-2 g-3">
+                        @foreach (var item in soldOutItems)
+                        {
+                            @renderCard(item)
+                        }
+                    </div>
+                </div>
+            </section>
+        }
 
         <div class="se-empty-state text-center d-none" data-se-in-menu-empty>
             <i class="bi bi-search se-empty-icon" aria-hidden="true"></i>

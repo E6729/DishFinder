@@ -680,7 +680,10 @@ document.addEventListener("click", (event) => {
         const activeTab = root.querySelector("[data-se-in-menu-filter].is-active");
         const cards = Array.from(root.querySelectorAll("[data-se-in-menu-card]"));
         const emptyEl = root.querySelector("[data-se-in-menu-empty]");
-        const headingEl = root.querySelector("[data-se-in-menu-heading]");
+        const availableSection = root.querySelector('[data-se-in-menu-section="available"]');
+        const soldOutSection = root.querySelector('[data-se-in-menu-section="sold-out"]');
+        const soldOutCountEl = root.querySelector("[data-se-soldout-count]");
+        const soldOutCollapse = root.querySelector("[data-se-soldout-collapse]");
 
         const query = searchInput instanceof HTMLInputElement ? searchInput.value.trim().toLowerCase() : "";
         const mode = activeTab?.getAttribute("data-se-in-menu-filter") || "all";
@@ -689,28 +692,40 @@ document.addEventListener("click", (event) => {
             clearBtn.classList.toggle("d-none", query === "");
         }
 
-        let visible = 0;
+        let visibleAvailable = 0;
+        let visibleSoldOut = 0;
         cards.forEach((card) => {
             const haystack = card.getAttribute("data-se-search-text") || "";
             const isAvailable = card.getAttribute("data-se-available") === "true";
-            const matches = (query === "" || haystack.includes(query))
-                && (mode === "all" || isAvailable);
+            const matchesMode = mode === "all"
+                || (mode === "available" && isAvailable)
+                || (mode === "sold-out" && !isAvailable);
+            const matches = (query === "" || haystack.includes(query)) && matchesMode;
             card.classList.toggle("d-none", !matches);
-            if (matches) visible++;
+            if (matches) {
+                if (isAvailable) visibleAvailable++;
+                else visibleSoldOut++;
+            }
         });
 
-        if (emptyEl) {
-            emptyEl.classList.toggle("d-none", visible > 0);
+        if (availableSection) {
+            availableSection.classList.toggle("d-none", visibleAvailable === 0);
         }
 
-        if (headingEl) {
-            if (query !== "") {
-                headingEl.textContent = visible === 1 ? "1 item found" : `${visible} items found`;
-                headingEl.classList.toggle("d-none", visible === 0);
-            } else {
-                headingEl.textContent = mode === "available" ? "Available" : "Menu";
-                headingEl.classList.remove("d-none");
-            }
+        if (soldOutSection) {
+            soldOutSection.classList.toggle("d-none", visibleSoldOut === 0);
+        }
+
+        if (soldOutCountEl) {
+            soldOutCountEl.textContent = String(visibleSoldOut);
+        }
+
+        if (soldOutCollapse && visibleSoldOut > 0 && (mode === "sold-out" || query !== "") && !soldOutCollapse.classList.contains("show")) {
+            window.bootstrap?.Collapse.getOrCreateInstance(soldOutCollapse, { toggle: false }).show();
+        }
+
+        if (emptyEl) {
+            emptyEl.classList.toggle("d-none", visibleAvailable + visibleSoldOut > 0);
         }
     }
 

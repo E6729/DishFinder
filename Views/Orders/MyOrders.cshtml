@@ -79,9 +79,9 @@ else
                                 <div class="se-receipt-header d-flex align-items-start justify-content-between gap-2">
                                     <div>
                                         <a asp-action="Details"
-                                           asp-route-id="@order.Id"
+                                           asp-route-id="@order.OrderCode"
                                            class="se-receipt-number text-decoration-none">
-                                            Order #@order.Id
+                                            Order #@order.OrderCode
                                         </a>
                                         <div class="se-receipt-time">@order.OrderDate.ToManilaTimeString()</div>
                                     </div>
@@ -124,7 +124,7 @@ else
                                 </div>
 
                                 <div class="mt-3 pt-1 text-end">
-                                    <a asp-action="Details" asp-route-id="@order.Id" class="se-table-link small">View details</a>
+                                    <a asp-action="Details" asp-route-id="@order.OrderCode" class="se-table-link small">View details</a>
                                 </div>
                             </article>
                         </div>

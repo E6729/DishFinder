@@ -8,7 +8,7 @@ namespace DishFinder.Services;
 public interface IOrderService
 {
     Task<List<Order>> GetPlacedOrdersAsync(string customerId);
-    Task<OrderDetailsResult> GetOrderDetailsAsync(int orderId, string userId, bool isAdmin, bool isVendor);
+    Task<OrderDetailsResult> GetOrderDetailsAsync(string orderCode, string userId, bool isAdmin, bool isVendor);
     Task<OrderStatusUpdateResult> UpdateOrderStatusAsync(int orderId, string nextStatus, string? userId, bool isAdmin, bool isVendor);
     Task<OrderDeleteResult> DeleteOrderAsync(int orderId, string? userId, bool isAdmin, bool isVendor);
 }
@@ -35,7 +35,8 @@ public enum OrderStatusUpdateOutcome
 
 public sealed record OrderStatusUpdateResult(
     OrderStatusUpdateOutcome Outcome,
-    string? Message = null);
+    string? Message = null,
+    string? OrderCode = null);
 
 public enum OrderDeleteOutcome
 {

@@ -26,13 +26,14 @@ public class OrderService : IOrderService
             .ToListAsync();
     }
 
-    public async Task<OrderDetailsResult> GetOrderDetailsAsync(int orderId, string userId, bool isAdmin, bool isVendor)
+    public async Task<OrderDetailsResult> GetOrderDetailsAsync(string orderCode, string userId, bool isAdmin, bool isVendor)
     {
+        var normalizedCode = orderCode.Trim().ToUpperInvariant();
         var order = await _context.Orders
             .AsNoTracking()
             .Include(o => o.Stall)
             .Include(o => o.OrderItems)
-            .FirstOrDefaultAsync(o => o.Id == orderId);
+            .FirstOrDefaultAsync(o => o.OrderCode == normalizedCode);
 
         if (order == null)
         {
@@ -74,7 +75,8 @@ public class OrderService : IOrderService
         {
             return new OrderStatusUpdateResult(
                 OrderStatusUpdateOutcome.InvalidTransition,
-                $"Cannot change order #{order.Id} from {order.Status} to {nextStatus}.");
+                $"Cannot change order #{order.OrderCode} from {order.Status} to {nextStatus}.",
+                order.OrderCode);
         }
 
         order.Status = nextStatus;
@@ -86,18 +88,21 @@ public class OrderService : IOrderService
         {
             return new OrderStatusUpdateResult(
                 OrderStatusUpdateOutcome.Failed,
-                $"Order #{order.Id} was modified or removed. Please refresh and try again.");
+                $"Order #{order.OrderCode} was modified or removed. Please refresh and try again.",
+                order.OrderCode);
         }
         catch (DbUpdateException)
         {
             return new OrderStatusUpdateResult(
                 OrderStatusUpdateOutcome.Failed,
-                $"Unable to save status change for order #{order.Id}. Please try again.");
+                $"Unable to save status change for order #{order.OrderCode}. Please try again.",
+                order.OrderCode);
         }
 
         return new OrderStatusUpdateResult(
             OrderStatusUpdateOutcome.Succeeded,
-            $"Order #{order.Id} updated to {nextStatus}.");
+            $"Order #{order.OrderCode} updated to {nextStatus}.",
+            order.OrderCode);
     }
 
     public async Task<OrderDeleteResult> DeleteOrderAsync(int orderId, string? userId, bool isAdmin, bool isVendor)
@@ -121,7 +126,7 @@ public class OrderService : IOrderService
         {
             return new OrderDeleteResult(
                 OrderDeleteOutcome.InvalidStatus,
-                $"Only completed or cancelled orders can be deleted (Order #{order.Id} is {order.Status}).");
+                $"Only completed or cancelled orders can be deleted (Order #{order.OrderCode} is {order.Status}).");
         }
 
         _context.Orders.Remove(order);
@@ -133,18 +138,18 @@ public class OrderService : IOrderService
         {
             return new OrderDeleteResult(
                 OrderDeleteOutcome.Failed,
-                $"Order #{order.Id} was modified or already deleted. Please refresh and try again.");
+                $"Order #{order.OrderCode} was modified or already deleted. Please refresh and try again.");
         }
         catch (DbUpdateException)
         {
             return new OrderDeleteResult(
                 OrderDeleteOutcome.Failed,
-                $"Unable to delete order #{order.Id}. Please try again.");
+                $"Unable to delete order #{order.OrderCode}. Please try again.");
         }
 
         return new OrderDeleteResult(
             OrderDeleteOutcome.Succeeded,
-            $"Order #{order.Id} was deleted.");
+            $"Order #{order.OrderCode} was deleted.");
     }
 
     private static bool CanManageStall(string? ownerId, string? userId, bool isAdmin, bool isVendor)

@@ -4,7 +4,7 @@
 @model DishFinder.Models.Order
 
 @{
-    ViewData["Title"] = $"Order #{Model.Id}";
+    ViewData["Title"] = $"Order #{Model.OrderCode}";
     var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
     // Check buyer vs. stall manager directly so Admins and dual-role Merchants see the right view
     var isBuyer = !string.IsNullOrEmpty(currentUserId) && Model.CustomerId == currentUserId;
@@ -36,12 +36,12 @@
             }
         </li>
         <li class="se-breadcrumb-sep" aria-hidden="true"><i class="bi bi-chevron-right"></i></li>
-        <li class="se-breadcrumb-current" aria-current="page">Order #@Model.Id</li>
+        <li class="se-breadcrumb-current" aria-current="page">Order #@Model.OrderCode</li>
     </ol>
 </nav>
 
 <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
-    <h1 class="se-page-title mb-0">Order #@Model.Id</h1>
+    <h1 class="se-page-title mb-0">Order #@Model.OrderCode</h1>
     <span class="se-pill @statusPillClass">@Model.Status</span>
 </div>
 

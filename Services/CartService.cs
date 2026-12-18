@@ -288,10 +288,15 @@ public class CartService : ICartService
             }
 
             var dishById = dishes.ToDictionary(d => d.Id);
-            var orders = cart
+            var groupedCart = cart
                 .GroupBy(line => dishById[line.MenuItemId].StallId!.Value)
-                .Select(group => new Order
+                .ToList();
+            var orderCodes = await GenerateUniqueOrderCodesAsync(groupedCart.Count);
+
+            var orders = groupedCart
+                .Select((group, index) => new Order
                 {
+                    OrderCode = orderCodes[index],
                     CheckoutId = checkoutId,
                     CustomerId = user.Id,
                     CustomerName = user.FullName,
@@ -333,5 +338,35 @@ public class CartService : ICartService
         {
             ActiveCheckouts.TryRemove(checkoutId, out _);
         }
+    }
+
+    private async Task<List<string>> GenerateUniqueOrderCodesAsync(int count)
+    {
+        var used = new HashSet<string>(StringComparer.Ordinal);
+        var codes = new List<string>(count);
+        for (var i = 0; i < count; i++)
+        {
+            string? selected = null;
+            for (var attempt = 0; attempt < 20; attempt++)
+            {
+                var candidate = Order.GenerateCode();
+                if (!used.Contains(candidate)
+                    && !await _context.Orders.AsNoTracking().AnyAsync(o => o.OrderCode == candidate))
+                {
+                    selected = candidate;
+                    break;
+                }
+            }
+
+            if (selected == null)
+            {
+                throw new InvalidOperationException("Unable to generate a unique order code.");
+            }
+
+            used.Add(selected);
+            codes.Add(selected);
+        }
+
+        return codes;
     }
 }

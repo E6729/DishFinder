@@ -25,8 +25,10 @@ namespace DishFinder.Controllers
             return View(orders);
         }
 
-        public async Task<IActionResult> Details(int id)
+        public async Task<IActionResult> Details(string? id)
         {
+            if (string.IsNullOrWhiteSpace(id)) return NotFound();
+
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (string.IsNullOrEmpty(userId)) return Challenge();
 
@@ -68,14 +70,18 @@ namespace DishFinder.Controllers
                     {
                         return LocalRedirect(returnUrl);
                     }
-                    return RedirectToAction(nameof(Details), new { id });
+                    return !string.IsNullOrEmpty(result.OrderCode)
+                        ? RedirectToAction(nameof(Details), new { id = result.OrderCode })
+                        : RedirectToAction("Manage", "Stalls");
                 default:
                     TempData["Success"] = result.Message;
                     if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
                     {
                         return LocalRedirect(returnUrl);
                     }
-                    return RedirectToAction(nameof(Details), new { id });
+                    return !string.IsNullOrEmpty(result.OrderCode)
+                        ? RedirectToAction(nameof(Details), new { id = result.OrderCode })
+                        : RedirectToAction("Manage", "Stalls");
             }
         }
 

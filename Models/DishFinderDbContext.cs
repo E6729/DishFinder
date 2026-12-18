@@ -47,6 +47,10 @@ namespace DishFinder.Models
             modelBuilder.Entity<OrderItem>().Property(oi => oi.UnitPrice).HasPrecision(18, 2);
 
             modelBuilder.Entity<Order>()
+                .HasIndex(o => o.OrderCode)
+                .IsUnique();
+
+            modelBuilder.Entity<Order>()
                 .HasOne(o => o.Stall)
                 .WithMany()
                 .HasForeignKey(o => o.StallId)
