@@ -1378,11 +1378,44 @@ select.se-filter-input {
   min-width: 0;
 }
 
+/* Stall picker (Manage Stalls) */
+.se-picker-wrapper {
+  min-height: calc(100vh - 240px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 0;
+}
+
+.se-picker-empty {
+  width: 100%;
+  max-width: 360px;
+}
+
+.se-picker-card {
+  width: 240px;
+}
+
+.se-picker-thumb {
+  transition: border-color 0.15s ease;
+}
+
+.se-picker-card:hover .se-picker-thumb {
+  border-color: var(--se-text);
+}
+
+@media (max-width: 575.98px) {
+  .se-picker-card {
+    width: 165px;
+  }
+}
+
 .se-dashboard-tabs {
-  gap: 0.5rem;
+  gap: 0.25rem 0.5rem;
+  flex-wrap: wrap;
   border-bottom: 1px solid var(--se-border-strong);
-  overflow-x: auto;
-  white-space: nowrap;
+  overflow: visible;
 }
 
 .se-dashboard-tab {

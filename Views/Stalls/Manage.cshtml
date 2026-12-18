@@ -4,26 +4,26 @@
     ViewData["Title"] = "Manage Stalls";
 }
 
-<div class="mb-4">
-    <h1 class="se-page-title mb-1">Manage Stalls</h1>
-    <p class="text-muted mb-0">Select a stall to manage.</p>
-</div>
-
-@if (!Model.Stalls.Any())
-{
-    <div class="se-empty-state text-center">
-        <i class="bi bi-shop se-empty-icon" aria-hidden="true"></i>
-        <p class="mb-0 fw-bold text-dark">No stall assigned yet.</p>
+<section class="se-picker-wrapper text-center" aria-label="Select a stall to manage">
+    <div class="mb-4">
+        <h1 class="se-page-title mb-1">Manage Stalls</h1>
+        <p class="text-muted mb-0">Select a stall to manage.</p>
     </div>
-}
-else
-{
-    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">
-        @foreach (var item in Model.Stalls)
-        {
-            <div class="col">
-                <article class="se-stall-card position-relative h-100">
-                    <div class="se-stall-thumb">
+
+    @if (!Model.Stalls.Any())
+    {
+        <div class="se-empty-state se-picker-empty">
+            <i class="bi bi-shop se-empty-icon" aria-hidden="true"></i>
+            <p class="mb-0 fw-bold text-dark">No stall assigned yet.</p>
+        </div>
+    }
+    else
+    {
+        <div class="d-flex flex-wrap justify-content-center gap-4 w-100">
+            @foreach (var item in Model.Stalls)
+            {
+                <article class="se-stall-card se-picker-card position-relative">
+                    <div class="se-stall-thumb se-picker-thumb">
                         @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
                         {
                             <img src="@item.ImageUrl"
@@ -44,7 +44,7 @@ else
                         }
                     </div>
 
-                    <div class="se-stall-body">
+                    <div class="se-stall-body text-center">
                         <h2 class="se-stall-name text-truncate mb-0" title="@item.Name">
                             <a asp-action="Dashboard"
                                asp-route-id="@item.Id"
@@ -59,7 +59,7 @@ else
                         }
                     </div>
                 </article>
-            </div>
-        }
-    </div>
-}
+            }
+        </div>
+    }
+</section>

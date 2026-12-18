@@ -23,14 +23,6 @@
             <span class="se-filter-count @(Model.HasActiveFilters ? "" : "d-none")"
                   data-se-filter-count>@Model.ActiveFilterCount</span>
         </button>
-
-        @if (User.IsInRole("Vendor") || User.IsInRole("Admin"))
-        {
-            <a asp-action="Create" class="btn se-btn-accent d-inline-flex align-items-center gap-1">
-                <i class="bi bi-plus-lg" aria-hidden="true"></i>
-                <span>Add Menu Item</span>
-            </a>
-        }
     </div>
 </div>
 
@@ -353,23 +345,6 @@ else
                                             }
                                         </div>
                                     </div>
-
-                                    @if (User.CanManage(item.StallOwnerId))
-                                    {
-                                        <div class="se-stall-actions position-relative z-1 d-flex align-items-center flex-wrap gap-2 mt-3 pt-2">
-                                            <form asp-action="ToggleAvailability" method="post" class="d-inline">
-                                                <input type="hidden" name="id" value="@item.Id" />
-                                                <input type="hidden" name="returnUrl" value="@currentUrl" />
-                                                <button type="submit" class="se-menu-action-btn">
-                                                    @(item.IsAvailable ? "Mark Sold Out" : "Mark Available")
-                                                </button>
-                                            </form>
-                                            <span class="text-muted" aria-hidden="true">·</span>
-                                            <a asp-action="Edit" asp-route-id="@item.Id">Edit</a>
-                                            <span class="text-muted" aria-hidden="true">·</span>
-                                            <a asp-action="Delete" asp-route-id="@item.Id">Delete</a>
-                                        </div>
-                                    }
                                 </article>
                             </div>
                         }
