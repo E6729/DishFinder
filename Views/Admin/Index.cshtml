@@ -157,7 +157,7 @@
                                                     <div class="se-admin-thumb-placeholder" aria-hidden="true"><i class="bi bi-shop"></i></div>
                                                 }
                                             </div>
-                                            <a asp-controller="Stalls" asp-action="Details" asp-route-id="@stall.Id" class="fw-bold text-dark text-decoration-none se-admin-row-link">
+                                            <a asp-controller="Stalls" asp-action="Details" asp-route-id="@stall.Id" class="fw-medium text-dark text-decoration-none se-admin-row-link">
                                                 @stallLabel
                                             </a>
                                         </div>
@@ -298,7 +298,7 @@ else if (Model.ActiveTab == "menu")
                                                     <div class="se-admin-thumb-placeholder" aria-hidden="true"><i class="bi bi-image"></i></div>
                                                 }
                                             </div>
-                                            <span class="fw-bold text-dark">@item.Name</span>
+                                            <span class="fw-medium text-dark">@item.Name</span>
                                         </div>
                                     </td>
                                     <td>
@@ -310,7 +310,7 @@ else if (Model.ActiveTab == "menu")
                                             <span class="se-pill se-pill-muted ms-1">Inactive</span>
                                         }
                                     </td>
-                                    <td class="text-end text-nowrap fw-bold" style="color: #111111;">₱@item.Price.ToString("N2")</td>
+                                    <td class="text-end text-nowrap fw-medium" style="color: #111111;">₱@item.Price.ToString("N2")</td>
                                     <td>
                                         <span class="se-pill @(item.IsAvailable ? "se-pill-success" : "se-pill-accent")">@statusLabel</span>
                                     </td>
@@ -420,7 +420,7 @@ else if (Model.ActiveTab == "users")
                             var roleKeywords = string.Join(" ", user.Roles.Select(r => r == "Vendor" ? "merchant vendor" : r));
                             var haystack = $"{user.FullName} {user.Email} {roleKeywords}".ToLowerInvariant();
                             <tr data-se-filter-item data-se-filter-text="@haystack">
-                                <td class="fw-bold text-dark">
+                                <td class="fw-medium text-dark">
                                     @(string.IsNullOrWhiteSpace(user.FullName) ? "—" : user.FullName)
                                     @if (isCurrentUser)
                                     {
@@ -551,14 +551,14 @@ else if (Model.ActiveTab == "orders")
                                 var haystack = $"{order.OrderCode} #{order.OrderCode} {stallLabel} {order.CustomerName} {order.CustomerPhone} {order.Status} {itemSummary}".ToLowerInvariant();
                                 <tr data-se-filter-item data-se-filter-text="@haystack">
                                     <td class="text-nowrap">
-                                        <a asp-controller="Orders" asp-action="Details" asp-route-id="@order.OrderCode" class="fw-bold text-dark text-decoration-none se-admin-row-link">
+                                        <a asp-controller="Orders" asp-action="Details" asp-route-id="@order.OrderCode" class="fw-medium text-dark text-decoration-none se-admin-row-link">
                                             Order #@order.OrderCode
                                         </a>
                                         <div class="small text-muted">@order.OrderDate.ToManilaTimeString()</div>
                                     </td>
                                     <td>@stallLabel</td>
                                     <td>
-                                        <div class="fw-semibold text-dark">@order.CustomerName</div>
+                                        <div class="fw-medium text-dark">@order.CustomerName</div>
                                         @if (!string.IsNullOrWhiteSpace(order.CustomerPhone))
                                         {
                                             <div class="small text-muted">@order.CustomerPhone</div>
@@ -570,7 +570,7 @@ else if (Model.ActiveTab == "orders")
                                             <div><strong>@(line.Quantity)×</strong> @line.ItemName</div>
                                         }
                                     </td>
-                                    <td class="text-end text-nowrap fw-bold" style="color: #111111;">₱@order.Total.ToString("N2")</td>
+                                    <td class="text-end text-nowrap fw-medium" style="color: #111111;">₱@order.Total.ToString("N2")</td>
                                     <td><span class="se-pill @statusPillClass">@order.Status</span></td>
                                     <td class="text-end text-nowrap">
                                         <div class="dropdown d-inline-block">

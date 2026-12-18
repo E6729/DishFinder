@@ -34,7 +34,10 @@ html {
 }
 
 body {
-  margin-bottom: 60px;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  margin-bottom: 0;
   font-family: var(--se-font);
   font-weight: 400;
   color: var(--se-text);
@@ -126,9 +129,9 @@ p,
 
 .se-header .se-wordmark {
   font-size: 1.35rem;
-  font-weight: 700;
+  font-weight: 900;
   color: var(--se-accent);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   line-height: 1;
 }
 
@@ -2829,4 +2832,68 @@ select.se-filter-input {
   border-left: none;
   border-right: none;
   border-radius: 0;
+}
+
+.se-admin-table-card .se-table thead th {
+  font-weight: 600;
+}
+
+.se-admin-table-card .se-table tbody strong {
+  font-weight: 500;
+}
+
+/* Site footer */
+.se-footer {
+  background-color: #fafafa;
+  border-top: 1px solid var(--se-border);
+  font-family: var(--se-font-secondary);
+}
+
+.se-footer-inner {
+  padding-top: 2.25rem;
+  padding-bottom: 1.5rem;
+}
+
+.se-footer-logo {
+  height: 24px;
+  width: auto;
+}
+
+.se-footer-wordmark {
+  font-family: var(--se-font);
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: var(--se-accent);
+  letter-spacing: -0.025em;
+  line-height: 1;
+}
+
+.se-footer-tagline {
+  font-size: 0.85rem;
+  color: var(--se-text-muted);
+  max-width: 280px;
+}
+
+.se-footer-heading {
+  font-family: var(--se-font);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #111111;
+}
+
+.se-footer-link {
+  font-size: 0.85rem;
+  color: var(--se-text-muted);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.se-footer-link:hover {
+  color: var(--se-accent);
+}
+
+.se-footer-bottom {
+  border-top: 1px solid var(--se-border);
+  font-size: 0.8rem;
+  color: var(--se-text-muted);
 }
