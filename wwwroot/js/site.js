@@ -141,3 +141,37 @@ document.addEventListener("click", (event) => {
     button.setAttribute("aria-label", isHidden ? "Hide password" : "Show password");
     button.setAttribute("aria-pressed", String(isHidden));
 });
+
+// Live password checklist on Sign up (matches server-side RegisterModel regex)
+(function () {
+    const passwordInput = document.querySelector("[data-se-password-input]");
+    const checklist = document.querySelector("[data-se-password-checklist]");
+    if (!(passwordInput instanceof HTMLInputElement) || !checklist) return;
+
+    const rules = {
+        length: (v) => v.length >= 8,
+        upper: (v) => /[A-Z]/.test(v),
+        lower: (v) => /[a-z]/.test(v),
+        number: (v) => /\d/.test(v),
+        symbol: (v) => /[^A-Za-z0-9\s]/.test(v)
+    };
+
+    function updateChecklist() {
+        const value = passwordInput.value;
+        checklist.classList.toggle("d-none", value.length === 0);
+        checklist.querySelectorAll("li[data-rule]").forEach((item) => {
+            const check = rules[item.dataset.rule];
+            if (!check) return;
+            const passed = check(value);
+            item.classList.toggle("is-valid", passed);
+            const icon = item.querySelector("i");
+            if (icon) {
+                icon.classList.toggle("bi-check-circle-fill", passed);
+                icon.classList.toggle("bi-circle", !passed);
+            }
+        });
+    }
+
+    passwordInput.addEventListener("input", updateChecklist);
+    updateChecklist();
+})();

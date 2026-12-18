@@ -25,27 +25,15 @@
         <form id="registerForm" asp-route-returnUrl="@Model.ReturnUrl" method="post">
             <div asp-validation-summary="ModelOnly" class="text-danger small mb-3" role="alert"></div>
 
-            <div class="row g-3 mb-3">
-                <div class="col-sm-6">
-                    <label asp-for="Input.FirstName" class="form-label se-auth-label"></label>
-                    <input asp-for="Input.FirstName"
-                           maxlength="50"
-                           class="form-control se-auth-input"
-                           autocomplete="given-name"
-                           aria-required="true"
-                           placeholder="First name" />
-                    <span asp-validation-for="Input.FirstName" class="text-danger small"></span>
-                </div>
-                <div class="col-sm-6">
-                    <label asp-for="Input.LastName" class="form-label se-auth-label"></label>
-                    <input asp-for="Input.LastName"
-                           maxlength="50"
-                           class="form-control se-auth-input"
-                           autocomplete="family-name"
-                           aria-required="true"
-                           placeholder="Last name" />
-                    <span asp-validation-for="Input.LastName" class="text-danger small"></span>
-                </div>
+            <div class="mb-3">
+                <label asp-for="Input.FirstName" class="form-label se-auth-label"></label>
+                <input asp-for="Input.FirstName"
+                       maxlength="50"
+                       class="form-control se-auth-input"
+                       autocomplete="given-name"
+                       aria-required="true"
+                       placeholder="First name" />
+                <span asp-validation-for="Input.FirstName" class="text-danger small"></span>
             </div>
 
             <div class="mb-3">
@@ -56,6 +44,17 @@
                        autocomplete="additional-name"
                        placeholder="Middle name" />
                 <span asp-validation-for="Input.MiddleName" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Input.LastName" class="form-label se-auth-label"></label>
+                <input asp-for="Input.LastName"
+                       maxlength="50"
+                       class="form-control se-auth-input"
+                       autocomplete="family-name"
+                       aria-required="true"
+                       placeholder="Last name" />
+                <span asp-validation-for="Input.LastName" class="text-danger small"></span>
             </div>
 
             <div class="mb-3">
@@ -70,7 +69,7 @@
                            autocomplete="tel-national"
                            aria-describedby="phone-prefix"
                            aria-required="true"
-                           placeholder="9171234567" />
+                           placeholder="9123456789" />
                 </div>
                 <span asp-validation-for="Input.PhoneNumber" class="text-danger small"></span>
             </div>
@@ -94,6 +93,8 @@
                            class="form-control se-auth-input"
                            autocomplete="new-password"
                            aria-required="true"
+                           aria-describedby="password-checklist"
+                           data-se-password-input
                            placeholder="Create a password" />
                     <button type="button"
                             class="btn se-password-toggle"
@@ -103,7 +104,13 @@
                         <i class="bi bi-eye" aria-hidden="true"></i>
                     </button>
                 </div>
-                <div class="form-text">Use at least 6 characters with uppercase, lowercase, a number, and a symbol.</div>
+                <ul id="password-checklist" class="se-password-checklist list-unstyled mt-2 mb-1 d-none" data-se-password-checklist aria-live="polite">
+                    <li data-rule="length"><i class="bi bi-circle" aria-hidden="true"></i><span>At least 8 characters</span></li>
+                    <li data-rule="upper"><i class="bi bi-circle" aria-hidden="true"></i><span>One uppercase letter (A–Z)</span></li>
+                    <li data-rule="lower"><i class="bi bi-circle" aria-hidden="true"></i><span>One lowercase letter (a–z)</span></li>
+                    <li data-rule="number"><i class="bi bi-circle" aria-hidden="true"></i><span>One number (0–9)</span></li>
+                    <li data-rule="symbol"><i class="bi bi-circle" aria-hidden="true"></i><span>One symbol (e.g. !&#64;#$%)</span></li>
+                </ul>
                 <span asp-validation-for="Input.Password" class="text-danger small"></span>
             </div>
 

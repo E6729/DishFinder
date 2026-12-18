@@ -87,7 +87,9 @@ public class RegisterModel : PageModel
         ///     directly from your code. This API may change or be removed in future releases.
         /// </summary>
         [Required]
-        [StringLength(100, ErrorMessage = "The {0} must be at least {2} and at max {1} characters long.", MinimumLength = 6)]
+        [StringLength(100, ErrorMessage = "The {0} must be at least {2} and at max {1} characters long.", MinimumLength = 8)]
+        [RegularExpression(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s]).{8,100}$",
+            ErrorMessage = "Password must include uppercase, lowercase, a number, and a symbol (e.g. !@#$%).")]
         [DataType(DataType.Password)]
         [Display(Name = "Password")]
         public string Password { get; set; } = default!;
@@ -116,7 +118,7 @@ public class RegisterModel : PageModel
         public string LastName { get; set; } = "";
 
         [Required]
-        [RegularExpression(@"^9\d{9}$", ErrorMessage = "Enter a valid 10-digit mobile number starting with 9 (e.g. 9171234567).")]
+        [RegularExpression(@"^9\d{9}$", ErrorMessage = "Enter a valid 10-digit mobile number starting with 9 (e.g. 9123456789).")]
         [Display(Name = "Phone number")]
         public string PhoneNumber { get; set; } = "";
     }

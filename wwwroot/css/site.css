@@ -480,6 +480,37 @@ p,
   border-radius: 0 var(--se-radius) var(--se-radius) 0;
 }
 
+.se-password-checklist {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.3rem 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--se-text-muted);
+}
+
+.se-password-checklist li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 400;
+  transition: color 0.15s ease;
+}
+
+.se-password-checklist li i {
+  font-size: 0.78rem;
+  flex-shrink: 0;
+}
+
+.se-password-checklist li.is-valid {
+  color: #198754;
+}
+
+@media (max-width: 575.98px) {
+  .se-password-checklist {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Hide Edge's native reveal/clear icon so our single cross-browser eye toggle is used */
 .se-auth-input[type="password"]::-ms-reveal,
 .se-auth-input[type="password"]::-ms-clear {
