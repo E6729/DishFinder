@@ -264,12 +264,22 @@ else if (Model.ActiveTab == "orders")
                 continue;
             }
 
+            var groupId = $"orders-group-{group.Status.ToLowerInvariant()}";
             <section class="se-receipt-section mb-4">
-                <div class="d-flex align-items-center gap-2 mb-3">
-                    <h3 class="se-receipt-group-title mb-0">@group.Heading</h3>
-                    <span class="se-dashboard-count">@groupOrders.Count</span>
-                </div>
+                <button type="button"
+                        class="se-receipt-group-toggle d-flex align-items-center justify-content-between w-100 mb-3"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#@groupId"
+                        aria-expanded="true"
+                        aria-controls="@groupId">
+                    <span class="d-inline-flex align-items-center gap-2">
+                        <span class="se-receipt-group-title">@group.Heading</span>
+                        <span class="se-dashboard-count">@groupOrders.Count</span>
+                    </span>
+                    <i class="bi bi-chevron-down se-receipt-chevron" aria-hidden="true"></i>
+                </button>
 
+                <div class="collapse show" id="@groupId">
                 @if (groupOrders.Count == 0)
                 {
                     <p class="text-muted small mb-0">@group.EmptyText</p>
@@ -330,7 +340,7 @@ else if (Model.ActiveTab == "orders")
                                         }
                                     </ul>
 
-                                    <div class="se-receipt-divider"></div>
+                                    <div class="se-receipt-total-divider"></div>
 
                                     <div class="d-flex align-items-center justify-content-between">
                                         <span class="se-receipt-total-label">Total</span>
@@ -347,7 +357,7 @@ else if (Model.ActiveTab == "orders")
                                                     <input type="hidden" name="id" value="@order.Id" />
                                                     <input type="hidden" name="status" value="@OrderStatus.Preparing" />
                                                     <input type="hidden" name="returnUrl" value="@currentTabUrl" />
-                                                    <button type="submit" class="btn se-btn-accent w-100">Accept Order</button>
+                                                    <button type="submit" class="btn se-btn-accent w-100">Accept</button>
                                                 </form>
                                             }
                                             @if (canCancel)
@@ -357,7 +367,7 @@ else if (Model.ActiveTab == "orders")
                                                     <input type="hidden" name="id" value="@order.Id" />
                                                     <input type="hidden" name="status" value="@OrderStatus.Cancelled" />
                                                     <input type="hidden" name="returnUrl" value="@currentTabUrl" />
-                                                    <button type="submit" class="btn se-btn-outline-danger w-100">Cancel Order</button>
+                                                    <button type="submit" class="btn se-btn-outline-danger w-100">Cancel</button>
                                                 </form>
                                             }
                                             @if (canReady)
@@ -377,15 +387,29 @@ else if (Model.ActiveTab == "orders")
                                                     <input type="hidden" name="id" value="@order.Id" />
                                                     <input type="hidden" name="status" value="@OrderStatus.Completed" />
                                                     <input type="hidden" name="returnUrl" value="@currentTabUrl" />
-                                                    <button type="submit" class="btn se-btn-accent w-100">Mark order as complete</button>
+                                                    <button type="submit" class="btn se-btn-accent w-100">Mark as complete</button>
                                                 </form>
                                             }
                                         </div>
                                     }
                                     else
                                     {
-                                        <div class="mt-3 pt-1 text-end">
-                                            <a asp-controller="Orders" asp-action="Details" asp-route-id="@order.Id" class="se-table-link small">View details</a>
+                                        <div class="d-flex flex-column gap-2 mt-3 pt-1">
+                                            @if (order.Status == OrderStatus.Completed || order.Status == OrderStatus.Cancelled)
+                                            {
+                                                <form asp-controller="Orders" asp-action="Delete" method="post"
+                                                      onsubmit="if (!confirm('Permanently delete Order #@order.Id? This also removes it from the customer\'s order history.')) return false; this.querySelector('button[type=submit]').disabled = true;">
+                                                    <input type="hidden" name="id" value="@order.Id" />
+                                                    <input type="hidden" name="returnUrl" value="@currentTabUrl" />
+                                                    <button type="submit" class="btn se-btn-outline-danger w-100 d-inline-flex align-items-center justify-content-center gap-1">
+                                                        <i class="bi bi-trash" aria-hidden="true"></i>
+                                                        <span>Delete</span>
+                                                    </button>
+                                                </form>
+                                            }
+                                            <div class="text-center">
+                                                <a asp-controller="Orders" asp-action="Details" asp-route-id="@order.Id" class="se-table-link small">View details</a>
+                                            </div>
                                         </div>
                                     }
                                 </article>
@@ -393,6 +417,7 @@ else if (Model.ActiveTab == "orders")
                         }
                     </div>
                 }
+                </div>
             </section>
         }
     }

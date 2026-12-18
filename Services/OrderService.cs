@@ -100,6 +100,53 @@ public class OrderService : IOrderService
             $"Order #{order.Id} updated to {nextStatus}.");
     }
 
+    public async Task<OrderDeleteResult> DeleteOrderAsync(int orderId, string? userId, bool isAdmin, bool isVendor)
+    {
+        var order = await _context.Orders
+            .Include(o => o.Stall)
+            .FirstOrDefaultAsync(o => o.Id == orderId);
+
+        if (order == null)
+        {
+            return new OrderDeleteResult(OrderDeleteOutcome.NotFound);
+        }
+
+        if (!CanManageStall(order.Stall?.OwnerId, userId, isAdmin, isVendor))
+        {
+            return new OrderDeleteResult(OrderDeleteOutcome.Forbidden);
+        }
+
+        // Only allow removing finished orders so active customer orders cannot disappear unexpectedly
+        if (order.Status != OrderStatus.Completed && order.Status != OrderStatus.Cancelled)
+        {
+            return new OrderDeleteResult(
+                OrderDeleteOutcome.InvalidStatus,
+                $"Only completed or cancelled orders can be deleted (Order #{order.Id} is {order.Status}).");
+        }
+
+        _context.Orders.Remove(order);
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return new OrderDeleteResult(
+                OrderDeleteOutcome.Failed,
+                $"Order #{order.Id} was modified or already deleted. Please refresh and try again.");
+        }
+        catch (DbUpdateException)
+        {
+            return new OrderDeleteResult(
+                OrderDeleteOutcome.Failed,
+                $"Unable to delete order #{order.Id}. Please try again.");
+        }
+
+        return new OrderDeleteResult(
+            OrderDeleteOutcome.Succeeded,
+            $"Order #{order.Id} was deleted.");
+    }
+
     private static bool CanManageStall(string? ownerId, string? userId, bool isAdmin, bool isVendor)
     {
         if (isAdmin)

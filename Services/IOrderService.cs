@@ -10,6 +10,7 @@ public interface IOrderService
     Task<List<Order>> GetPlacedOrdersAsync(string customerId);
     Task<OrderDetailsResult> GetOrderDetailsAsync(int orderId, string userId, bool isAdmin, bool isVendor);
     Task<OrderStatusUpdateResult> UpdateOrderStatusAsync(int orderId, string nextStatus, string? userId, bool isAdmin, bool isVendor);
+    Task<OrderDeleteResult> DeleteOrderAsync(int orderId, string? userId, bool isAdmin, bool isVendor);
 }
 
 public enum OrderAccessStatus
@@ -34,4 +35,17 @@ public enum OrderStatusUpdateOutcome
 
 public sealed record OrderStatusUpdateResult(
     OrderStatusUpdateOutcome Outcome,
+    string? Message = null);
+
+public enum OrderDeleteOutcome
+{
+    Succeeded,
+    NotFound,
+    Forbidden,
+    InvalidStatus,
+    Failed
+}
+
+public sealed record OrderDeleteResult(
+    OrderDeleteOutcome Outcome,
     string? Message = null);

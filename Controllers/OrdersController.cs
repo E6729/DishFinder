@@ -78,5 +78,38 @@ namespace DishFinder.Controllers
                     return RedirectToAction(nameof(Details), new { id });
             }
         }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        [Authorize(Roles = "Vendor,Admin")]
+        public async Task<IActionResult> Delete(int id, string? returnUrl = null)
+        {
+            var result = await _orderService.DeleteOrderAsync(
+                id,
+                User.FindFirstValue(ClaimTypes.NameIdentifier),
+                User.IsInRole("Admin"),
+                User.IsInRole("Vendor"));
+
+            switch (result.Outcome)
+            {
+                case OrderDeleteOutcome.NotFound:
+                    return NotFound();
+                case OrderDeleteOutcome.Forbidden:
+                    return Forbid();
+                case OrderDeleteOutcome.InvalidStatus:
+                case OrderDeleteOutcome.Failed:
+                    TempData["Error"] = result.Message;
+                    break;
+                default:
+                    TempData["Success"] = result.Message;
+                    break;
+            }
+
+            if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+            {
+                return LocalRedirect(returnUrl);
+            }
+
+            return RedirectToAction("Manage", "Stalls");
+        }
     }
 }
