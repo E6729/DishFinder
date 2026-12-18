@@ -6,7 +6,7 @@
 
 <div class="se-auth-wrapper">
     <section class="se-auth-card se-auth-card--wide" aria-labelledby="auth-heading">
-        <h1 id="auth-heading" class="se-auth-title">Account Access</h1>
+        <h1 id="auth-heading" class="se-auth-title">Create a SintaEats account</h1>
 
         <div class="se-auth-tabs" role="tablist" aria-label="Account access mode">
             <a asp-page="./Login"
@@ -29,16 +29,20 @@
                 <div class="col-sm-6">
                     <label asp-for="Input.FirstName" class="form-label se-auth-label"></label>
                     <input asp-for="Input.FirstName"
+                           maxlength="50"
                            class="form-control se-auth-input"
                            autocomplete="given-name"
+                           aria-required="true"
                            placeholder="First name" />
                     <span asp-validation-for="Input.FirstName" class="text-danger small"></span>
                 </div>
                 <div class="col-sm-6">
                     <label asp-for="Input.LastName" class="form-label se-auth-label"></label>
                     <input asp-for="Input.LastName"
+                           maxlength="50"
                            class="form-control se-auth-input"
                            autocomplete="family-name"
+                           aria-required="true"
                            placeholder="Last name" />
                     <span asp-validation-for="Input.LastName" class="text-danger small"></span>
                 </div>
@@ -47,6 +51,7 @@
             <div class="mb-3">
                 <label asp-for="Input.MiddleName" class="form-label se-auth-label">Middle name <span class="text-muted fw-normal">(optional)</span></label>
                 <input asp-for="Input.MiddleName"
+                       maxlength="50"
                        class="form-control se-auth-input"
                        autocomplete="additional-name"
                        placeholder="Middle name" />
@@ -55,17 +60,25 @@
 
             <div class="mb-3">
                 <label asp-for="Input.PhoneNumber" class="form-label se-auth-label"></label>
-                <input asp-for="Input.PhoneNumber"
-                       type="tel"
-                       class="form-control se-auth-input"
-                       autocomplete="tel"
-                       placeholder="09XXXXXXXXX" />
+                <div class="input-group se-phone-group">
+                    <span class="input-group-text se-phone-prefix" id="phone-prefix">+63</span>
+                    <input asp-for="Input.PhoneNumber"
+                           type="tel"
+                           inputmode="numeric"
+                           maxlength="10"
+                           class="form-control se-auth-input"
+                           autocomplete="tel-national"
+                           aria-describedby="phone-prefix"
+                           aria-required="true"
+                           placeholder="9171234567" />
+                </div>
                 <span asp-validation-for="Input.PhoneNumber" class="text-danger small"></span>
             </div>
 
             <div class="mb-3">
                 <label asp-for="Input.Email" class="form-label se-auth-label">Email</label>
                 <input asp-for="Input.Email"
+                       maxlength="256"
                        class="form-control se-auth-input"
                        autocomplete="username"
                        aria-required="true"
@@ -77,6 +90,7 @@
                 <label asp-for="Input.Password" class="form-label se-auth-label">Password</label>
                 <div class="se-password-field">
                     <input asp-for="Input.Password"
+                           maxlength="100"
                            class="form-control se-auth-input"
                            autocomplete="new-password"
                            aria-required="true"
@@ -89,6 +103,7 @@
                         <i class="bi bi-eye" aria-hidden="true"></i>
                     </button>
                 </div>
+                <div class="form-text">Use at least 6 characters with uppercase, lowercase, a number, and a symbol.</div>
                 <span asp-validation-for="Input.Password" class="text-danger small"></span>
             </div>
 
@@ -96,6 +111,7 @@
                 <label asp-for="Input.ConfirmPassword" class="form-label se-auth-label">Confirm password</label>
                 <div class="se-password-field">
                     <input asp-for="Input.ConfirmPassword"
+                           maxlength="100"
                            class="form-control se-auth-input"
                            autocomplete="new-password"
                            aria-required="true"

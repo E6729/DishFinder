@@ -385,9 +385,9 @@ p,
   max-width: 440px;
   padding: 2.25rem;
   background-color: #ffffff;
-  border: 1px solid var(--se-border);
+  border: 1px solid #d9d9d9;
   border-radius: var(--se-radius-lg);
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
+  box-shadow: none;
 }
 
 .se-auth-card--wide {
@@ -458,6 +458,26 @@ p,
   background-color: #ffffff;
   border-color: var(--se-accent);
   box-shadow: 0 0 0 0.18rem var(--se-accent-soft);
+}
+
+.se-auth-input.input-validation-error {
+  border-color: var(--se-accent);
+}
+
+.se-phone-prefix {
+  min-height: 44px;
+  padding: 0 0.9rem;
+  border: 1px solid #dcdcdc;
+  border-right: none;
+  border-radius: var(--se-radius) 0 0 var(--se-radius);
+  background-color: #f3f4f6;
+  color: var(--se-text);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.se-phone-group .se-auth-input {
+  border-radius: 0 var(--se-radius) var(--se-radius) 0;
 }
 
 /* Hide Edge's native reveal/clear icon so our single cross-browser eye toggle is used */

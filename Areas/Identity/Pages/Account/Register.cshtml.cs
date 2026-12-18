@@ -78,6 +78,7 @@ public class RegisterModel : PageModel
         /// </summary>
         [Required]
         [EmailAddress]
+        [StringLength(256)]
         [Display(Name = "Email")]
         public string Email { get; set; } = default!;
 
@@ -95,6 +96,7 @@ public class RegisterModel : PageModel
         ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
         ///     directly from your code. This API may change or be removed in future releases.
         /// </summary>
+        [Required(ErrorMessage = "Please confirm your password.")]
         [DataType(DataType.Password)]
         [Display(Name = "Confirm password")]
         [Compare("Password", ErrorMessage = "The password and confirmation password do not match.")]
@@ -114,8 +116,7 @@ public class RegisterModel : PageModel
         public string LastName { get; set; } = "";
 
         [Required]
-        [Phone]
-        [RegularExpression(@"^(09|\+639)\d{9}$", ErrorMessage = "Enter a valid mobile number.")]
+        [RegularExpression(@"^9\d{9}$", ErrorMessage = "Enter a valid 10-digit mobile number starting with 9 (e.g. 9171234567).")]
         [Display(Name = "Phone number")]
         public string PhoneNumber { get; set; } = "";
     }
@@ -138,14 +139,16 @@ public class RegisterModel : PageModel
         if (ModelState.IsValid)
         {
             var user = CreateUser();
+            var email = Input.Email.Trim();
 
-            await _userStore.SetUserNameAsync(user, Input.Email, CancellationToken.None);
-            await _emailStore.SetEmailAsync(user, Input.Email, CancellationToken.None);
+            await _userStore.SetUserNameAsync(user, email, CancellationToken.None);
+            await _emailStore.SetEmailAsync(user, email, CancellationToken.None);
 
-            user.FirstName = Input.FirstName;
-            user.MiddleName = Input.MiddleName;
-            user.LastName = Input.LastName;
-            user.PhoneNumber = Input.PhoneNumber;
+            user.FirstName = Input.FirstName.Trim();
+            user.MiddleName = string.IsNullOrWhiteSpace(Input.MiddleName) ? null : Input.MiddleName.Trim();
+            user.LastName = Input.LastName.Trim();
+            // Store full +63 format without mutating Input.PhoneNumber in case validation fails and re-renders
+            user.PhoneNumber = "+63" + Input.PhoneNumber.Trim();
 
             var result = await _userManager.CreateAsync(user, Input.Password);
 
@@ -171,7 +174,7 @@ public class RegisterModel : PageModel
                     values: new { area = "Identity", userId = userId, code = code, returnUrl = returnUrl },
                     protocol: Request.Scheme)!;
 
-                await _emailSender.SendEmailAsync(Input.Email, "Confirm your email",
+                await _emailSender.SendEmailAsync(email, "Confirm your email",
                     $"Please confirm your account by <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>clicking here</a>.");
 
                 if (_userManager.Options.SignIn.RequireConfirmedAccount)

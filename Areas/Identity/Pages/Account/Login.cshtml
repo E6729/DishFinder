@@ -7,7 +7,7 @@
 
 <div class="se-auth-wrapper">
     <section class="se-auth-card" aria-labelledby="auth-heading">
-        <h1 id="auth-heading" class="se-auth-title">Account Access</h1>
+        <h1 id="auth-heading" class="se-auth-title">Log in to SintaEats</h1>
 
         <div class="se-auth-tabs" role="tablist" aria-label="Account access mode">
             <a asp-page="./Login"
@@ -29,6 +29,7 @@
             <div class="mb-3">
                 <label asp-for="Input.Email" class="form-label se-auth-label">Email</label>
                 <input asp-for="Input.Email"
+                       maxlength="256"
                        class="form-control se-auth-input"
                        autocomplete="username"
                        aria-required="true"
@@ -65,8 +66,8 @@
             <button id="login-submit" type="submit" class="btn se-auth-submit w-100">Log in</button>
 
             <p class="se-auth-footer text-center text-muted small mt-3 mb-0">
-                New here?
-                <a asp-page="./Register" asp-route-returnUrl="@Model.ReturnUrl" class="se-auth-link">Create an account</a>
+                Don't have an account yet?
+                <a asp-page="./Register" asp-route-returnUrl="@Model.ReturnUrl" class="se-auth-link">Register here</a>
             </p>
         </form>
     </section>
