@@ -264,7 +264,7 @@ document.addEventListener("click", (event) => {
         if (validator) {
             validator.element(passwordInput);
         } else if (errorSpan) {
-            const fallback = value.length === 0 ? "The Password field is required." : message;
+            const fallback = value.length === 0 ? "Please enter a valid password." : message;
             errorSpan.textContent = fallback;
             errorSpan.classList.toggle("field-validation-error", fallback.length > 0);
             errorSpan.classList.toggle("field-validation-valid", fallback.length === 0);
