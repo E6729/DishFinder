@@ -371,3 +371,169 @@ p,
     padding: 0.9rem 0.85rem;
   }
 }
+
+/* SintaEats auth card (Login / Sign up) */
+.se-auth-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100vh - 240px);
+  padding: 2rem 0.5rem;
+}
+
+.se-auth-card {
+  width: 100%;
+  max-width: 440px;
+  padding: 2.25rem;
+  background-color: #ffffff;
+  border: 1px solid var(--se-border);
+  border-radius: var(--se-radius-lg);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
+}
+
+.se-auth-card--wide {
+  max-width: 490px;
+}
+
+.se-auth-title {
+  margin-bottom: 1.35rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--se-text);
+}
+
+.se-auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+  padding: 0.3rem;
+  margin-bottom: 1.5rem;
+  background-color: #f3f4f6;
+  border-radius: var(--se-radius);
+}
+
+.se-auth-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  border-radius: calc(var(--se-radius) - 2px);
+  color: var(--se-text-muted);
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.se-auth-tab:hover {
+  color: var(--se-text);
+  background-color: rgba(0, 0, 0, 0.03);
+}
+
+.se-auth-tab.is-active {
+  background-color: var(--se-accent);
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(200, 35, 51, 0.25);
+}
+
+.se-auth-label {
+  margin-bottom: 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--se-text);
+}
+
+.se-auth-input {
+  min-height: 44px;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid #dcdcdc;
+  border-radius: var(--se-radius);
+  background-color: #fafafa;
+  color: var(--se-text);
+  font-size: 0.9375rem;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.se-auth-input:focus {
+  background-color: #ffffff;
+  border-color: var(--se-accent);
+  box-shadow: 0 0 0 0.18rem var(--se-accent-soft);
+}
+
+.se-password-toggle {
+  min-width: 72px;
+  height: 44px;
+  padding: 0 0.85rem;
+  border: 1px solid #dcdcdc;
+  border-radius: var(--se-radius);
+  background-color: #ffffff;
+  color: var(--se-text);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.se-password-toggle:hover {
+  background-color: var(--se-hover-bg);
+  border-color: #c8c8c8;
+  color: var(--se-text);
+}
+
+.se-password-toggle:focus,
+.se-password-toggle:active:focus {
+  box-shadow: none;
+}
+
+.se-auth-check:checked {
+  background-color: var(--se-accent);
+  border-color: var(--se-accent);
+}
+
+.se-auth-check:focus {
+  border-color: var(--se-accent);
+  box-shadow: 0 0 0 0.18rem var(--se-accent-soft);
+}
+
+.se-auth-submit {
+  height: 46px;
+  border: 1px solid var(--se-accent);
+  border-radius: var(--se-radius);
+  background-color: var(--se-accent);
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 700;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.se-auth-submit:hover {
+  background-color: var(--se-accent-hover);
+  border-color: var(--se-accent-hover);
+  color: #ffffff;
+}
+
+.se-auth-submit:focus,
+.se-auth-submit:active:focus {
+  background-color: var(--se-accent-hover);
+  border-color: var(--se-accent-hover);
+  color: #ffffff;
+  box-shadow: none;
+}
+
+.se-auth-link {
+  color: var(--se-accent);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.se-auth-link:hover {
+  color: var(--se-accent-hover);
+}
+
+@media (max-width: 575.98px) {
+  .se-auth-card {
+    padding: 1.5rem 1.25rem;
+  }
+}

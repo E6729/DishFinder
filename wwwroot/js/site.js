@@ -122,3 +122,18 @@
         }
     });
 })();
+
+// Toggle password input visibility for Show / Hide buttons on auth pages
+document.addEventListener("click", (event) => {
+    const button = event.target instanceof Element ? event.target.closest("[data-se-password-toggle]") : null;
+    if (!button) return;
+
+    const input = button.previousElementSibling;
+    if (!(input instanceof HTMLInputElement)) return;
+
+    const isHidden = input.type === "password";
+    input.type = isHidden ? "text" : "password";
+    button.textContent = isHidden ? "Hide" : "Show";
+    button.setAttribute("aria-label", isHidden ? "Hide password" : "Show password");
+    button.setAttribute("aria-pressed", String(isHidden));
+});
