@@ -4,8 +4,8 @@ namespace DishFinder.ViewModels
 {
     public class StallIndexViewModel
     {
+        public string? SearchQuery { get; set; }
         public string SortBy { get; set; } = "relevance";
-        public string? StallNumber { get; set; }
         public string? SelectedLocation { get; set; }
         public List<int> SelectedCuisines { get; set; } = new();
         public decimal? MinPrice { get; set; }
@@ -15,9 +15,9 @@ namespace DishFinder.ViewModels
         public List<CuisineOptionViewModel> AvailableCuisines { get; set; } = new();
         public List<StallListItemViewModel> Stalls { get; set; } = new();
 
+        // Counts only controls inside the Filters panel (searchQuery is tracked separately)
         public int ActiveFilterCount =>
             (!string.Equals(SortBy, "relevance", StringComparison.OrdinalIgnoreCase) ? 1 : 0)
-            + (!string.IsNullOrWhiteSpace(StallNumber) ? 1 : 0)
             + (!string.IsNullOrWhiteSpace(SelectedLocation) ? 1 : 0)
             + (SelectedCuisines.Count > 0 ? 1 : 0)
             + (MinPrice.HasValue || MaxPrice.HasValue ? 1 : 0);

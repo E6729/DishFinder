@@ -412,3 +412,205 @@ document.addEventListener("click", (event) => {
         });
     });
 })();
+
+// Instant Discovery filtering & search: swaps only #se-stall-results via fetch so typing focus
+// and the mobile Bootstrap offcanvas drawer stay open. Uses document delegation so it keeps
+// working after soft-switching between Discovery and Menu tabs.
+(function () {
+    let activeController = null;
+    let debounceTimer = null;
+
+    function getElements() {
+        const root = document.querySelector("[data-se-discovery-root]");
+        if (!root) return null;
+        return {
+            root,
+            filterForm: root.querySelector("form[data-se-live-filter]"),
+            searchInput: root.querySelector("input[data-se-live-search]"),
+            hiddenSearch: root.querySelector("input[data-se-hidden-search]"),
+            clearSearchBtn: root.querySelector(".se-search-bar [data-se-clear-search]"),
+            resultsEl: document.getElementById("se-stall-results"),
+            clearFilterLinks: Array.from(root.querySelectorAll(".se-filter-offcanvas [data-se-clear-filters]")),
+            filterCountBadge: document.querySelector("[data-se-filter-count]")
+        };
+    }
+
+    function getActiveFilterCount(filterForm) {
+        if (!filterForm) return 0;
+        let count = 0;
+        const sort = filterForm.querySelector('input[name="sortBy"]:checked');
+        if (sort && sort.value !== "relevance") count++;
+        const location = filterForm.querySelector('select[name="location"]');
+        if (location && location.value.trim() !== "") count++;
+        if (filterForm.querySelectorAll('input[name="selectedCuisines"]:checked').length > 0) count++;
+        const minPrice = filterForm.querySelector('input[name="minPrice"]');
+        const maxPrice = filterForm.querySelector('input[name="maxPrice"]');
+        if ((minPrice && minPrice.value.trim() !== "") || (maxPrice && maxPrice.value.trim() !== "")) count++;
+        return count;
+    }
+
+    function buildQueryUrl(els) {
+        const basePath = els.filterForm?.getAttribute("action") || "/Stalls";
+        const params = new URLSearchParams();
+
+        const searchValue = els.searchInput ? els.searchInput.value.trim() : "";
+        if (els.hiddenSearch) els.hiddenSearch.value = searchValue;
+        if (searchValue !== "") params.set("searchQuery", searchValue);
+
+        if (els.filterForm) {
+            const data = new FormData(els.filterForm);
+            for (const [key, rawValue] of data.entries()) {
+                if (key === "searchQuery") continue;
+                const value = String(rawValue).trim();
+                if (value === "") continue;
+                if (key === "sortBy" && value === "relevance") continue;
+                params.append(key, value);
+            }
+        }
+
+        const qs = params.toString();
+        return qs ? `${basePath}?${qs}` : basePath;
+    }
+
+    function syncFilterIndicators(els) {
+        const activeCount = getActiveFilterCount(els.filterForm);
+        const searchValue = els.searchInput ? els.searchInput.value.trim() : "";
+        const basePath = els.filterForm?.getAttribute("action") || "/Stalls";
+        const resetHref = searchValue
+            ? `${basePath}?${new URLSearchParams({ searchQuery: searchValue }).toString()}`
+            : basePath;
+
+        els.clearFilterLinks.forEach((link) => {
+            link.classList.toggle("d-none", activeCount === 0);
+            link.setAttribute("href", resetHref);
+        });
+
+        if (els.filterCountBadge) {
+            els.filterCountBadge.textContent = String(activeCount);
+            els.filterCountBadge.classList.toggle("d-none", activeCount === 0);
+        }
+
+        if (els.clearSearchBtn) {
+            els.clearSearchBtn.classList.toggle("d-none", searchValue === "");
+        }
+    }
+
+    async function fetchResults() {
+        const els = getElements();
+        if (!els || !els.resultsEl) return;
+
+        syncFilterIndicators(els);
+        const url = buildQueryUrl(els);
+
+        if (activeController) activeController.abort();
+        activeController = new AbortController();
+        els.resultsEl.classList.add("se-results-loading");
+
+        try {
+            const response = await fetch(url, {
+                headers: { "X-Requested-With": "XMLHttpRequest" },
+                signal: activeController.signal
+            });
+            if (!response.ok) {
+                window.location.href = url;
+                return;
+            }
+
+            const html = await response.text();
+            const doc = new DOMParser().parseFromString(html, "text/html");
+            const nextResults = doc.getElementById("se-stall-results");
+            if (!nextResults) {
+                window.location.href = url;
+                return;
+            }
+
+            els.resultsEl.innerHTML = nextResults.innerHTML;
+            window.history.replaceState({ seSoftNav: true }, "", url);
+        } catch (err) {
+            if (err && err.name === "AbortError") return;
+            window.location.href = url;
+        } finally {
+            els.resultsEl.classList.remove("se-results-loading");
+        }
+    }
+
+    function scheduleFetch(delayMs) {
+        window.clearTimeout(debounceTimer);
+        debounceTimer = window.setTimeout(fetchResults, delayMs);
+    }
+
+    document.addEventListener("change", (event) => {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+        if (target.closest("form[data-se-live-filter]")) {
+            window.clearTimeout(debounceTimer);
+            fetchResults();
+        }
+    });
+
+    document.addEventListener("input", (event) => {
+        const target = event.target;
+        if (!(target instanceof HTMLInputElement)) return;
+
+        if (target.hasAttribute("data-se-live-search")) {
+            const els = getElements();
+            if (els) syncFilterIndicators(els);
+            scheduleFetch(260);
+            return;
+        }
+
+        if (target.closest("form[data-se-live-filter]") && target.type === "number") {
+            const els = getElements();
+            if (els) syncFilterIndicators(els);
+            scheduleFetch(350);
+        }
+    });
+
+    document.addEventListener("submit", (event) => {
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement)) return;
+        if (form.hasAttribute("data-se-live-filter") || form.hasAttribute("data-se-live-search-form")) {
+            event.preventDefault();
+            window.clearTimeout(debounceTimer);
+            fetchResults();
+        }
+    });
+
+    document.addEventListener("click", (event) => {
+        const target = event.target instanceof Element ? event.target : null;
+        if (!target) return;
+
+        const clearFilters = target.closest("[data-se-clear-filters]");
+        if (clearFilters) {
+            const els = getElements();
+            if (!els || !els.filterForm) return;
+            event.preventDefault();
+
+            const defaultSort = els.filterForm.querySelector('input[name="sortBy"][value="relevance"]');
+            if (defaultSort instanceof HTMLInputElement) defaultSort.checked = true;
+            const location = els.filterForm.querySelector('select[name="location"]');
+            if (location instanceof HTMLSelectElement) location.value = "";
+            els.filterForm.querySelectorAll('input[name="selectedCuisines"]').forEach((cb) => {
+                if (cb instanceof HTMLInputElement) cb.checked = false;
+            });
+            els.filterForm.querySelectorAll('input[name="minPrice"], input[name="maxPrice"]').forEach((input) => {
+                if (input instanceof HTMLInputElement) input.value = "";
+            });
+
+            window.clearTimeout(debounceTimer);
+            fetchResults();
+            return;
+        }
+
+        const clearSearch = target.closest("[data-se-clear-search]");
+        if (clearSearch) {
+            const els = getElements();
+            if (!els || !els.searchInput) return;
+            event.preventDefault();
+            els.searchInput.value = "";
+            els.searchInput.focus();
+            window.clearTimeout(debounceTimer);
+            fetchResults();
+        }
+    });
+})();

@@ -209,7 +209,9 @@ public class StallService : IStallService
             _ => "relevance"
         };
 
-        var normalizedStallNumber = NormalizeStallNumber(filter.StallNumber);
+        var trimmedSearch = string.IsNullOrWhiteSpace(filter.SearchQuery)
+            ? null
+            : filter.SearchQuery.Trim();
         var normalizedLocation = StallLocation.All.FirstOrDefault(l =>
             string.Equals(l, filter.Location?.Trim(), StringComparison.OrdinalIgnoreCase));
 
@@ -226,9 +228,18 @@ public class StallService : IStallService
         // edit/manage actions stay restricted to their own stall via CanManage.
         var vendorHasNoStall = false;
 
-        if (normalizedStallNumber != null)
+        if (trimmedSearch != null)
         {
-            query = query.Where(s => s.StallNumber != null && s.StallNumber.ToUpper() == normalizedStallNumber);
+            var termUpper = trimmedSearch.ToUpperInvariant();
+            // Allow typing "Stall 1" as well as "1" or "12A"
+            var stallNumberTerm = termUpper.StartsWith("STALL ", StringComparison.Ordinal)
+                ? termUpper["STALL ".Length..].Trim()
+                : termUpper;
+
+            query = query.Where(s =>
+                s.Name.ToUpper().Contains(termUpper)
+                || (s.StallNumber != null && !string.IsNullOrEmpty(stallNumberTerm) && s.StallNumber.ToUpper().Contains(stallNumberTerm))
+                || (s.Cuisine != null && s.Cuisine.Name.ToUpper().Contains(termUpper)));
         }
 
         if (normalizedLocation != null)
@@ -330,8 +341,8 @@ public class StallService : IStallService
 
         var viewModel = new StallIndexViewModel
         {
+            SearchQuery = trimmedSearch,
             SortBy = normalizedSort,
-            StallNumber = normalizedStallNumber,
             SelectedLocation = normalizedLocation,
             SelectedCuisines = selected,
             MinPrice = minPrice,

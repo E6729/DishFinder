@@ -26,14 +26,14 @@ public class StallsController : Controller
     [AllowAnonymous]
     // GET: STALLS
     public async Task<IActionResult> Index(
+        string? searchQuery,
         string? sortBy,
-        string? stallNumber,
         string? location,
         List<int>? selectedCuisines,
         decimal? minPrice,
         decimal? maxPrice)
     {
-        var filter = new StallFilterRequest(sortBy, stallNumber, location, selectedCuisines, minPrice, maxPrice);
+        var filter = new StallFilterRequest(searchQuery, sortBy, location, selectedCuisines, minPrice, maxPrice);
         var result = await _stallService.GetStallsIndexAsync(
             filter,
             User.FindFirstValue(ClaimTypes.NameIdentifier),

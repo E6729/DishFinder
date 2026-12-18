@@ -15,10 +15,8 @@
                 aria-controls="stallFiltersOffcanvas">
             <i class="bi bi-sliders" aria-hidden="true"></i>
             <span>Filters</span>
-            @if (Model.HasActiveFilters)
-            {
-                <span class="se-filter-count">@Model.ActiveFilterCount</span>
-            }
+            <span class="se-filter-count @(Model.HasActiveFilters ? "" : "d-none")"
+                  data-se-filter-count>@Model.ActiveFilterCount</span>
         </button>
 
         @if (User.IsInRole("Admin"))
@@ -39,7 +37,7 @@
 }
 else
 {
-    <div class="row g-4 align-items-start">
+    <div class="row g-4 align-items-start" data-se-discovery-root>
         <aside class="col-lg-3">
             <div class="offcanvas-lg offcanvas-start se-filter-offcanvas"
                  tabindex="-1"
@@ -47,24 +45,32 @@ else
                  aria-labelledby="stallFiltersLabel">
                 <div class="offcanvas-header d-lg-none border-bottom">
                     <h2 class="offcanvas-title h5 mb-0" id="stallFiltersLabel">Filters</h2>
-                    <button type="button"
-                            class="btn-close"
-                            data-bs-dismiss="offcanvas"
-                            data-bs-target="#stallFiltersOffcanvas"
-                            aria-label="Close filters"></button>
+                    <div class="d-flex align-items-center gap-3">
+                        <a asp-action="Index"
+                           asp-route-searchQuery="@Model.SearchQuery"
+                           class="se-filter-reset-link @(Model.HasActiveFilters ? "" : "d-none")"
+                           data-se-clear-filters>Clear filters</a>
+                        <button type="button"
+                                class="btn-close m-0"
+                                data-bs-dismiss="offcanvas"
+                                data-bs-target="#stallFiltersOffcanvas"
+                                aria-label="Close filters"></button>
+                    </div>
                 </div>
 
                 <div class="offcanvas-body p-lg-0">
                     <div class="se-filter-panel w-100">
                         <div class="d-none d-lg-flex align-items-center justify-content-between mb-3">
                             <h2 class="se-filter-heading mb-0">Filters</h2>
-                            @if (Model.HasActiveFilters)
-                            {
-                                <a asp-action="Index" class="se-filter-reset-link">Clear all</a>
-                            }
+                            <a asp-action="Index"
+                               asp-route-searchQuery="@Model.SearchQuery"
+                               class="se-filter-reset-link @(Model.HasActiveFilters ? "" : "d-none")"
+                               data-se-clear-filters>Clear filters</a>
                         </div>
 
-                        <form asp-action="Index" method="get">
+                        <form asp-action="Index" method="get" data-se-live-filter>
+                            <input type="hidden" name="searchQuery" value="@Model.SearchQuery" data-se-hidden-search />
+
                             <div class="se-filter-group">
                                 <span class="se-filter-label">Sort by</span>
                                 <div class="form-check se-filter-check-row">
@@ -109,17 +115,6 @@ else
                             </div>
 
                             <div class="se-filter-group">
-                                <label for="StallNumberFilter" class="se-filter-label">Stall Number</label>
-                                <input id="StallNumberFilter"
-                                       name="stallNumber"
-                                       type="text"
-                                       maxlength="10"
-                                       value="@Model.StallNumber"
-                                       placeholder="e.g. 12A"
-                                       class="form-control se-filter-input" />
-                            </div>
-
-                            <div class="se-filter-group">
                                 <label for="LocationFilter" class="se-filter-label">Location</label>
                                 <select id="LocationFilter" name="location" class="form-select se-filter-input">
                                     <option value="">All Locations</option>
@@ -131,7 +126,7 @@ else
                             </div>
 
                             <div class="se-filter-group">
-                                <span class="se-filter-label">Cuisine</span>
+                                <span class="se-filter-label">Categories</span>
                                 @foreach (var cuisine in Model.AvailableCuisines)
                                 {
                                     var isChecked = Model.SelectedCuisines.Contains(cuisine.Id);
@@ -175,10 +170,11 @@ else
                                 </div>
                             </div>
 
-                            <div class="d-grid gap-2 mt-3">
-                                <button type="submit" class="btn se-btn-accent">Apply Filters</button>
-                                <a asp-action="Index" class="btn se-btn-outline">Clear filters</a>
-                            </div>
+                            <noscript>
+                                <div class="d-grid mt-3">
+                                    <button type="submit" class="btn se-btn-accent">Apply Filters</button>
+                                </div>
+                            </noscript>
                         </form>
                     </div>
                 </div>
@@ -186,117 +182,161 @@ else
         </aside>
 
         <section class="col-lg-9" aria-label="Stalls">
-            @if (!Model.Stalls.Any())
-            {
-                <div class="se-empty-state text-center">
-                    <i class="bi bi-shop se-empty-icon" aria-hidden="true"></i>
-                    <p class="mb-2 fw-bold text-dark">No stalls match your selected filters.</p>
-                    <a asp-action="Index" class="btn se-btn-outline btn-sm">Clear filters</a>
-                </div>
-            }
-            else
-            {
-                <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-4">
-                    @foreach (var item in Model.Stalls)
-                    {
-                        var metaParts = new[] { item.Location, item.CuisineName }
-                            .Where(part => !string.IsNullOrWhiteSpace(part));
-                        var metaText = string.Join(" • ", metaParts);
+            <form asp-action="Index" method="get" class="se-search-bar mb-4" data-se-live-search-form role="search">
+                <i class="bi bi-search se-search-icon" aria-hidden="true"></i>
+                <label for="StallSearchInput" class="visually-hidden">Search stalls by name, stall number, or category</label>
+                <input id="StallSearchInput"
+                       name="searchQuery"
+                       type="search"
+                       value="@Model.SearchQuery"
+                       placeholder="Search stalls, stall numbers, or categories..."
+                       autocomplete="off"
+                       class="form-control se-search-input"
+                       data-se-live-search />
+                <button type="button"
+                        class="se-search-clear @(string.IsNullOrWhiteSpace(Model.SearchQuery) ? "d-none" : "")"
+                        aria-label="Clear search"
+                        data-se-clear-search>
+                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                </button>
+            </form>
 
-                        <div class="col">
-                            <article class="se-stall-card h-100 d-flex flex-column">
-                                <div class="position-relative flex-grow-1">
-                                    <div class="se-stall-thumb">
-                                        @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
-                                        {
-                                            <img src="@item.ImageUrl"
-                                                 alt="@item.Name"
-                                                 class="se-stall-thumb-img"
-                                                 loading="lazy" />
-                                        }
-                                        else
-                                        {
-                                            <div class="se-stall-thumb-placeholder" aria-hidden="true">
-                                                <i class="bi bi-image"></i>
-                                            </div>
-                                        }
+            <div id="se-stall-results">
+                @if (!Model.Stalls.Any())
+                {
+                    <div class="se-empty-state text-center">
+                        <i class="bi bi-shop se-empty-icon" aria-hidden="true"></i>
+                        @if (!string.IsNullOrWhiteSpace(Model.SearchQuery) && Model.HasActiveFilters)
+                        {
+                            <p class="mb-3 fw-bold text-dark">No stalls match "@Model.SearchQuery" with your selected filters.</p>
+                            <div class="d-inline-flex flex-wrap justify-content-center gap-2">
+                                <a asp-action="Index"
+                                   asp-route-searchQuery="@Model.SearchQuery"
+                                   class="btn se-btn-outline btn-sm"
+                                   data-se-clear-filters>Clear filters</a>
+                                <a asp-action="Index" class="btn se-btn-outline btn-sm" data-se-clear-search>Clear search</a>
+                            </div>
+                        }
+                        else if (!string.IsNullOrWhiteSpace(Model.SearchQuery))
+                        {
+                            <p class="mb-3 fw-bold text-dark">No stalls match "@Model.SearchQuery".</p>
+                            <a asp-action="Index" class="btn se-btn-outline btn-sm" data-se-clear-search>Clear search</a>
+                        }
+                        else if (Model.HasActiveFilters)
+                        {
+                            <p class="mb-3 fw-bold text-dark">No stalls match your selected filters.</p>
+                            <a asp-action="Index" class="btn se-btn-outline btn-sm" data-se-clear-filters>Clear filters</a>
+                        }
+                        else
+                        {
+                            <p class="mb-0 fw-bold text-dark">No stalls available right now.</p>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-4">
+                        @foreach (var item in Model.Stalls)
+                        {
+                            var metaParts = new[] { item.Location, item.CuisineName }
+                                .Where(part => !string.IsNullOrWhiteSpace(part));
+                            var metaText = string.Join(" • ", metaParts);
 
-                                        @if (!string.IsNullOrWhiteSpace(item.StallNumber))
-                                        {
-                                            <span class="se-stall-badge">Stall @item.StallNumber</span>
-                                        }
-                                    </div>
-
-                                    <div class="se-stall-body">
-                                        <div class="d-flex align-items-center justify-content-between gap-2">
-                                            <h2 class="se-stall-name text-truncate mb-0 flex-grow-1" title="@item.Name">
-                                                <a asp-action="Details"
-                                                   asp-route-id="@item.Id"
-                                                   class="se-stall-link stretched-link text-decoration-none">
-                                                    @item.Name
-                                                </a>
-                                            </h2>
-
-                                            <div class="se-stall-rating flex-shrink-0 text-nowrap">
-                                                @if (item.AverageRating.HasValue)
-                                                {
-                                                    <i class="bi bi-star-fill se-stall-star" aria-hidden="true"></i>
-                                                    <span class="se-stall-rating-value">@item.AverageRating.Value.ToString("0.0")</span>
-                                                    <span class="text-muted">(@item.ReviewCount)</span>
-                                                }
-                                                else
-                                                {
-                                                    <span class="text-muted">No rating</span>
-                                                }
-                                            </div>
-                                        </div>
-
-                                        @if (!string.IsNullOrEmpty(metaText))
-                                        {
-                                            <div class="se-stall-meta text-truncate" title="@metaText">@metaText</div>
-                                        }
-
-                                        <div class="se-stall-price">
-                                            @if (item.StartingPrice.HasValue)
+                            <div class="col">
+                                <article class="se-stall-card h-100 d-flex flex-column">
+                                    <div class="position-relative flex-grow-1">
+                                        <div class="se-stall-thumb">
+                                            @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
                                             {
-                                                <span>Starts at ₱@item.StartingPrice.Value.ToString("N2")</span>
+                                                <img src="@item.ImageUrl"
+                                                     alt="@item.Name"
+                                                     class="se-stall-thumb-img"
+                                                     loading="lazy" />
                                             }
                                             else
                                             {
-                                                <span class="text-muted">No menu items yet</span>
+                                                <div class="se-stall-thumb-placeholder" aria-hidden="true">
+                                                    <i class="bi bi-image"></i>
+                                                </div>
+                                            }
+
+                                            @if (!string.IsNullOrWhiteSpace(item.StallNumber))
+                                            {
+                                                <span class="se-stall-badge">Stall @item.StallNumber</span>
                                             }
                                         </div>
 
-                                        @if (!string.IsNullOrWhiteSpace(item.FormattedOpeningHours))
-                                        {
-                                            <div class="mt-2">
-                                                <span class="se-stall-hours" title="@item.FormattedOpeningHours">
-                                                    <i class="bi bi-clock" aria-hidden="true"></i>
-                                                    <span class="text-truncate">@item.FormattedOpeningHours</span>
-                                                </span>
-                                            </div>
-                                        }
-                                    </div>
-                                </div>
+                                        <div class="se-stall-body">
+                                            <div class="d-flex align-items-center justify-content-between gap-2">
+                                                <h2 class="se-stall-name text-truncate mb-0 flex-grow-1" title="@item.Name">
+                                                    <a asp-action="Details"
+                                                       asp-route-id="@item.Id"
+                                                       class="se-stall-link stretched-link text-decoration-none">
+                                                        @item.Name
+                                                    </a>
+                                                </h2>
 
-                                @if (User.CanManage(item.OwnerId))
-                                {
-                                    <div class="se-stall-actions position-relative z-1 d-flex align-items-center flex-wrap gap-2 mt-2 pt-2">
-                                        <a asp-action="Edit" asp-route-id="@item.Id">Edit</a>
-                                        @if (User.IsInRole("Admin"))
-                                        {
-                                            <span class="text-muted" aria-hidden="true">·</span>
-                                            <a asp-action="Delete" asp-route-id="@item.Id">Delete</a>
-                                        }
-                                        <span class="text-muted" aria-hidden="true">·</span>
-                                        <a asp-controller="MenuItems" asp-action="Create">Add Menu Item</a>
+                                                <div class="se-stall-rating flex-shrink-0 text-nowrap">
+                                                    @if (item.AverageRating.HasValue)
+                                                    {
+                                                        <i class="bi bi-star-fill se-stall-star" aria-hidden="true"></i>
+                                                        <span class="se-stall-rating-value">@item.AverageRating.Value.ToString("0.0")</span>
+                                                        <span class="text-muted">(@item.ReviewCount)</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="text-muted">No rating</span>
+                                                    }
+                                                </div>
+                                            </div>
+
+                                            @if (!string.IsNullOrEmpty(metaText))
+                                            {
+                                                <div class="se-stall-meta text-truncate" title="@metaText">@metaText</div>
+                                            }
+
+                                            <div class="se-stall-price">
+                                                @if (item.StartingPrice.HasValue)
+                                                {
+                                                    <span>Starts at ₱@item.StartingPrice.Value.ToString("N2")</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted">No menu items yet</span>
+                                                }
+                                            </div>
+
+                                            @if (!string.IsNullOrWhiteSpace(item.FormattedOpeningHours))
+                                            {
+                                                <div class="mt-2">
+                                                    <span class="se-stall-hours" title="@item.FormattedOpeningHours">
+                                                        <i class="bi bi-clock" aria-hidden="true"></i>
+                                                        <span class="text-truncate">@item.FormattedOpeningHours</span>
+                                                    </span>
+                                                </div>
+                                            }
+                                        </div>
                                     </div>
-                                }
-                            </article>
-                        </div>
-                    }
-                </div>
-            }
+
+                                    @if (User.CanManage(item.OwnerId))
+                                    {
+                                        <div class="se-stall-actions position-relative z-1 d-flex align-items-center flex-wrap gap-2 mt-2 pt-2">
+                                            <a asp-action="Edit" asp-route-id="@item.Id">Edit</a>
+                                            @if (User.IsInRole("Admin"))
+                                            {
+                                                <span class="text-muted" aria-hidden="true">·</span>
+                                                <a asp-action="Delete" asp-route-id="@item.Id">Delete</a>
+                                            }
+                                            <span class="text-muted" aria-hidden="true">·</span>
+                                            <a asp-controller="MenuItems" asp-action="Create">Add Menu Item</a>
+                                        </div>
+                                    }
+                                </article>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
         </section>
     </div>
 }

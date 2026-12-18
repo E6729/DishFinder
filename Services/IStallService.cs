@@ -19,8 +19,8 @@ public interface IStallService
 }
 
 public sealed record StallFilterRequest(
+    string? SearchQuery,
     string? SortBy,
-    string? StallNumber,
     string? Location,
     List<int>? SelectedCuisines,
     decimal? MinPrice,
