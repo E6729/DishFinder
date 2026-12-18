@@ -4,21 +4,33 @@
     ViewData["Title"] = "Edit Stall";
 }
 
-<h1>Edit Stall</h1>
+<nav aria-label="Breadcrumb" class="mb-3">
+    <ol class="se-breadcrumb list-unstyled d-flex flex-wrap align-items-center gap-2 mb-0">
+        <li><a asp-action="Index">Discovery</a></li>
+        <li class="se-breadcrumb-sep" aria-hidden="true"><i class="bi bi-chevron-right"></i></li>
+        <li><a asp-action="Manage">Manage Stalls</a></li>
+        @if (!string.IsNullOrWhiteSpace(Model.Name))
+        {
+            <li class="se-breadcrumb-sep" aria-hidden="true"><i class="bi bi-chevron-right"></i></li>
+            <li><a asp-action="Dashboard" asp-route-id="@Model.Id">@Model.Name</a></li>
+        }
+        <li class="se-breadcrumb-sep" aria-hidden="true"><i class="bi bi-chevron-right"></i></li>
+        <li class="se-breadcrumb-current" aria-current="page">Edit</li>
+    </ol>
+</nav>
 
-<hr />
-<div class="row">
-    <div class="col-md-5">
-        <form asp-action="Edit" method="post" enctype="multipart/form-data">
-            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-            <input type="hidden" asp-for="Id" />
-            <partial name="_StallFormFields" model="Model" />
-            <div class="mb-3">
-                <button type="submit" class="btn btn-primary">Save</button>
-                <a asp-action="Index" class="btn btn-outline-secondary ms-2">Back to List</a>
-            </div>
-        </form>
-    </div>
+<h1 class="se-page-title mb-4">Edit Stall</h1>
+
+<div class="se-surface-card se-surface-card-narrow">
+    <form asp-action="Edit" method="post" enctype="multipart/form-data">
+        <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+        <input type="hidden" asp-for="Id" />
+        <partial name="_StallFormFields" model="Model" />
+        <div class="d-flex flex-wrap gap-2 mt-4">
+            <button type="submit" class="btn se-btn-accent">Save Changes</button>
+            <a asp-action="Dashboard" asp-route-id="@Model.Id" class="btn se-btn-outline">Cancel</a>
+        </div>
+    </form>
 </div>
 
 @section Scripts {
