@@ -1,0 +1,252 @@
+@using DishFinder.Extensions
+@using DishFinder.Models
+@model DishFinder.ViewModels.StallDashboardViewModel
+
+@{
+    ViewData["Title"] = $"{Model.Name} - Manage";
+    var metaParts = new[]
+    {
+        !string.IsNullOrWhiteSpace(Model.StallNumber) ? $"Stall {Model.StallNumber}" : null,
+        Model.Location,
+        Model.CuisineName
+    }.Where(part => !string.IsNullOrWhiteSpace(part));
+    var metaText = string.Join(" • ", metaParts);
+    var currentTabUrl = Url.Action("Dashboard", "Stalls", new { id = Model.StallId, tab = Model.ActiveTab });
+}
+
+<div class="mb-3">
+    <a asp-action="Manage" class="se-dashboard-back d-inline-flex align-items-center gap-1 text-decoration-none">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i>
+        <span>Back to Manage Stalls</span>
+    </a>
+</div>
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div class="d-flex align-items-center gap-3 se-dashboard-identity">
+        <div class="se-dashboard-thumb flex-shrink-0">
+            @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
+            {
+                <img src="@Model.ImageUrl" alt="@Model.Name" class="se-stall-thumb-img" />
+            }
+            else
+            {
+                <div class="se-dashboard-thumb-placeholder" aria-hidden="true">
+                    <i class="bi bi-image"></i>
+                </div>
+            }
+        </div>
+        <div class="se-dashboard-title-wrap">
+            <h1 class="se-page-title mb-0 text-truncate" title="@Model.Name">@Model.Name</h1>
+            @if (!string.IsNullOrEmpty(metaText))
+            {
+                <div class="se-stall-meta text-truncate" title="@metaText">@metaText</div>
+            }
+        </div>
+    </div>
+
+    <a asp-action="Details" asp-route-id="@Model.StallId" class="btn se-btn-outline d-inline-flex align-items-center gap-2">
+        <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
+        <span>View public page</span>
+    </a>
+</div>
+
+<nav class="se-dashboard-tabs d-flex align-items-center mb-4" aria-label="Stall management sections">
+    <a asp-action="Dashboard"
+       asp-route-id="@Model.StallId"
+       asp-route-tab="menu"
+       class="se-dashboard-tab @(Model.ActiveTab == "menu" ? "is-active" : "")"
+       aria-current="@(Model.ActiveTab == "menu" ? "page" : null)">
+        <i class="bi bi-journal-text" aria-hidden="true"></i>
+        <span>Menu</span>
+        <span class="se-dashboard-count">@Model.MenuItemCount</span>
+    </a>
+    <a asp-action="Dashboard"
+       asp-route-id="@Model.StallId"
+       asp-route-tab="orders"
+       class="se-dashboard-tab @(Model.ActiveTab == "orders" ? "is-active" : "")"
+       aria-current="@(Model.ActiveTab == "orders" ? "page" : null)">
+        <i class="bi bi-inbox" aria-hidden="true"></i>
+        <span>Incoming Orders</span>
+        <span class="se-dashboard-count">@Model.OrderCount</span>
+    </a>
+    <a asp-action="Dashboard"
+       asp-route-id="@Model.StallId"
+       asp-route-tab="settings"
+       class="se-dashboard-tab @(Model.ActiveTab == "settings" ? "is-active" : "")"
+       aria-current="@(Model.ActiveTab == "settings" ? "page" : null)">
+        <i class="bi bi-gear" aria-hidden="true"></i>
+        <span>Stall Settings</span>
+    </a>
+</nav>
+
+@if (Model.ActiveTab == "menu")
+{
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <h2 class="se-filter-heading mb-0">Menu Items</h2>
+        <a asp-controller="MenuItems" asp-action="Create" class="btn se-btn-accent d-inline-flex align-items-center gap-1">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i>
+            <span>Add Menu Item</span>
+        </a>
+    </div>
+
+    @if (!Model.MenuItems.Any())
+    {
+        <div class="se-empty-state text-center">
+            <i class="bi bi-journal-text se-empty-icon" aria-hidden="true"></i>
+            <p class="mb-2 fw-bold text-dark">No menu items yet for this stall.</p>
+            <a asp-controller="MenuItems" asp-action="Create" class="btn se-btn-accent btn-sm">Add Menu Item</a>
+        </div>
+    }
+    else
+    {
+        <div class="row row-cols-1 row-cols-md-2 g-3">
+            @foreach (var item in Model.MenuItems)
+            {
+                <div class="col">
+                    <article class="se-menu-card @(!item.IsAvailable ? "is-sold-out" : "") h-100 d-flex flex-column">
+                        <div class="d-flex align-items-stretch justify-content-between gap-3 flex-grow-1">
+                            <div class="se-menu-info flex-grow-1 d-flex flex-column">
+                                <h3 class="se-menu-name text-truncate mb-0" title="@item.Name">@item.Name</h3>
+
+                                <div class="d-flex align-items-center gap-2 mt-1">
+                                    <span class="se-menu-price">₱@item.Price.ToString("N2")</span>
+                                    @if (!item.IsAvailable)
+                                    {
+                                        <span class="se-menu-status">Sold out</span>
+                                    }
+                                </div>
+
+                                @if (!string.IsNullOrWhiteSpace(item.Description))
+                                {
+                                    <p class="se-menu-desc mb-0 mt-1" title="@item.Description">@item.Description</p>
+                                }
+                            </div>
+
+                            <div class="se-menu-thumb-wrap flex-shrink-0 align-self-center">
+                                <div class="se-menu-thumb">
+                                    @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
+                                    {
+                                        <img src="@item.ImageUrl"
+                                             alt="@item.Name"
+                                             class="se-menu-thumb-img"
+                                             loading="lazy" />
+                                    }
+                                    else
+                                    {
+                                        <div class="se-menu-thumb-placeholder" aria-hidden="true">
+                                            <i class="bi bi-image"></i>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="se-stall-actions d-flex align-items-center flex-wrap gap-2 mt-3 pt-2">
+                            <form asp-controller="MenuItems" asp-action="ToggleAvailability" method="post" class="d-inline">
+                                <input type="hidden" name="id" value="@item.Id" />
+                                <input type="hidden" name="returnUrl" value="@currentTabUrl" />
+                                <button type="submit" class="se-menu-action-btn">
+                                    @(item.IsAvailable ? "Mark Sold Out" : "Mark Available")
+                                </button>
+                            </form>
+                            <span class="text-muted" aria-hidden="true">·</span>
+                            <a asp-controller="MenuItems" asp-action="Edit" asp-route-id="@item.Id">Edit</a>
+                            <span class="text-muted" aria-hidden="true">·</span>
+                            <a asp-controller="MenuItems" asp-action="Delete" asp-route-id="@item.Id">Delete</a>
+                        </div>
+                    </article>
+                </div>
+            }
+        </div>
+    }
+}
+else if (Model.ActiveTab == "orders")
+{
+    <h2 class="se-filter-heading mb-3">Incoming Orders</h2>
+
+    @if (!Model.Orders.Any())
+    {
+        <div class="se-empty-state text-center">
+            <i class="bi bi-inbox se-empty-icon" aria-hidden="true"></i>
+            <p class="mb-0 fw-bold text-dark">You haven't received an order for this stall yet.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th>Date Ordered</th>
+                        <th>Customer Name</th>
+                        <th>Contact</th>
+                        <th>Menu Items</th>
+                        <th>Total</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var order in Model.Orders)
+                    {
+                        var nextStatuses = OrderStatus.GetAllowedNextStatuses(order.Status);
+                        <tr>
+                            <td class="text-nowrap">@order.OrderDate.ToManilaTimeString()</td>
+                            <td>@order.CustomerName</td>
+                            <td class="text-nowrap">@order.CustomerPhone</td>
+                            <td>
+                                @foreach (var line in order.OrderItems)
+                                {
+                                    <div>@line.Quantity × @line.ItemName</div>
+                                }
+                            </td>
+                            <td class="text-nowrap">₱@order.Total.ToString("N2")</td>
+                            <td>
+                                <div>@order.Status</div>
+                                @if (nextStatuses.Count > 0)
+                                {
+                                    <form asp-controller="Orders" asp-action="UpdateStatus" method="post" class="d-flex gap-2 mt-1">
+                                        <input type="hidden" name="id" value="@order.Id" />
+                                        <input type="hidden" name="returnUrl" value="@currentTabUrl" />
+                                        <select name="status" class="form-select form-select-sm se-filter-input">
+                                            @foreach (var next in nextStatuses)
+                                            {
+                                                <option value="@next">@next</option>
+                                            }
+                                        </select>
+                                        <button type="submit" class="btn se-btn-accent btn-sm">Update</button>
+                                    </form>
+                                }
+                            </td>
+                            <td>
+                                <a asp-controller="Orders" asp-action="Details" asp-route-id="@order.Id">Details</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}
+else if (Model.ActiveTab == "settings" && Model.SettingsForm != null)
+{
+    <div class="se-dashboard-settings-card">
+        <h2 class="se-filter-heading mb-3">Stall Settings</h2>
+        <form asp-action="Edit" asp-route-id="@Model.StallId" method="post" enctype="multipart/form-data">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <input type="hidden" name="Id" value="@Model.StallId" />
+            <input type="hidden" name="returnUrl" value="@currentTabUrl" />
+            <partial name="_StallFormFields" model="Model.SettingsForm" />
+            <div class="mt-3">
+                <button type="submit" class="btn se-btn-accent">Save Changes</button>
+            </div>
+        </form>
+    </div>
+}
+
+@section Scripts {
+    @if (Model.ActiveTab == "settings")
+    {
+        <partial name="_ValidationScriptsPartial" />
+    }
+}

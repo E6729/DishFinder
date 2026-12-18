@@ -35,6 +35,15 @@
             {
                 <li><hr class="dropdown-divider se-dropdown-divider" /></li>
                 <li class="se-dropdown-section-label">Manage</li>
+                @if (User.IsInRole("Vendor"))
+                {
+                    <li>
+                        <a class="dropdown-item se-dropdown-item" asp-area="" asp-controller="Stalls" asp-action="Manage">
+                            <span class="se-dropdown-icon" aria-hidden="true"><i class="bi bi-shop"></i></span>
+                            <span>Manage Stalls</span>
+                        </a>
+                    </li>
+                }
                 <li>
                     <a class="dropdown-item se-dropdown-item" asp-area="" asp-controller="Orders" asp-action="Incoming">
                         <span class="se-dropdown-icon" aria-hidden="true"><i class="bi bi-inbox"></i></span>

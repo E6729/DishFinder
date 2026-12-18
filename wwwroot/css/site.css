@@ -1340,3 +1340,134 @@ select.se-filter-input {
     height: 88px;
   }
 }
+
+/* Stall management dashboard */
+.se-dashboard-back {
+  color: var(--se-text-muted);
+  font-family: var(--se-font-secondary);
+  font-size: 0.85rem;
+  font-weight: 500;
+  transition: color 0.15s ease;
+}
+
+.se-dashboard-back:hover {
+  color: var(--se-text);
+}
+
+.se-dashboard-thumb {
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  overflow: hidden;
+  background-color: #f3f4f6;
+  border: 1px solid var(--se-border);
+}
+
+.se-dashboard-thumb-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #b0b5bc;
+  font-size: 1.5rem;
+}
+
+.se-dashboard-identity,
+.se-dashboard-title-wrap {
+  min-width: 0;
+}
+
+.se-dashboard-tabs {
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--se-border-strong);
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.se-dashboard-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--se-radius) var(--se-radius) 0 0;
+  color: var(--se-text-muted);
+  font-family: var(--se-font);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.se-dashboard-tab i {
+  display: inline-flex;
+  align-items: center;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.se-dashboard-tab::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background-color: #c8c8c8;
+  transform: scaleX(0);
+  transform-origin: center;
+  opacity: 0;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease;
+}
+
+.se-dashboard-tab:hover {
+  background-color: var(--se-hover-bg);
+  color: var(--se-text);
+}
+
+.se-dashboard-tab:hover::after {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+.se-dashboard-tab.is-active {
+  color: var(--se-text);
+}
+
+.se-dashboard-tab.is-active::after {
+  background-color: var(--se-text);
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+.se-dashboard-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.35rem;
+  height: 1.25rem;
+  padding: 0 0.38rem;
+  border-radius: 999px;
+  background-color: #f3f4f6;
+  color: var(--se-text-muted);
+  font-family: var(--se-font-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.se-dashboard-tab.is-active .se-dashboard-count {
+  background-color: var(--se-accent-soft);
+  color: var(--se-accent);
+}
+
+.se-dashboard-settings-card {
+  max-width: 600px;
+  padding: 1.5rem;
+  border: 1px solid var(--se-border-strong);
+  border-radius: var(--se-radius-lg);
+  background-color: #ffffff;
+}

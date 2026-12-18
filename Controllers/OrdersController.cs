@@ -61,7 +61,7 @@ namespace DishFinder.Controllers
 
         [HttpPost, ValidateAntiForgeryToken]
         [Authorize(Roles = "Vendor,Admin")]
-        public async Task<IActionResult> UpdateStatus(int id, string status)
+        public async Task<IActionResult> UpdateStatus(int id, string status, string? returnUrl = null)
         {
             var result = await _orderService.UpdateOrderStatusAsync(
                 id,
@@ -79,9 +79,17 @@ namespace DishFinder.Controllers
                 case OrderStatusUpdateOutcome.InvalidTransition:
                 case OrderStatusUpdateOutcome.Failed:
                     TempData["Error"] = result.Message;
+                    if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+                    {
+                        return LocalRedirect(returnUrl);
+                    }
                     return RedirectToAction(nameof(Incoming));
                 default:
                     TempData["Success"] = result.Message;
+                    if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+                    {
+                        return LocalRedirect(returnUrl);
+                    }
                     return RedirectToAction(nameof(Incoming));
             }
         }

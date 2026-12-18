@@ -1,0 +1,65 @@
+@model DishFinder.ViewModels.ManageStallsViewModel
+
+@{
+    ViewData["Title"] = "Manage Stalls";
+}
+
+<div class="mb-4">
+    <h1 class="se-page-title mb-1">Manage Stalls</h1>
+    <p class="text-muted mb-0">Select a stall to manage.</p>
+</div>
+
+@if (!Model.Stalls.Any())
+{
+    <div class="se-empty-state text-center">
+        <i class="bi bi-shop se-empty-icon" aria-hidden="true"></i>
+        <p class="mb-0 fw-bold text-dark">No stall assigned yet.</p>
+    </div>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">
+        @foreach (var item in Model.Stalls)
+        {
+            <div class="col">
+                <article class="se-stall-card position-relative h-100">
+                    <div class="se-stall-thumb">
+                        @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
+                        {
+                            <img src="@item.ImageUrl"
+                                 alt="@item.Name"
+                                 class="se-stall-thumb-img"
+                                 loading="lazy" />
+                        }
+                        else
+                        {
+                            <div class="se-stall-thumb-placeholder" aria-hidden="true">
+                                <i class="bi bi-image"></i>
+                            </div>
+                        }
+
+                        @if (!string.IsNullOrWhiteSpace(item.StallNumber))
+                        {
+                            <span class="se-stall-badge">Stall @item.StallNumber</span>
+                        }
+                    </div>
+
+                    <div class="se-stall-body">
+                        <h2 class="se-stall-name text-truncate mb-0" title="@item.Name">
+                            <a asp-action="Dashboard"
+                               asp-route-id="@item.Id"
+                               class="se-stall-link stretched-link text-decoration-none">
+                                @item.Name
+                            </a>
+                        </h2>
+
+                        @if (!string.IsNullOrWhiteSpace(item.Location))
+                        {
+                            <div class="se-stall-meta text-truncate" title="@item.Location">@item.Location</div>
+                        }
+                    </div>
+                </article>
+            </div>
+        }
+    </div>
+}

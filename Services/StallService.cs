@@ -356,6 +356,124 @@ public class StallService : IStallService
         return new StallIndexResult(viewModel, vendorHasNoStall);
     }
 
+    public async Task<ManageStallsViewModel> GetManagedStallsAsync(string userId)
+    {
+        if (string.IsNullOrEmpty(userId))
+        {
+            return new ManageStallsViewModel();
+        }
+
+        // Always filter by the signed-in owner's ID on the server
+        var stalls = await _context.Stalls
+            .AsNoTracking()
+            .Where(s => s.IsActive && s.OwnerId == userId)
+            .OrderBy(s => s.Name)
+            .ThenBy(s => s.Id)
+            .Select(s => new ManagedStallItemViewModel
+            {
+                Id = s.Id,
+                Name = s.Name,
+                ImageUrl = s.ImageUrl,
+                StallNumber = s.StallNumber,
+                Location = s.Location
+            })
+            .ToListAsync();
+
+        return new ManageStallsViewModel { Stalls = stalls };
+    }
+
+    public async Task<StallDashboardLoadResult> GetStallDashboardAsync(
+        int id,
+        string? tab,
+        string? userId,
+        bool isAdmin,
+        bool isVendor)
+    {
+        var stall = await _context.Stalls
+            .AsNoTracking()
+            .Include(s => s.Cuisine)
+            .FirstOrDefaultAsync(s => s.Id == id);
+
+        if (stall == null || !stall.IsActive)
+        {
+            return new StallDashboardLoadResult(StallAccessStatus.NotFound);
+        }
+
+        if (!CanManage(stall.OwnerId, userId, isAdmin, isVendor))
+        {
+            return new StallDashboardLoadResult(StallAccessStatus.Forbidden);
+        }
+
+        var normalizedTab = tab?.ToLowerInvariant() switch
+        {
+            "orders" => "orders",
+            "settings" => "settings",
+            _ => "menu"
+        };
+
+        var model = new StallDashboardViewModel
+        {
+            StallId = stall.Id,
+            Name = stall.Name,
+            ImageUrl = stall.ImageUrl,
+            StallNumber = stall.StallNumber,
+            Location = stall.Location,
+            CuisineName = stall.Cuisine?.Name,
+            ActiveTab = normalizedTab,
+            MenuItemCount = await _context.MenuItems.AsNoTracking().CountAsync(m => m.StallId == stall.Id),
+            OrderCount = await _context.Orders.AsNoTracking().CountAsync(o => o.StallId == stall.Id)
+        };
+
+        if (normalizedTab == "menu")
+        {
+            model.MenuItems = await _context.MenuItems
+                .AsNoTracking()
+                .Where(m => m.StallId == stall.Id)
+                .OrderByDescending(m => m.IsAvailable)
+                .ThenBy(m => m.Name)
+                .Select(m => new DashboardMenuItemViewModel
+                {
+                    Id = m.Id,
+                    Name = m.Name,
+                    Price = m.Price,
+                    Description = m.Description,
+                    IsAvailable = m.IsAvailable,
+                    ImageUrl = m.ImageUrl
+                })
+                .ToListAsync();
+        }
+        else if (normalizedTab == "orders")
+        {
+            model.Orders = await _context.Orders
+                .AsNoTracking()
+                .Where(o => o.StallId == stall.Id)
+                .Include(o => o.OrderItems)
+                .OrderByDescending(o => o.OrderDate)
+                .ToListAsync();
+        }
+        else if (normalizedTab == "settings")
+        {
+            var form = new StallFormViewModel
+            {
+                Id = stall.Id,
+                Name = stall.Name,
+                Description = stall.Description,
+                StallNumber = stall.StallNumber,
+                Location = stall.Location,
+                CuisineId = stall.CuisineId,
+                OwnerId = stall.OwnerId,
+                ImageUrl = stall.ImageUrl,
+                OpeningTime = stall.OpeningTime,
+                ClosingTime = stall.ClosingTime,
+                SelectedDays = ParseOperatingDays(stall.OperatingDays)
+            };
+            await PopulateFormOptionsAsync(form, isAdmin);
+            model.SettingsForm = form;
+        }
+
+        return new StallDashboardLoadResult(StallAccessStatus.Found, model);
+    }
+
     public async Task<StallAccessResult> GetStallDetailsAsync(int id, string? userId, bool isAdmin, bool isVendor)
     {
         var stall = await _context.Stalls

@@ -48,6 +48,44 @@ public class StallsController : Controller
         return View(result.ViewModel);
     }
 
+    // GET: STALLS/Manage
+    [Authorize(Roles = "Vendor,Admin")]
+    public async Task<IActionResult> Manage()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId))
+        {
+            return Challenge();
+        }
+
+        var model = await _stallService.GetManagedStallsAsync(userId);
+        return View(model);
+    }
+
+    // GET: STALLS/Dashboard/5
+    [Authorize(Roles = "Vendor,Admin")]
+    public async Task<IActionResult> Dashboard(int? id, string? tab = "menu")
+    {
+        if (id == null)
+        {
+            return NotFound();
+        }
+
+        var result = await _stallService.GetStallDashboardAsync(
+            id.Value,
+            tab,
+            User.FindFirstValue(ClaimTypes.NameIdentifier),
+            User.IsInRole("Admin"),
+            User.IsInRole("Vendor"));
+
+        return result.Status switch
+        {
+            StallAccessStatus.NotFound => NotFound(),
+            StallAccessStatus.Forbidden => Forbid(),
+            _ => View(result.Model)
+        };
+    }
+
     // GET: STALLS/Details/5
     [AllowAnonymous]
     public async Task<IActionResult> Details(int? id)
@@ -123,7 +161,7 @@ public class StallsController : Controller
     // POST: STALLS/Edit/5
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int? id, StallFormViewModel model)
+    public async Task<IActionResult> Edit(int? id, StallFormViewModel model, string? returnUrl = null)
     {
         if (id == null || id != model.Id) return NotFound();
 
@@ -151,6 +189,10 @@ public class StallsController : Controller
                 return Forbid();
             case StallMutationOutcome.Succeeded:
                 TempData["Success"] = $"Stall \"{model.Name}\" was updated.";
+                if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+                {
+                    return LocalRedirect(returnUrl);
+                }
                 return RedirectToAction(nameof(Index));
             default:
                 ApplyValidationErrors(result.ValidationErrors);

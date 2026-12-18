@@ -9,6 +9,8 @@ namespace DishFinder.Services;
 public interface IStallService
 {
     Task<StallIndexResult> GetStallsIndexAsync(StallFilterRequest filter, string? userId, bool isAdmin, bool isVendor);
+    Task<ManageStallsViewModel> GetManagedStallsAsync(string userId);
+    Task<StallDashboardLoadResult> GetStallDashboardAsync(int id, string? tab, string? userId, bool isAdmin, bool isVendor);
     Task<StallAccessResult> GetStallDetailsAsync(int id, string? userId, bool isAdmin, bool isVendor);
     Task PopulateFormOptionsAsync(StallFormViewModel model, bool isAdmin);
     Task<StallMutationResult> CreateStallAsync(StallFormViewModel model, bool baseModelStateValid);
@@ -44,6 +46,10 @@ public sealed record StallAccessResult(
 public sealed record StallEditLoadResult(
     StallAccessStatus Status,
     StallFormViewModel? Model = null);
+
+public sealed record StallDashboardLoadResult(
+    StallAccessStatus Status,
+    StallDashboardViewModel? Model = null);
 
 public enum StallMutationOutcome
 {
