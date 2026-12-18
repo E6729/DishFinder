@@ -52,7 +52,7 @@ else
                                     <td class="text-end">
                                         <form asp-controller="Cart" asp-action="Delete" method="post" class="d-inline">
                                             <input type="hidden" name="MenuItemId" value="@item.MenuItemId" />
-                                            <button type="submit" class="btn se-btn-outline-danger btn-sm">Delete</button>
+                                            <button type="submit" class="btn se-btn-outline-danger btn-sm">Remove</button>
                                         </form>
                                     </td>
                                 </tr>
@@ -64,13 +64,13 @@ else
         </div>
 
         <div class="col-lg-4">
-            <aside class="se-surface-card">
+            <aside class="se-surface-card se-summary-sticky">
                 <h2 class="se-filter-heading mb-3">Order Summary</h2>
                 <div class="d-flex justify-content-between align-items-center text-muted small mb-2">
                     <span>Items</span>
                     <span>@totalItems @(totalItems == 1 ? "item" : "items")</span>
                 </div>
-                <hr class="my-3" />
+                <hr class="se-profile-divider my-3" />
                 <div class="d-flex justify-content-between align-items-center mb-4">
                     <span class="fw-bold text-dark">Total</span>
                     <span class="se-summary-total">₱@totalAmount.ToString("N2")</span>

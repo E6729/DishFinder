@@ -57,7 +57,10 @@
 
     <form asp-action="Delete" method="post" class="d-flex flex-wrap gap-2">
         <input type="hidden" asp-for="Id" />
-        <button type="submit" class="btn se-btn-accent">Delete Menu Item</button>
+        <button type="submit" class="btn se-btn-accent d-inline-flex align-items-center gap-2">
+            <i class="bi bi-trash" aria-hidden="true"></i>
+            <span>Delete Menu Item</span>
+        </button>
         <a asp-action="Index" class="btn se-btn-outline">Cancel</a>
     </form>
 </div>

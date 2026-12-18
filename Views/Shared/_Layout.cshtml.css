@@ -8,7 +8,18 @@ a.navbar-brand {
 }
 
 a {
-  color: #0077cc;
+  color: inherit;
+}
+
+.footer a {
+  color: var(--se-text-muted);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.footer a:hover {
+  color: var(--se-accent);
+  text-decoration: underline;
 }
 
 .btn-primary {

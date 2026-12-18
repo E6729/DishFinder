@@ -22,6 +22,8 @@
                                 && string.Equals(currentAction, "Index", StringComparison.OrdinalIgnoreCase);
         var isMenuActive = string.Equals(currentController, "MenuItems", StringComparison.OrdinalIgnoreCase)
                            && string.Equals(currentAction, "Index", StringComparison.OrdinalIgnoreCase);
+        var isCartActive = string.Equals(currentController, "Cart", StringComparison.OrdinalIgnoreCase)
+                           && string.Equals(currentAction, "Cart", StringComparison.OrdinalIgnoreCase);
     }
     <header class="se-header mb-4">
         <div class="container se-header-inner">
@@ -38,10 +40,11 @@
 
                 <div class="se-header-actions d-flex align-items-center">
                     <partial name="_LoginPartial" />
-                    <a class="se-cart-link d-inline-flex align-items-center justify-content-center text-decoration-none"
+                    <a class="se-cart-link d-inline-flex align-items-center justify-content-center text-decoration-none @(isCartActive ? "is-active" : "")"
                        asp-area="" asp-controller="Cart" asp-action="Cart"
-                       aria-label="Cart" title="Cart">
-                        <i class="bi bi-bag" aria-hidden="true"></i>
+                       aria-label="Cart" title="Cart"
+                       aria-current="@(isCartActive ? "page" : null)">
+                        <i class="bi @(isCartActive ? "bi-bag-fill" : "bi-bag")" aria-hidden="true"></i>
                     </a>
                 </div>
             </div>
@@ -65,18 +68,20 @@
         </div>
     </header>
     <div class="container">
-        <main id="se-main-content" role="main" class="pb-3">
+        <main id="se-main-content" role="main" class="pb-5">
             @if (TempData["Success"] is string successMessage && !string.IsNullOrWhiteSpace(successMessage))
             {
-                <div class="alert alert-success alert-dismissible fade show" role="alert">
-                    @successMessage
+                <div class="alert se-alert se-alert-success alert-dismissible fade show d-flex align-items-center gap-2" role="alert">
+                    <i class="bi bi-check-circle flex-shrink-0" aria-hidden="true"></i>
+                    <span>@successMessage</span>
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
             }
             @if (TempData["Error"] is string errorMessage && !string.IsNullOrWhiteSpace(errorMessage))
             {
-                <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                    @errorMessage
+                <div class="alert se-alert se-alert-danger alert-dismissible fade show d-flex align-items-center gap-2" role="alert">
+                    <i class="bi bi-exclamation-circle flex-shrink-0" aria-hidden="true"></i>
+                    <span>@errorMessage</span>
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
             }

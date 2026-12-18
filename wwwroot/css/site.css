@@ -23,8 +23,9 @@ html {
   }
 }
 
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+.btn:focus-visible, .btn-link.nav-link:focus-visible, .form-control:focus-visible, .form-select:focus-visible, .form-check-input:focus-visible {
+  box-shadow: 0 0 0 0.16rem var(--se-accent-soft);
+  outline: none;
 }
 
 html {
@@ -244,7 +245,7 @@ p,
   color: var(--se-text);
 }
 
-.se-header .se-dropdown-divider {
+.se-dropdown-divider {
   margin: 0.45rem 0.75rem;
   border-color: #f0f0f0;
   opacity: 1;
@@ -315,7 +316,8 @@ p,
   line-height: 1;
 }
 
-.se-header .se-cart-link:hover {
+.se-header .se-cart-link:hover,
+.se-header .se-cart-link.is-active {
   background-color: var(--se-hover-bg);
   color: var(--se-text);
 }
@@ -460,7 +462,6 @@ p,
 .se-auth-tab.is-active {
   background-color: var(--se-accent);
   color: #ffffff;
-  box-shadow: 0 2px 6px rgba(200, 35, 51, 0.25);
 }
 
 /* Notched outlined floating label fields (label rests inside when empty, floats onto top border when focused/filled) */
@@ -803,6 +804,8 @@ p,
     top: 120px;
     max-height: calc(100vh - 140px);
     overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #d9d9d9 transparent;
     padding: 1.25rem;
     border: 1px solid var(--se-border-strong);
     border-radius: var(--se-radius-lg);
@@ -1000,6 +1003,7 @@ select.se-filter-input {
 
 .se-stall-link {
   color: inherit;
+  transition: color 0.15s ease;
 }
 
 .se-stall-link:hover {
@@ -1189,6 +1193,7 @@ select.se-filter-input {
 
 .se-menu-link {
   color: inherit;
+  transition: color 0.15s ease;
 }
 
 .se-menu-link:hover {
@@ -2026,4 +2031,86 @@ select.se-filter-input {
 .se-card-dropdown-danger:active {
   background-color: var(--se-accent-soft);
   color: var(--se-accent-hover);
+}
+
+/* Flat flash alerts */
+.se-alert {
+  padding: 0.75rem 2.75rem 0.75rem 1rem;
+  border-radius: var(--se-radius);
+  font-family: var(--se-font-secondary);
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.se-alert-success {
+  border: 1px solid rgba(25, 135, 84, 0.25);
+  background-color: #f0faf4;
+  color: #146c43;
+}
+
+.se-alert-danger {
+  border: 1px solid rgba(200, 35, 51, 0.25);
+  background-color: #fdf2f3;
+  color: var(--se-accent);
+}
+
+.se-alert .btn-close {
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 0.65rem;
+  font-size: 0.7rem;
+}
+
+/* Tactile press feedback on interactive buttons */
+.se-btn-accent:not(:disabled):active,
+.se-btn-outline:not(:disabled):active,
+.se-btn-outline-danger:not(:disabled):active,
+.se-menu-add-btn:not(:disabled):active,
+.se-card-gear-btn:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+/* Keep digits aligned across live updates, totals, and tables */
+.se-stall-price,
+.se-stall-rating,
+.se-menu-price,
+.se-detail-price,
+.se-summary-total,
+.se-results-count,
+.se-dashboard-count,
+.se-filter-count,
+.se-table td {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom file input button */
+.se-filter-input[type="file"]::file-selector-button {
+  margin: -0.45rem 0.75rem -0.45rem -0.7rem;
+  padding: 0.45rem 0.85rem;
+  border: none;
+  border-right: 1px solid var(--se-border-strong);
+  background-color: #f7f7f7;
+  color: var(--se-text);
+  font-family: var(--se-font);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.se-filter-input[type="file"]::file-selector-button:hover {
+  background-color: #ececec;
+}
+
+.se-inline-icon {
+  font-size: 0.82em;
+  opacity: 0.85;
+  flex-shrink: 0;
+}
+
+@media (min-width: 992px) {
+  .se-summary-sticky {
+    position: sticky;
+    top: 120px;
+  }
 }

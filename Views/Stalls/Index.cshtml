@@ -263,7 +263,7 @@ else
                                             else
                                             {
                                                 <div class="se-stall-thumb-placeholder" aria-hidden="true">
-                                                    <i class="bi bi-image"></i>
+                                                    <i class="bi bi-shop"></i>
                                                 </div>
                                             }
 
@@ -282,7 +282,7 @@ else
                                                         aria-expanded="false"
                                                         aria-label="Manage @item.Name"
                                                         title="Manage stall">
-                                                    <i class="bi bi-gear" aria-hidden="true"></i>
+                                                    <i class="bi bi-three-dots" aria-hidden="true"></i>
                                                 </button>
                                                 <ul class="dropdown-menu dropdown-menu-end se-card-dropdown-menu">
                                                     <li>
@@ -333,12 +333,19 @@ else
 
                                             @if (!string.IsNullOrEmpty(metaText))
                                             {
-                                                <div class="se-stall-meta text-truncate" title="@metaText">@metaText</div>
+                                                <div class="se-stall-meta d-flex align-items-center gap-1" title="@metaText">
+                                                    @if (!string.IsNullOrWhiteSpace(item.Location))
+                                                    {
+                                                        <i class="bi bi-geo-alt se-inline-icon" aria-hidden="true"></i>
+                                                    }
+                                                    <span class="text-truncate">@metaText</span>
+                                                </div>
                                             }
 
-                                            <div class="se-stall-price">
+                                            <div class="se-stall-price d-flex align-items-center gap-1">
                                                 @if (item.StartingPrice.HasValue)
                                                 {
+                                                    <i class="bi bi-tag se-inline-icon" aria-hidden="true"></i>
                                                     <span>Starts at ₱@item.StartingPrice.Value.ToString("N2")</span>
                                                 }
                                                 else
