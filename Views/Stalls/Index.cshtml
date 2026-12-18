@@ -283,18 +283,14 @@ else
                                                     </a>
                                                 </h2>
 
-                                                <div class="se-stall-rating flex-shrink-0 text-nowrap">
-                                                    @if (item.AverageRating.HasValue)
-                                                    {
+                                                @if (item.AverageRating.HasValue)
+                                                {
+                                                    <div class="se-stall-rating flex-shrink-0 text-nowrap">
                                                         <i class="bi bi-star-fill se-stall-star" aria-hidden="true"></i>
                                                         <span class="se-stall-rating-value">@item.AverageRating.Value.ToString("0.0")</span>
                                                         <span class="text-muted">(@item.ReviewCount)</span>
-                                                    }
-                                                    else
-                                                    {
-                                                        <span class="text-muted">No rating</span>
-                                                    }
-                                                </div>
+                                                    </div>
+                                                }
                                             </div>
 
                                             @if (!string.IsNullOrEmpty(metaText))

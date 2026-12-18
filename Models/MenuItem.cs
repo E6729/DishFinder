@@ -12,6 +12,11 @@ namespace DishFinder.Models
         public decimal Price { get; set; }
         public string? Description { get; set; }
         public bool IsAvailable { get; set; } = true;
+
+        // Matches the ImageUrl naming on the picture-property branch
+        [StringLength(500)]
+        public string? ImageUrl { get; set; }
+
         public int? StallId { get; set; }
 
         public Stall? Stall { get; set; }

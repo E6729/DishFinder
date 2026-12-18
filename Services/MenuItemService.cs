@@ -10,11 +10,84 @@ namespace DishFinder.Services;
 /// </summary>
 public class MenuItemService : IMenuItemService
 {
-    private readonly DishFinderDbContext _context;
+    private const long MaxImageBytes = 2 * 1024 * 1024;
+    private const string MenuItemImagesPrefix = "/images/menuitems/";
+    private static readonly string[] AllowedImageExtensions = { ".jpg", ".jpeg", ".png", ".webp" };
 
-    public MenuItemService(DishFinderDbContext context)
+    private readonly DishFinderDbContext _context;
+    private readonly IWebHostEnvironment _environment;
+
+    public MenuItemService(DishFinderDbContext context, IWebHostEnvironment environment)
     {
         _context = context;
+        _environment = environment;
+    }
+
+    private static string? ValidateImageFile(IFormFile? file)
+    {
+        if (file == null)
+        {
+            return null;
+        }
+
+        if (file.Length == 0)
+        {
+            return "The uploaded image file is empty.";
+        }
+
+        if (file.Length > MaxImageBytes)
+        {
+            return "Menu item image must be 2 MB or smaller.";
+        }
+
+        var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+        if (!AllowedImageExtensions.Contains(extension, StringComparer.Ordinal))
+        {
+            return "Only JPG, PNG, and WEBP images are allowed.";
+        }
+
+        if (!file.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Please upload a valid image file.";
+        }
+
+        return null;
+    }
+
+    private async Task<string> SaveImageFileAsync(IFormFile file)
+    {
+        var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+        var fileName = $"{Guid.NewGuid():N}{extension}";
+        var folderPath = Path.Combine(_environment.WebRootPath, "images", "menuitems");
+        Directory.CreateDirectory(folderPath);
+
+        var fullPath = Path.Combine(folderPath, fileName);
+        await using var stream = new FileStream(fullPath, FileMode.Create);
+        await file.CopyToAsync(stream);
+
+        return MenuItemImagesPrefix + fileName;
+    }
+
+    private void DeleteImageFile(string? imageUrl)
+    {
+        if (string.IsNullOrWhiteSpace(imageUrl)
+            || !imageUrl.StartsWith(MenuItemImagesPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        // Use only the file name so a stored path can never escape wwwroot/images/menuitems
+        var fileName = Path.GetFileName(imageUrl);
+        if (string.IsNullOrWhiteSpace(fileName) || fileName == ".gitkeep")
+        {
+            return;
+        }
+
+        var fullPath = Path.Combine(_environment.WebRootPath, "images", "menuitems", fileName);
+        if (File.Exists(fullPath))
+        {
+            File.Delete(fullPath);
+        }
     }
 
     private static bool CanManage(string? ownerId, string? userId, bool isAdmin, bool isVendor)
@@ -163,14 +236,20 @@ public class MenuItemService : IMenuItemService
             assignedStallName = assignedStall.Name;
         }
 
-        if (baseModelStateValid)
+        var imageError = ValidateImageFile(model.ImageFile);
+        if (baseModelStateValid && imageError == null)
         {
+            var savedImageUrl = model.ImageFile != null
+                ? await SaveImageFileAsync(model.ImageFile)
+                : null;
+
             var menuItem = new MenuItem
             {
                 Name = model.Name,
                 Price = model.Price,
                 Description = model.Description,
                 IsAvailable = model.IsAvailable,
+                ImageUrl = savedImageUrl,
                 StallId = resolvedStallId
             };
             _context.Add(menuItem);
@@ -183,6 +262,7 @@ public class MenuItemService : IMenuItemService
             }
             catch (DbUpdateException)
             {
+                DeleteImageFile(savedImageUrl);
                 if (isAdmin)
                 {
                     model.StallOptions = await GetManageableStallOptionsAsync(userId, isAdmin: true, model.StallId);
@@ -206,7 +286,9 @@ public class MenuItemService : IMenuItemService
             model.AssignedStallName = assignedStallName;
         }
 
-        return new MenuItemMutationResult(MenuItemMutationOutcome.ValidationFailed);
+        return imageError != null
+            ? new MenuItemMutationResult(MenuItemMutationOutcome.ValidationFailed, imageError, nameof(model.ImageFile))
+            : new MenuItemMutationResult(MenuItemMutationOutcome.ValidationFailed);
     }
 
     public async Task<MenuItemEditLoadResult> GetEditFormAsync(int id, string? userId, bool isAdmin, bool isVendor)
@@ -233,6 +315,7 @@ public class MenuItemService : IMenuItemService
             Price = menuItem.Price,
             Description = menuItem.Description,
             IsAvailable = menuItem.IsAvailable,
+            ImageUrl = menuItem.ImageUrl,
             StallId = menuItem.StallId,
             AssignedStallName = menuItem.Stall.Name,
             StallOptions = isAdmin
@@ -282,8 +365,21 @@ public class MenuItemService : IMenuItemService
             model.StallId = existing.StallId;
         }
 
-        if (baseModelStateValid)
+        var imageError = ValidateImageFile(model.ImageFile);
+        if (baseModelStateValid && imageError == null)
         {
+            var oldImageUrl = existing.ImageUrl;
+            string? newImageUrl = null;
+            if (model.ImageFile != null)
+            {
+                newImageUrl = await SaveImageFileAsync(model.ImageFile);
+                existing.ImageUrl = newImageUrl;
+            }
+            else if (model.RemoveImage)
+            {
+                existing.ImageUrl = null;
+            }
+
             existing.Name = model.Name;
             existing.Price = model.Price;
             existing.Description = model.Description;
@@ -295,12 +391,18 @@ public class MenuItemService : IMenuItemService
             try
             {
                 await _context.SaveChangesAsync();
+                if (newImageUrl != null || model.RemoveImage)
+                {
+                    DeleteImageFile(oldImageUrl);
+                }
                 return new MenuItemMutationResult(
                     MenuItemMutationOutcome.Succeeded,
                     $"Menu item \"{existing.Name}\" was updated.");
             }
             catch (DbUpdateException ex)
             {
+                DeleteImageFile(newImageUrl);
+                model.ImageUrl = oldImageUrl;
                 if (isAdmin)
                 {
                     model.StallOptions = await GetManageableStallOptionsAsync(userId, isAdmin: true, model.StallId);
@@ -316,6 +418,8 @@ public class MenuItemService : IMenuItemService
             }
         }
 
+        // Keep the existing preview visible when returning validation errors
+        model.ImageUrl = existing.ImageUrl;
         if (isAdmin)
         {
             model.StallOptions = await GetManageableStallOptionsAsync(userId, isAdmin: true, model.StallId);
@@ -325,7 +429,9 @@ public class MenuItemService : IMenuItemService
             model.AssignedStallName = existing.Stall.Name;
         }
 
-        return new MenuItemMutationResult(MenuItemMutationOutcome.ValidationFailed);
+        return imageError != null
+            ? new MenuItemMutationResult(MenuItemMutationOutcome.ValidationFailed, imageError, nameof(model.ImageFile))
+            : new MenuItemMutationResult(MenuItemMutationOutcome.ValidationFailed);
     }
 
     public async Task<MenuItemMutationResult> ToggleAvailabilityAsync(int id, string? userId, bool isAdmin, bool isVendor)
@@ -413,10 +519,12 @@ public class MenuItemService : IMenuItemService
                 $"Menu item \"{menuItem.Name}\" has existing orders and cannot be deleted. Mark it as unavailable instead.");
         }
 
+        var imageToDelete = menuItem.ImageUrl;
         _context.MenuItems.Remove(menuItem);
         try
         {
             await _context.SaveChangesAsync();
+            DeleteImageFile(imageToDelete);
         }
         catch (DbUpdateConcurrencyException)
         {

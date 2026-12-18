@@ -62,7 +62,8 @@ public enum MenuItemMutationOutcome
 
 public sealed record MenuItemMutationResult(
     MenuItemMutationOutcome Outcome,
-    string? Message = null);
+    string? Message = null,
+    string? ValidationField = null);
 
 public enum MenuItemDeleteOutcome
 {

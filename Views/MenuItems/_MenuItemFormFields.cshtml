@@ -18,6 +18,26 @@
     <span asp-validation-for="Description" class="text-danger"></span>
 </div>
 
+<div class="mb-3">
+    <label asp-for="ImageFile" class="form-label">Menu Item Image</label>
+    @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
+    {
+        <div class="mb-2">
+            <img src="@Model.ImageUrl"
+                 alt="Current menu item image"
+                 class="img-thumbnail d-block mb-2"
+                 style="max-height: 140px; object-fit: cover;" />
+            <div class="form-check">
+                <input asp-for="RemoveImage" class="form-check-input" />
+                <label asp-for="RemoveImage" class="form-check-label">Remove current image</label>
+            </div>
+        </div>
+    }
+    <input asp-for="ImageFile" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control" />
+    <div class="form-text">Optional. JPG, PNG, or WEBP up to 2 MB.</div>
+    <span asp-validation-for="ImageFile" class="text-danger"></span>
+</div>
+
 <div class="form-check mb-3">
     <input asp-for="IsAvailable" class="form-check-input" />
     <label asp-for="IsAvailable" class="form-check-label">Available</label>

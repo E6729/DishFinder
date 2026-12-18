@@ -106,6 +106,10 @@ public class MenuItemsController : Controller
                 ModelState.AddModelError(string.Empty, result.Message ?? "Unable to save menu item.");
                 return View(model);
             default:
+                if (!string.IsNullOrEmpty(result.ValidationField) && !string.IsNullOrEmpty(result.Message))
+                {
+                    ModelState.AddModelError(result.ValidationField, result.Message);
+                }
                 return View(model);
         }
     }
@@ -169,6 +173,10 @@ public class MenuItemsController : Controller
                 ModelState.AddModelError(string.Empty, result.Message ?? "Unable to save menu item.");
                 return View(model);
             default:
+                if (!string.IsNullOrEmpty(result.ValidationField) && !string.IsNullOrEmpty(result.Message))
+                {
+                    ModelState.AddModelError(result.ValidationField, result.Message);
+                }
                 return View(model);
         }
     }
