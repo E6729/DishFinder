@@ -254,18 +254,19 @@ else
                         @foreach (var item in Model.Items)
                         {
                             var isOwnStall = !string.IsNullOrEmpty(currentUserId) && item.StallOwnerId == currentUserId;
-                            var hasStallNumber = !string.IsNullOrWhiteSpace(item.StallNumber);
-                            var fullTitle = hasStallNumber ? $"{item.Name} - Stall {item.StallNumber}" : item.Name;
+                            var stallLabel = string.IsNullOrWhiteSpace(item.StallNumber)
+                                ? item.StallName
+                                : $"{item.StallName} • Stall {item.StallNumber}";
 
                             <div class="col">
                                 <article class="se-menu-card @(!item.IsAvailable ? "is-sold-out" : "") h-100 d-flex flex-column">
                                     <div class="position-relative d-flex align-items-stretch justify-content-between gap-3 flex-grow-1">
                                         <div class="se-menu-info flex-grow-1 d-flex flex-column">
-                                            <h2 class="se-menu-name text-truncate mb-0" title="@fullTitle">
+                                            <h2 class="se-menu-name text-truncate mb-0" title="@item.Name">
                                                 <a asp-action="Details"
                                                    asp-route-id="@item.Id"
                                                    class="se-menu-link stretched-link text-decoration-none">
-                                                    @item.Name@if (hasStallNumber){<span class="se-menu-stall-num"> - Stall @item.StallNumber</span>}
+                                                    @item.Name
                                                 </a>
                                             </h2>
 
@@ -282,14 +283,14 @@ else
                                                 <p class="se-menu-desc mb-0 mt-1" title="@item.Description">@item.Description</p>
                                             }
 
-                                            @if (!string.IsNullOrWhiteSpace(item.StallName) && item.StallId.HasValue)
+                                            @if (!string.IsNullOrWhiteSpace(stallLabel) && item.StallId.HasValue)
                                             {
                                                 <div class="se-menu-stall text-truncate mt-auto pt-2">
                                                     <a asp-controller="Stalls"
                                                        asp-action="Details"
                                                        asp-route-id="@item.StallId.Value"
                                                        class="se-menu-stall-link position-relative z-1 text-decoration-none"
-                                                       title="@item.StallName">@item.StallName</a>
+                                                       title="@stallLabel">@stallLabel</a>
                                                 </div>
                                             }
                                         </div>

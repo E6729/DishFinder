@@ -28,6 +28,21 @@ namespace DishFinder.Models
                 .HasIndex(s => s.StallNumber)
                 .IsUnique()
                 .HasFilter("[StallNumber] IS NOT NULL AND [IsActive] = 1");
+
+            // Explicit main-category FK so it stays distinct from the SubTags many-to-many join table
+            modelBuilder.Entity<Stall>()
+                .HasOne(s => s.Cuisine)
+                .WithMany(c => c.Stalls)
+                .HasForeignKey(s => s.CuisineId);
+
+            modelBuilder.Entity<Stall>()
+                .HasMany(s => s.SubTags)
+                .WithMany()
+                .UsingEntity<Dictionary<string, object>>(
+                    "StallSubTags",
+                    j => j.HasOne<Cuisine>().WithMany().HasForeignKey("CuisineId").OnDelete(DeleteBehavior.Restrict),
+                    j => j.HasOne<Stall>().WithMany().HasForeignKey("StallId").OnDelete(DeleteBehavior.Cascade),
+                    j => j.HasKey("StallId", "CuisineId"));
             modelBuilder.Entity<MenuItem>().Property(m => m.Price).HasPrecision(18, 2);
             modelBuilder.Entity<OrderItem>().Property(oi => oi.UnitPrice).HasPrecision(18, 2);
 

@@ -615,3 +615,55 @@ document.addEventListener("click", (event) => {
         }
     });
 })();
+
+// Cap stall sub-category checkboxes (max 4) and exclude the currently selected main category
+(function () {
+    function syncSubTags(form) {
+        const group = form.querySelector("[data-se-subtags-group]");
+        if (!group) return;
+        const max = Number(group.getAttribute("data-se-max-subtags")) || 4;
+        const mainSelect = form.querySelector("[data-se-main-category]");
+        const mainValue = mainSelect instanceof HTMLSelectElement ? mainSelect.value : "";
+        const boxes = Array.from(group.querySelectorAll("[data-se-subtag-checkbox]"))
+            .filter((el) => el instanceof HTMLInputElement);
+
+        boxes.forEach((box) => {
+            if (mainValue && box.value === mainValue) {
+                box.checked = false;
+            }
+        });
+
+        const checkedCount = boxes.filter((box) => box.checked).length;
+        boxes.forEach((box) => {
+            const isMain = Boolean(mainValue && box.value === mainValue);
+            box.disabled = isMain || (!box.checked && checkedCount >= max);
+        });
+
+        const counter = group.querySelector("[data-se-subtags-count]");
+        if (counter) {
+            counter.textContent = `${checkedCount} / ${max} selected`;
+        }
+    }
+
+    document.addEventListener("change", (event) => {
+        const target = event.target instanceof Element ? event.target : null;
+        if (!target) return;
+        if (target.matches("[data-se-main-category], [data-se-subtag-checkbox]")) {
+            const form = target.closest("form");
+            if (form) syncSubTags(form);
+        }
+    });
+
+    const init = () => {
+        document.querySelectorAll("[data-se-subtags-group]").forEach((group) => {
+            const form = group.closest("form");
+            if (form) syncSubTags(form);
+        });
+    };
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", init);
+    } else {
+        init();
+    }
+})();

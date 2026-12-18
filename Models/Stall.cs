@@ -15,6 +15,7 @@ namespace DishFinder.Models
 
         public int? CuisineId { get; set; }
         public Cuisine? Cuisine { get; set; }
+        public List<Cuisine> SubTags { get; set; } = new();
 
         public List<MenuItem> MenuItems { get; set; } = new();
 

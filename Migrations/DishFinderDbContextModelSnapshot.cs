@@ -598,6 +598,21 @@ namespace DishFinder.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("StallSubTags", b =>
+                {
+                    b.Property<int>("StallId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CuisineId")
+                        .HasColumnType("int");
+
+                    b.HasKey("StallId", "CuisineId");
+
+                    b.HasIndex("CuisineId");
+
+                    b.ToTable("StallSubTags");
+                });
+
             modelBuilder.Entity("DishFinder.Models.MenuItem", b =>
                 {
                     b.HasOne("DishFinder.Models.Stall", "Stall")
@@ -703,6 +718,21 @@ namespace DishFinder.Migrations
                     b.HasOne("DishFinder.Data.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("StallSubTags", b =>
+                {
+                    b.HasOne("DishFinder.Models.Cuisine", null)
+                        .WithMany()
+                        .HasForeignKey("CuisineId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DishFinder.Models.Stall", null)
+                        .WithMany()
+                        .HasForeignKey("StallId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

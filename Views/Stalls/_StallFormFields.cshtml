@@ -42,11 +42,42 @@ else
 }
 
 <div class="mb-3">
-    <label asp-for="CuisineId" class="form-label">Cuisine</label>
-    <select asp-for="CuisineId" class="form-select" asp-items="Model.CuisineOptions">
-        <option value="">-- Select Cuisine (Optional) --</option>
+    <label asp-for="CuisineId" class="form-label">Main Category</label>
+    <select asp-for="CuisineId" class="form-select" asp-items="Model.CuisineOptions" data-se-main-category>
+        <option value="">-- Select Main Category (Optional) --</option>
     </select>
     <span asp-validation-for="CuisineId" class="text-danger"></span>
+</div>
+
+<div class="mb-3" data-se-subtags-group data-se-max-subtags="@DishFinder.ViewModels.StallFormViewModel.MaxSubTags">
+    <div class="d-flex align-items-center justify-content-between mb-1">
+        <span class="form-label mb-0">Sub Categories</span>
+        <span class="form-text m-0" data-se-subtags-count>
+            @Model.SelectedSubTagIds.Count(id => id != Model.CuisineId) / @DishFinder.ViewModels.StallFormViewModel.MaxSubTags selected
+        </span>
+    </div>
+    <div class="row row-cols-2 g-2">
+        @foreach (var option in Model.CuisineOptions)
+        {
+            var isMain = !string.IsNullOrEmpty(option.Value) && option.Value == Model.CuisineId?.ToString();
+            var isChecked = !isMain && int.TryParse(option.Value, out var parsedId) && Model.SelectedSubTagIds.Contains(parsedId);
+            <div class="col">
+                <div class="form-check">
+                    <input class="form-check-input"
+                           type="checkbox"
+                           name="SelectedSubTagIds"
+                           value="@option.Value"
+                           id="subtag_@option.Value"
+                           checked="@isChecked"
+                           disabled="@isMain"
+                           data-se-subtag-checkbox />
+                    <label class="form-check-label small" for="subtag_@option.Value">@option.Text</label>
+                </div>
+            </div>
+        }
+    </div>
+    <div class="form-text">Optional. Choose up to @DishFinder.ViewModels.StallFormViewModel.MaxSubTags extra tags (excluding the main category).</div>
+    <span asp-validation-for="SelectedSubTagIds" class="text-danger"></span>
 </div>
 
 <div class="mb-3">

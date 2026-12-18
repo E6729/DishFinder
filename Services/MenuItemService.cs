@@ -186,7 +186,8 @@ public class MenuItemService : IMenuItemService
                 || (m.Stall != null && m.Stall.Name.ToUpper().Contains(termUpper))
                 || (m.Stall != null && m.Stall.StallNumber != null && !string.IsNullOrEmpty(stallNumberTerm)
                     && m.Stall.StallNumber.ToUpper().Contains(stallNumberTerm))
-                || (m.Stall != null && m.Stall.Cuisine != null && m.Stall.Cuisine.Name.ToUpper().Contains(termUpper)));
+                || (m.Stall != null && m.Stall.Cuisine != null && m.Stall.Cuisine.Name.ToUpper().Contains(termUpper))
+                || (m.Stall != null && m.Stall.SubTags.Any(t => t.Name.ToUpper().Contains(termUpper))));
         }
 
         if (normalizedLocation != null)
@@ -197,7 +198,9 @@ public class MenuItemService : IMenuItemService
         if (selectedCuisines.Count > 0)
         {
             query = query.Where(m =>
-                m.Stall != null && m.Stall.CuisineId.HasValue && selectedCuisines.Contains(m.Stall.CuisineId.Value));
+                m.Stall != null && (
+                    (m.Stall.CuisineId.HasValue && selectedCuisines.Contains(m.Stall.CuisineId.Value))
+                    || m.Stall.SubTags.Any(t => selectedCuisines.Contains(t.Id))));
         }
 
         if (minPrice.HasValue)

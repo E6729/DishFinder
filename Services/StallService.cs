@@ -240,6 +240,7 @@ public class StallService : IStallService
                 s.Name.ToUpper().Contains(termUpper)
                 || (s.StallNumber != null && !string.IsNullOrEmpty(stallNumberTerm) && s.StallNumber.ToUpper().Contains(stallNumberTerm))
                 || (s.Cuisine != null && s.Cuisine.Name.ToUpper().Contains(termUpper))
+                || s.SubTags.Any(t => t.Name.ToUpper().Contains(termUpper))
                 || s.MenuItems.Any(m => m.IsAvailable && m.Name.ToUpper().Contains(termUpper)));
         }
 
@@ -250,7 +251,9 @@ public class StallService : IStallService
 
         if (selected.Count > 0)
         {
-            query = query.Where(s => s.CuisineId.HasValue && selected.Contains(s.CuisineId.Value));
+            query = query.Where(s =>
+                (s.CuisineId.HasValue && selected.Contains(s.CuisineId.Value))
+                || s.SubTags.Any(t => selected.Contains(t.Id)));
         }
 
         if (minPrice.HasValue && minPrice.Value < 0)
@@ -394,6 +397,7 @@ public class StallService : IStallService
         var stall = await _context.Stalls
             .AsNoTracking()
             .Include(s => s.Cuisine)
+            .Include(s => s.SubTags)
             .FirstOrDefaultAsync(s => s.Id == id);
 
         if (stall == null || !stall.IsActive)
@@ -463,6 +467,7 @@ public class StallService : IStallService
                 StallNumber = stall.StallNumber,
                 Location = stall.Location,
                 CuisineId = stall.CuisineId,
+                SelectedSubTagIds = stall.SubTags.Select(t => t.Id).ToList(),
                 OwnerId = stall.OwnerId,
                 ImageUrl = stall.ImageUrl,
                 OpeningTime = stall.OpeningTime,
@@ -480,7 +485,10 @@ public class StallService : IStallService
     {
         var stall = await _context.Stalls
             .AsNoTracking()
+            .Include(s => s.Cuisine)
+            .Include(s => s.SubTags)
             .Include(s => s.MenuItems)
+                .ThenInclude(m => m.Reviews)
             .FirstOrDefaultAsync(m => m.Id == id);
 
         var canManage = stall != null && CanManage(stall.OwnerId, userId, isAdmin, isVendor);
@@ -529,6 +537,43 @@ public class StallService : IStallService
         }
     }
 
+    private async Task<List<Cuisine>> ValidateAndLoadSubTagsAsync(
+        int? mainCuisineId,
+        List<int>? selectedIds,
+        List<StallValidationError> errors)
+    {
+        var distinctIds = (selectedIds ?? new List<int>())
+            .Distinct()
+            .Where(id => !mainCuisineId.HasValue || id != mainCuisineId.Value)
+            .ToList();
+
+        if (distinctIds.Count > StallFormViewModel.MaxSubTags)
+        {
+            errors.Add(new StallValidationError(
+                nameof(StallFormViewModel.SelectedSubTagIds),
+                $"You can select up to {StallFormViewModel.MaxSubTags} sub categories."));
+            return new List<Cuisine>();
+        }
+
+        if (distinctIds.Count == 0)
+        {
+            return new List<Cuisine>();
+        }
+
+        var found = await _context.Cuisines
+            .Where(c => distinctIds.Contains(c.Id))
+            .ToListAsync();
+
+        if (found.Count != distinctIds.Count)
+        {
+            errors.Add(new StallValidationError(
+                nameof(StallFormViewModel.SelectedSubTagIds),
+                "One or more selected sub categories do not exist."));
+        }
+
+        return found;
+    }
+
     public async Task<StallMutationResult> CreateStallAsync(StallFormViewModel model, bool baseModelStateValid)
     {
         var errors = new List<StallValidationError>();
@@ -556,8 +601,10 @@ public class StallService : IStallService
 
         if (model.CuisineId.HasValue && !await _context.Cuisines.AnyAsync(c => c.Id == model.CuisineId.Value))
         {
-            errors.Add(new StallValidationError(nameof(model.CuisineId), "Selected cuisine does not exist."));
+            errors.Add(new StallValidationError(nameof(model.CuisineId), "Selected category does not exist."));
         }
+
+        var subTags = await ValidateAndLoadSubTagsAsync(model.CuisineId, model.SelectedSubTagIds, errors);
 
         var ownerId = string.IsNullOrWhiteSpace(model.OwnerId) ? null : model.OwnerId;
         if (ownerId != null)
@@ -592,6 +639,7 @@ public class StallService : IStallService
             StallNumber = model.StallNumber,
             Location = model.Location,
             CuisineId = model.CuisineId,
+            SubTags = subTags,
             OwnerId = ownerId,
             ImageUrl = savedImageUrl,
             OpeningTime = model.OpeningTime,
@@ -617,7 +665,9 @@ public class StallService : IStallService
 
     public async Task<StallEditLoadResult> GetStallForEditAsync(int id, string? userId, bool isAdmin, bool isVendor)
     {
-        var stall = await _context.Stalls.FindAsync(id);
+        var stall = await _context.Stalls
+            .Include(s => s.SubTags)
+            .FirstOrDefaultAsync(s => s.Id == id);
         if (stall == null || !stall.IsActive)
         {
             return new StallEditLoadResult(StallAccessStatus.NotFound);
@@ -636,6 +686,7 @@ public class StallService : IStallService
             StallNumber = stall.StallNumber,
             Location = stall.Location,
             CuisineId = stall.CuisineId,
+            SelectedSubTagIds = stall.SubTags.Select(t => t.Id).ToList(),
             OwnerId = stall.OwnerId,
             ImageUrl = stall.ImageUrl,
             OpeningTime = stall.OpeningTime,
@@ -655,7 +706,9 @@ public class StallService : IStallService
         bool isVendor,
         bool baseModelStateValid)
     {
-        var existing = await _context.Stalls.FindAsync(id);
+        var existing = await _context.Stalls
+            .Include(s => s.SubTags)
+            .FirstOrDefaultAsync(s => s.Id == id);
         if (existing == null || !existing.IsActive)
         {
             return new StallMutationResult(StallMutationOutcome.NotFound);
@@ -670,8 +723,10 @@ public class StallService : IStallService
 
         if (model.CuisineId.HasValue && !await _context.Cuisines.AnyAsync(c => c.Id == model.CuisineId.Value))
         {
-            errors.Add(new StallValidationError(nameof(model.CuisineId), "Selected cuisine does not exist."));
+            errors.Add(new StallValidationError(nameof(model.CuisineId), "Selected category does not exist."));
         }
+
+        var subTags = await ValidateAndLoadSubTagsAsync(model.CuisineId, model.SelectedSubTagIds, errors);
 
         if (isAdmin)
         {
@@ -742,6 +797,11 @@ public class StallService : IStallService
         existing.Name = model.Name;
         existing.Description = model.Description;
         existing.CuisineId = model.CuisineId;
+        existing.SubTags.Clear();
+        foreach (var tag in subTags)
+        {
+            existing.SubTags.Add(tag);
+        }
         existing.OpeningTime = model.OpeningTime;
         existing.ClosingTime = model.ClosingTime;
         existing.OperatingDays = NormalizeOperatingDays(model.SelectedDays);

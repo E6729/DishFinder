@@ -6,6 +6,7 @@ namespace DishFinder.ViewModels
 {
     public class StallFormViewModel
     {
+        public const int MaxSubTags = 4;
         public static readonly string[] AllDays = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" };
 
         public int Id { get; set; }
@@ -23,8 +24,11 @@ namespace DishFinder.ViewModels
         [StringLength(50)]
         public string? Location { get; set; }
 
-        [Display(Name = "Cuisine")]
+        [Display(Name = "Main Category")]
         public int? CuisineId { get; set; }
+
+        [Display(Name = "Sub Categories")]
+        public List<int> SelectedSubTagIds { get; set; } = new();
 
         [Display(Name = "Merchant Owner")]
         public string? OwnerId { get; set; }
