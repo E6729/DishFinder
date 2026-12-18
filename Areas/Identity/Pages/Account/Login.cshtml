@@ -27,24 +27,26 @@
             <div asp-validation-summary="ModelOnly" class="text-danger small mb-3" role="alert"></div>
 
             <div class="mb-3">
-                <label asp-for="Input.Email" class="form-label se-auth-label">Email</label>
-                <input asp-for="Input.Email"
-                       maxlength="256"
-                       class="form-control se-auth-input"
-                       autocomplete="username"
-                       aria-required="true"
-                       placeholder="Enter your email" />
+                <div class="se-field">
+                    <input asp-for="Input.Email"
+                           maxlength="256"
+                           class="form-control se-auth-input"
+                           autocomplete="username"
+                           aria-required="true"
+                           placeholder=" " />
+                    <label asp-for="Input.Email" class="se-field-label">Email</label>
+                </div>
                 <span asp-validation-for="Input.Email" class="text-danger small"></span>
             </div>
 
             <div class="mb-3">
-                <label asp-for="Input.Password" class="form-label se-auth-label">Password</label>
-                <div class="se-password-field">
+                <div class="se-password-field se-field">
                     <input asp-for="Input.Password"
                            class="form-control se-auth-input"
                            autocomplete="current-password"
                            aria-required="true"
-                           placeholder="Enter your password" />
+                           placeholder=" " />
+                    <label asp-for="Input.Password" class="se-field-label">Password</label>
                     <button type="button"
                             class="btn se-password-toggle"
                             data-se-password-toggle

@@ -4,7 +4,8 @@
   --se-accent-soft: rgba(200, 35, 51, 0.12);
   --se-radius: 8px;
   --se-radius-lg: 16px;
-  --se-font: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --se-font: "DM Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --se-font-heading: "Rubik", "DM Sans", system-ui, -apple-system, sans-serif;
   --se-text: #333333;
   --se-text-muted: #707070;
   --se-hover-bg: #f7f7f7;
@@ -50,6 +51,14 @@ label,
 .nav-link,
 .alert-heading {
   font-weight: 700;
+}
+
+h1, h2, h3, h4, h5, h6,
+.card-title,
+.se-wordmark,
+.se-tab,
+.btn {
+  font-family: var(--se-font-heading);
 }
 
 p,
@@ -441,22 +450,60 @@ p,
   box-shadow: 0 2px 6px rgba(200, 35, 51, 0.25);
 }
 
-.se-auth-label {
-  margin-bottom: 0.4rem;
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--se-text);
+/* Notched outlined floating label fields (label rests inside when empty, floats onto top border when focused/filled) */
+.se-field {
+  position: relative;
 }
 
 .se-auth-input {
-  min-height: 44px;
-  padding: 0.55rem 0.85rem;
-  border: 1px solid #dcdcdc;
+  min-height: 48px;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid #d4d4d4;
   border-radius: var(--se-radius);
   background-color: #ffffff;
   color: var(--se-text);
   font-size: 0.9375rem;
   transition: border-color 0.15s ease;
+}
+
+.se-field-label {
+  position: absolute;
+  top: 50%;
+  left: 0.85rem;
+  transform: translateY(-50%);
+  padding: 0 0.25rem;
+  margin: 0;
+  background-color: transparent;
+  color: #767676;
+  font-family: var(--se-font);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  line-height: 1;
+  pointer-events: none;
+  z-index: 6;
+  transition: top 0.15s ease, left 0.15s ease, font-size 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.se-phone-group .se-field-label {
+  left: 4.1rem;
+}
+
+.se-field .se-auth-input:focus + .se-field-label,
+.se-field .se-auth-input:not(:placeholder-shown) + .se-field-label,
+.se-field .se-auth-input:-webkit-autofill + .se-field-label {
+  top: 0;
+  left: 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--se-text);
+  background-color: #ffffff;
+}
+
+.se-field .se-auth-input.input-validation-error.se-edited:focus + .se-field-label,
+.se-field .se-auth-input.input-validation-error.se-edited:not(:placeholder-shown) + .se-field-label,
+.se-form-submitted .se-field .se-auth-input.input-validation-error:focus + .se-field-label,
+.se-form-submitted .se-field .se-auth-input.input-validation-error:not(:placeholder-shown) + .se-field-label {
+  color: var(--se-accent);
 }
 
 .se-auth-input:focus {
@@ -505,9 +552,9 @@ p,
 }
 
 .se-phone-prefix {
-  min-height: 44px;
+  min-height: 48px;
   padding: 0 0.9rem;
-  border: 1px solid #dcdcdc;
+  border: 1px solid #d4d4d4;
   border-right: none;
   border-radius: var(--se-radius) 0 0 var(--se-radius);
   background-color: #f3f4f6;

@@ -128,7 +128,7 @@ document.addEventListener("click", (event) => {
     const button = event.target instanceof Element ? event.target.closest("[data-se-password-toggle]") : null;
     if (!button) return;
 
-    const input = button.previousElementSibling;
+    const input = button.parentElement?.querySelector("input");
     if (!(input instanceof HTMLInputElement)) return;
 
     const isHidden = input.type === "password";
@@ -156,7 +156,16 @@ document.addEventListener("click", (event) => {
         const inputs = Array.from(form.querySelectorAll(".se-auth-input"));
         const isDirtyTracked = form.hasAttribute("data-se-dirty-form");
         const submitBtn = form.querySelector('button[type="submit"]');
-        const initialValues = isDirtyTracked ? inputs.map((el) => el.value) : [];
+        let initialValues = isDirtyTracked ? inputs.map((el) => el.value) : [];
+
+        form.addEventListener("se:saved", () => {
+            form.classList.remove("se-form-submitted");
+            inputs.forEach((el) => el.classList.remove("se-edited"));
+            if (isDirtyTracked) {
+                initialValues = inputs.map((el) => el.value);
+                syncSaveButton();
+            }
+        });
 
         function syncSaveButton() {
             if (!isDirtyTracked || !(submitBtn instanceof HTMLButtonElement)) return;
@@ -285,4 +294,121 @@ document.addEventListener("click", (event) => {
     }
 
     passwordInput.addEventListener("input", updatePasswordMessage);
+})();
+
+// Submit Profile / Email / Password / Delete forms via fetch so saving never reloads
+// the page or clears fields in other sections (or password inputs on validation error).
+(function () {
+    const ajaxForms = document.querySelectorAll("form[data-se-ajax-form]");
+    if (ajaxForms.length === 0) return;
+
+    function showFlash(message, isError) {
+        const mainEl = document.getElementById("se-main-content");
+        if (!mainEl) return;
+        mainEl.querySelectorAll("[data-se-ajax-alert]").forEach((el) => el.remove());
+
+        const alert = document.createElement("div");
+        alert.setAttribute("data-se-ajax-alert", "true");
+        alert.setAttribute("role", "alert");
+        alert.className = `alert alert-${isError ? "danger" : "success"} alert-dismissible fade show`;
+        alert.textContent = message;
+
+        const closeBtn = document.createElement("button");
+        closeBtn.type = "button";
+        closeBtn.className = "btn-close";
+        closeBtn.setAttribute("data-bs-dismiss", "alert");
+        closeBtn.setAttribute("aria-label", "Close");
+        alert.appendChild(closeBtn);
+
+        mainEl.prepend(alert);
+    }
+
+    function setFieldError(form, fieldName, message) {
+        const span = form.querySelector(`[data-valmsg-for="${fieldName}"]`);
+        const input = form.querySelector(`[name="${fieldName}"]`);
+        if (span) {
+            span.textContent = message;
+            span.classList.toggle("field-validation-error", Boolean(message));
+            span.classList.toggle("field-validation-valid", !message);
+        }
+        if (input) {
+            input.classList.toggle("input-validation-error", Boolean(message));
+            if (message) input.classList.add("se-edited");
+        }
+    }
+
+    ajaxForms.forEach((form) => {
+        const submitBtn = form.querySelector('button[type="submit"]');
+        const formErrorEl = form.querySelector("[data-se-form-error]");
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            if (formErrorEl) formErrorEl.textContent = "";
+
+            const $ = window.jQuery;
+            if ($ && $.fn.valid && !$(form).valid()) {
+                return;
+            }
+
+            if (submitBtn instanceof HTMLButtonElement) {
+                submitBtn.disabled = true;
+            }
+
+            try {
+                const response = await fetch(form.action, {
+                    method: "POST",
+                    headers: { "X-Requested-With": "XMLHttpRequest" },
+                    body: new FormData(form)
+                });
+
+                const contentType = response.headers.get("content-type") || "";
+                if (!contentType.includes("application/json")) {
+                    window.location.reload();
+                    return;
+                }
+
+                const data = await response.json();
+                if (response.ok && data.ok) {
+                    if (data.redirectUrl) {
+                        window.location.href = data.redirectUrl;
+                        return;
+                    }
+
+                    form.querySelectorAll("[data-valmsg-for]").forEach((span) => {
+                        setFieldError(form, span.getAttribute("data-valmsg-for"), "");
+                    });
+
+                    if (data.displayName) {
+                        const headerName = document.querySelector(".se-account-name");
+                        if (headerName) headerName.textContent = data.displayName;
+                    }
+
+                    // Notify dirty tracker to update baseline values to current inputs
+                    form.dispatchEvent(new CustomEvent("se:saved"));
+                    if (data.message) showFlash(data.message, false);
+                } else {
+                    if (data.errors) {
+                        Object.entries(data.errors).forEach(([field, msg]) => {
+                            setFieldError(form, field, msg);
+                        });
+                    }
+                    if (data.message) {
+                        if (formErrorEl) {
+                            formErrorEl.textContent = data.message;
+                        } else {
+                            showFlash(data.message, true);
+                        }
+                    }
+                    if (submitBtn instanceof HTMLButtonElement) {
+                        submitBtn.disabled = false;
+                    }
+                }
+            } catch {
+                showFlash("Unable to save right now. Please try again.", true);
+                if (submitBtn instanceof HTMLButtonElement) {
+                    submitBtn.disabled = false;
+                }
+            }
+        });
+    });
 })();

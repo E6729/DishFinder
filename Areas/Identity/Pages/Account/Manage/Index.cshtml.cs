@@ -19,6 +19,16 @@ public class IndexModel : PageModel
         _signInManager = signInManager;
     }
 
+    private bool IsAjaxRequest =>
+        string.Equals(Request.Headers["X-Requested-With"], "XMLHttpRequest", StringComparison.OrdinalIgnoreCase);
+
+    private Dictionary<string, string> GetModelErrors() =>
+        ModelState
+            .Where(kvp => kvp.Value?.Errors.Count > 0)
+            .ToDictionary(
+                kvp => kvp.Key,
+                kvp => kvp.Value!.Errors.First().ErrorMessage);
+
     public bool HasPassword { get; set; }
 
     [BindProperty]
@@ -57,6 +67,11 @@ public class IndexModel : PageModel
         [StringLength(256)]
         [Display(Name = "Email")]
         public string Email { get; set; } = "";
+
+        [Required(ErrorMessage = "Please enter your current password.")]
+        [DataType(DataType.Password)]
+        [Display(Name = "Current password")]
+        public string CurrentPassword { get; set; } = "";
     }
 
     public class PasswordInputModel
@@ -139,6 +154,7 @@ public class IndexModel : PageModel
         ModelState.Clear();
         if (!TryValidateModel(ProfileInput, nameof(ProfileInput)))
         {
+            if (IsAjaxRequest) return BadRequest(new { ok = false, errors = GetModelErrors() });
             await LoadAsync(user, loadProfile: false, loadEmail: true);
             return Page();
         }
@@ -153,13 +169,19 @@ public class IndexModel : PageModel
         {
             foreach (var error in updateResult.Errors)
             {
-                ModelState.AddModelError("ProfileInput", error.Description);
+                ModelState.AddModelError($"{nameof(ProfileInput)}.{nameof(ProfileInput.FirstName)}", error.Description);
             }
+            if (IsAjaxRequest) return BadRequest(new { ok = false, errors = GetModelErrors() });
             await LoadAsync(user, loadProfile: false, loadEmail: true);
             return Page();
         }
 
         await _signInManager.RefreshSignInAsync(user);
+        if (IsAjaxRequest)
+        {
+            var displayName = string.IsNullOrWhiteSpace(user.FirstName) ? user.UserName : user.FirstName;
+            return new JsonResult(new { ok = true, message = "Your profile has been updated.", displayName });
+        }
         TempData["Success"] = "Your profile has been updated.";
         return RedirectToPage();
     }
@@ -172,9 +194,25 @@ public class IndexModel : PageModel
             return NotFound($"Unable to load user with ID '{_userManager.GetUserId(User)}'.");
         }
 
+        var hasPassword = await _userManager.HasPasswordAsync(user);
         ModelState.Clear();
-        if (!TryValidateModel(EmailInput, nameof(EmailInput)))
+        TryValidateModel(EmailInput, nameof(EmailInput));
+        if (!hasPassword)
         {
+            ModelState.Remove($"{nameof(EmailInput)}.{nameof(EmailInput.CurrentPassword)}");
+        }
+        if (!ModelState.IsValid)
+        {
+            if (IsAjaxRequest) return BadRequest(new { ok = false, errors = GetModelErrors() });
+            await LoadAsync(user, loadProfile: true, loadEmail: false);
+            return Page();
+        }
+
+        // Verify password before checking duplicate emails or updating the address
+        if (hasPassword && !await _userManager.CheckPasswordAsync(user, EmailInput.CurrentPassword))
+        {
+            ModelState.AddModelError($"{nameof(EmailInput)}.{nameof(EmailInput.CurrentPassword)}", "Current password is incorrect.");
+            if (IsAjaxRequest) return BadRequest(new { ok = false, errors = GetModelErrors() });
             await LoadAsync(user, loadProfile: true, loadEmail: false);
             return Page();
         }
@@ -184,6 +222,7 @@ public class IndexModel : PageModel
 
         if (string.Equals(currentEmail, newEmail, StringComparison.OrdinalIgnoreCase))
         {
+            if (IsAjaxRequest) return new JsonResult(new { ok = true, message = "Your email is unchanged." });
             TempData["Success"] = "Your email is unchanged.";
             return RedirectToPage();
         }
@@ -192,6 +231,7 @@ public class IndexModel : PageModel
         if (existingUser != null && existingUser.Id != user.Id)
         {
             ModelState.AddModelError($"{nameof(EmailInput)}.{nameof(EmailInput.Email)}", "That email address is already in use.");
+            if (IsAjaxRequest) return BadRequest(new { ok = false, errors = GetModelErrors() });
             await LoadAsync(user, loadProfile: true, loadEmail: false);
             return Page();
         }
@@ -213,12 +253,14 @@ public class IndexModel : PageModel
             {
                 ModelState.AddModelError($"{nameof(EmailInput)}.{nameof(EmailInput.Email)}", error.Description);
             }
+            if (IsAjaxRequest) return BadRequest(new { ok = false, errors = GetModelErrors() });
             await LoadAsync(user, loadProfile: true, loadEmail: false);
             return Page();
         }
 
         await _userManager.UpdateSecurityStampAsync(user);
         await _signInManager.RefreshSignInAsync(user);
+        if (IsAjaxRequest) return new JsonResult(new { ok = true, message = "Your email has been updated." });
         TempData["Success"] = "Your email has been updated.";
         return RedirectToPage();
     }
@@ -233,12 +275,14 @@ public class IndexModel : PageModel
 
         if (!await _userManager.HasPasswordAsync(user))
         {
+            if (IsAjaxRequest) return new JsonResult(new { ok = true, redirectUrl = Url.Page("./SetPassword") });
             return RedirectToPage("./SetPassword");
         }
 
         ModelState.Clear();
         if (!TryValidateModel(PasswordInput, nameof(PasswordInput)))
         {
+            if (IsAjaxRequest) return BadRequest(new { ok = false, errors = GetModelErrors() });
             await LoadAsync(user);
             return Page();
         }
@@ -256,11 +300,13 @@ public class IndexModel : PageModel
                     : error.Description;
                 ModelState.AddModelError(key, msg);
             }
+            if (IsAjaxRequest) return BadRequest(new { ok = false, errors = GetModelErrors() });
             await LoadAsync(user);
             return Page();
         }
 
         await _signInManager.RefreshSignInAsync(user);
+        if (IsAjaxRequest) return new JsonResult(new { ok = true, message = "Your password has been changed." });
         TempData["Success"] = "Your password has been changed.";
         return RedirectToPage();
     }
