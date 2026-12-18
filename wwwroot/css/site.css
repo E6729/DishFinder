@@ -1195,6 +1195,11 @@ select.se-filter-input {
   color: var(--se-accent);
 }
 
+.se-menu-stall-num {
+  font-weight: 500;
+  color: var(--se-text-muted);
+}
+
 .se-menu-price {
   font-family: var(--se-font);
   font-size: 0.9rem;
@@ -1390,11 +1395,27 @@ select.se-filter-input {
 
 .se-picker-empty {
   width: 100%;
-  max-width: 360px;
+  max-width: 380px;
+}
+
+.se-picker-title {
+  font-family: var(--se-font);
+  font-size: 1.85rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--se-text);
 }
 
 .se-picker-card {
-  width: 240px;
+  width: 320px;
+}
+
+.se-picker-card .se-stall-name {
+  font-size: 1.08rem;
+}
+
+.se-picker-card .se-stall-thumb-placeholder {
+  font-size: 2.75rem;
 }
 
 .se-picker-thumb {
@@ -1405,9 +1426,38 @@ select.se-filter-input {
   border-color: var(--se-text);
 }
 
+.se-picker-stats {
+  margin-top: 0.25rem;
+  font-family: var(--se-font-secondary);
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--se-text-muted);
+}
+
+.se-picker-footer-links {
+  font-family: var(--se-font-secondary);
+  font-size: 0.85rem;
+}
+
+.se-picker-footer-links a {
+  color: var(--se-text-muted);
+  font-weight: 500;
+  transition: color 0.15s ease;
+}
+
+.se-picker-footer-links a:hover {
+  color: var(--se-accent);
+  text-decoration: underline !important;
+}
+
 @media (max-width: 575.98px) {
+  .se-picker-title {
+    font-size: 1.45rem;
+  }
+
   .se-picker-card {
-    width: 165px;
+    width: 100%;
+    max-width: 280px;
   }
 }
 

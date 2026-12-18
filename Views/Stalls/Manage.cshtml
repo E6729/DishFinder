@@ -5,7 +5,7 @@
 }
 
 <section class="se-picker-wrapper text-center" aria-label="Which stall would you like to manage?">
-    <h1 class="se-page-title mb-4">Which stall would you like to manage?</h1>
+    <h1 class="se-picker-title mb-4">Which stall would you like to manage?</h1>
 
     @if (!Model.Stalls.Any())
     {
@@ -19,6 +19,9 @@
         <div class="d-flex flex-wrap justify-content-center gap-4 w-100">
             @foreach (var item in Model.Stalls)
             {
+                var itemText = item.MenuItemCount == 1 ? "1 item" : $"{item.MenuItemCount} items";
+                var orderText = item.OrderCount == 1 ? "1 order" : $"{item.OrderCount} orders";
+
                 <article class="se-stall-card se-picker-card position-relative">
                     <div class="se-stall-thumb se-picker-thumb">
                         @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
@@ -54,9 +57,20 @@
                         {
                             <div class="se-stall-meta text-truncate" title="@item.Location">@item.Location</div>
                         }
+
+                        <div class="se-picker-stats">@itemText · @orderText</div>
                     </div>
                 </article>
             }
         </div>
     }
+
+    <div class="se-picker-footer-links d-flex flex-wrap align-items-center justify-content-center gap-3 mt-4 pt-2">
+        @if (Model.Stalls.Any())
+        {
+            <a asp-controller="Orders" asp-action="Incoming" class="text-decoration-none">View all incoming orders</a>
+            <span class="text-muted" aria-hidden="true">·</span>
+        }
+        <a asp-action="Index" class="text-decoration-none">Back to Discovery</a>
+    </div>
 </section>

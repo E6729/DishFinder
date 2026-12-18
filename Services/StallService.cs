@@ -375,7 +375,9 @@ public class StallService : IStallService
                 Name = s.Name,
                 ImageUrl = s.ImageUrl,
                 StallNumber = s.StallNumber,
-                Location = s.Location
+                Location = s.Location,
+                MenuItemCount = s.MenuItems.Count(),
+                OrderCount = _context.Orders.Count(o => o.StallId == s.Id)
             })
             .ToListAsync();
 

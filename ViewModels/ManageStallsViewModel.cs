@@ -12,5 +12,7 @@ namespace DishFinder.ViewModels
         public string? ImageUrl { get; set; }
         public string? StallNumber { get; set; }
         public string? Location { get; set; }
+        public int MenuItemCount { get; set; }
+        public int OrderCount { get; set; }
     }
 }
