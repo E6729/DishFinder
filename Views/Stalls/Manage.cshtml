@@ -28,7 +28,7 @@
             @foreach (var item in Model.Stalls)
             {
                 var itemText = item.MenuItemCount == 1 ? "1 item" : $"{item.MenuItemCount} items";
-                var orderText = item.OrderCount == 1 ? "1 order" : $"{item.OrderCount} orders";
+                var orderText = item.OrderCount == 1 ? "1 active order" : $"{item.OrderCount} active orders";
 
                 <article class="se-stall-card se-picker-card position-relative">
                     <div class="se-stall-thumb se-picker-thumb">

@@ -149,6 +149,7 @@ public class RegisterModel : PageModel
             user.FirstName = Input.FirstName.Trim();
             user.MiddleName = string.IsNullOrWhiteSpace(Input.MiddleName) ? null : Input.MiddleName.Trim();
             user.LastName = Input.LastName.Trim();
+            user.CreatedAt = DateTime.UtcNow;
             // Store full +63 format without mutating Input.PhoneNumber in case validation fails and re-renders
             user.PhoneNumber = "+63" + Input.PhoneNumber.Trim();
 

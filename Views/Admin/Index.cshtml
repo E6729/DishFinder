@@ -17,9 +17,30 @@
     </ol>
 </nav>
 
-<header class="mb-3">
-    <h1 class="se-page-title mb-1">Admin Panel</h1>
-    <p class="text-muted small mb-0">Manage stalls, menu items, users, orders, and system settings.</p>
+<header class="d-flex flex-column flex-md-row align-items-start justify-content-between gap-3 mb-3">
+    <div>
+        <h1 class="se-page-title mb-1">Admin Panel</h1>
+        <p class="text-muted small mb-0">Manage stalls, menu items, users, orders, and system settings.</p>
+    </div>
+
+    @if (Model.ActiveTab == "stalls")
+    {
+        <div class="flex-shrink-0">
+            <a asp-controller="Stalls" asp-action="Create" class="btn se-btn-accent d-inline-flex align-items-center gap-2">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                <span>Add Stall</span>
+            </a>
+        </div>
+    }
+    else if (Model.ActiveTab == "menu")
+    {
+        <div class="flex-shrink-0">
+            <a asp-controller="MenuItems" asp-action="Create" class="btn se-btn-accent d-inline-flex align-items-center gap-2">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                <span>Add Menu Item</span>
+            </a>
+        </div>
+    }
 </header>
 
 <nav class="se-dashboard-tabs d-flex align-items-center mb-4" aria-label="Admin panel sections">
@@ -69,31 +90,25 @@
     <div data-se-live-filter-root>
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
             <h2 class="se-filter-heading mb-0">Stalls</h2>
-            <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
-                @if (Model.Stalls.Count > 0)
-                {
-                    <div class="se-search-bar se-store-search se-admin-search">
-                        <i class="bi bi-search se-search-icon" aria-hidden="true"></i>
-                        <label for="AdminStallsSearch" class="visually-hidden">Search stalls</label>
-                        <input id="AdminStallsSearch"
-                               type="search"
-                               placeholder="Search stalls, location, owner..."
-                               autocomplete="off"
-                               class="form-control se-search-input se-store-search-input"
-                               data-se-filter-input />
-                        <button type="button"
-                                class="se-search-clear d-none"
-                                aria-label="Clear search"
-                                data-se-filter-clear>
-                            <i class="bi bi-x-lg" aria-hidden="true"></i>
-                        </button>
-                    </div>
-                }
-                <a asp-controller="Stalls" asp-action="Create" class="btn se-btn-accent d-inline-flex align-items-center gap-1">
-                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
-                    <span>Add Stall</span>
-                </a>
-            </div>
+            @if (Model.Stalls.Count > 0)
+            {
+                <div class="se-search-bar se-store-search se-admin-search ms-auto">
+                    <i class="bi bi-search se-search-icon" aria-hidden="true"></i>
+                    <label for="AdminStallsSearch" class="visually-hidden">Search stalls</label>
+                    <input id="AdminStallsSearch"
+                           type="search"
+                           placeholder="Search stalls, location, owner..."
+                           autocomplete="off"
+                           class="form-control se-search-input se-store-search-input"
+                           data-se-filter-input />
+                    <button type="button"
+                            class="se-search-clear d-none"
+                            aria-label="Clear search"
+                            data-se-filter-clear>
+                        <i class="bi bi-x-lg" aria-hidden="true"></i>
+                    </button>
+                </div>
+            }
         </div>
 
         @if (Model.Stalls.Count == 0)
@@ -106,7 +121,7 @@
         }
         else
         {
-            <div class="se-table-card" data-se-filter-container>
+            <div class="se-table-card se-admin-table-card" data-se-filter-container>
                 <div class="table-responsive">
                     <table class="table se-table align-middle mb-0">
                         <thead>
@@ -219,31 +234,25 @@ else if (Model.ActiveTab == "menu")
     <div data-se-live-filter-root>
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
             <h2 class="se-filter-heading mb-0">Menu Items</h2>
-            <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
-                @if (Model.MenuItems.Count > 0)
-                {
-                    <div class="se-search-bar se-store-search se-admin-search">
-                        <i class="bi bi-search se-search-icon" aria-hidden="true"></i>
-                        <label for="AdminMenuSearch" class="visually-hidden">Search menu items</label>
-                        <input id="AdminMenuSearch"
-                               type="search"
-                               placeholder="Search items, stall, status..."
-                               autocomplete="off"
-                               class="form-control se-search-input se-store-search-input"
-                               data-se-filter-input />
-                        <button type="button"
-                                class="se-search-clear d-none"
-                                aria-label="Clear search"
-                                data-se-filter-clear>
-                            <i class="bi bi-x-lg" aria-hidden="true"></i>
-                        </button>
-                    </div>
-                }
-                <a asp-controller="MenuItems" asp-action="Create" class="btn se-btn-accent d-inline-flex align-items-center gap-1">
-                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
-                    <span>Add Menu Item</span>
-                </a>
-            </div>
+            @if (Model.MenuItems.Count > 0)
+            {
+                <div class="se-search-bar se-store-search se-admin-search ms-auto">
+                    <i class="bi bi-search se-search-icon" aria-hidden="true"></i>
+                    <label for="AdminMenuSearch" class="visually-hidden">Search menu items</label>
+                    <input id="AdminMenuSearch"
+                           type="search"
+                           placeholder="Search items, stall, status..."
+                           autocomplete="off"
+                           class="form-control se-search-input se-store-search-input"
+                           data-se-filter-input />
+                    <button type="button"
+                            class="se-search-clear d-none"
+                            aria-label="Clear search"
+                            data-se-filter-clear>
+                        <i class="bi bi-x-lg" aria-hidden="true"></i>
+                    </button>
+                </div>
+            }
         </div>
 
         @if (Model.MenuItems.Count == 0)
@@ -256,7 +265,7 @@ else if (Model.ActiveTab == "menu")
         }
         else
         {
-            <div class="se-table-card" data-se-filter-container>
+            <div class="se-table-card se-admin-table-card" data-se-filter-container>
                 <div class="table-responsive">
                     <table class="table se-table align-middle mb-0">
                         <thead>
@@ -390,7 +399,7 @@ else if (Model.ActiveTab == "users")
             }
         </div>
 
-        <div class="se-table-card" data-se-filter-container>
+        <div class="se-table-card se-admin-table-card" data-se-filter-container>
             <div class="table-responsive">
                 <table class="table se-table align-middle mb-0">
                     <thead>
@@ -398,6 +407,7 @@ else if (Model.ActiveTab == "users")
                             <th>Name</th>
                             <th>Email</th>
                             <th>Role</th>
+                            <th>Joined SintaEats</th>
                             <th></th>
                         </tr>
                     </thead>
@@ -432,6 +442,9 @@ else if (Model.ActiveTab == "users")
                                             <span class="se-pill @pillClass">@label</span>
                                         }
                                     </div>
+                                </td>
+                                <td class="text-muted text-nowrap small" title="@user.CreatedAt.ToManilaTimeString("MMM d, yyyy h:mm tt")">
+                                    @user.CreatedAt.ToRelativeTimeString()
                                 </td>
                                 <td class="text-end text-nowrap">
                                     @if (!isAdmin && !isCurrentUser)
@@ -502,7 +515,7 @@ else if (Model.ActiveTab == "orders")
         }
         else
         {
-            <div class="se-table-card" data-se-filter-container>
+            <div class="se-table-card se-admin-table-card" data-se-filter-container>
                 <div class="table-responsive">
                     <table class="table se-table align-middle mb-0">
                         <thead>

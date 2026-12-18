@@ -73,7 +73,7 @@ using (var scope = app.Services.CreateScope())
     //   - await userManager.AddToRoleAsync(user, "Admin")
     if (adminEmail != null && adminPassword != null && (await userManager.FindByEmailAsync(adminEmail)) == null)
     {
-        var user = new ApplicationUser { UserName = adminEmail, Email = adminEmail, EmailConfirmed = true, FirstName = "Admin" };
+        var user = new ApplicationUser { UserName = adminEmail, Email = adminEmail, EmailConfirmed = true, FirstName = "Admin", CreatedAt = DateTime.UtcNow };
         var createResult = await userManager.CreateAsync(user, adminPassword);
         if (createResult.Succeeded)
         {

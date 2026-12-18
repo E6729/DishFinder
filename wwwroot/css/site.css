@@ -316,6 +316,26 @@ p,
   line-height: 1;
 }
 
+.se-cart-badge {
+  position: absolute;
+  top: 2px;
+  right: 1px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  border: 2px solid #ffffff;
+  background-color: var(--se-accent);
+  color: #ffffff;
+  font-family: var(--se-font);
+  font-size: 0.65rem;
+  font-weight: 800;
+  line-height: 13px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
 .se-header .se-cart-link:hover,
 .se-header .se-cart-link.is-active {
   background-color: var(--se-hover-bg);
@@ -2803,4 +2823,10 @@ select.se-filter-input {
 
 .se-danger-card {
   border-color: rgba(200, 35, 51, 0.35);
+}
+
+.se-admin-table-card {
+  border-left: none;
+  border-right: none;
+  border-radius: 0;
 }

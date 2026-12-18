@@ -3,6 +3,7 @@ using System.Text.Json;
 using DishFinder.Data;
 using DishFinder.Models;
 using DishFinder.ViewModels;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.EntityFrameworkCore;
 
 namespace DishFinder.Services;
@@ -43,6 +44,18 @@ public class CartService : ICartService
     {
         var json = JsonSerializer.Serialize(cart);
         Session.SetString(CartSessionKey, json);
+    }
+
+    public int GetCartItemCount()
+    {
+        var session = _httpContextAccessor.HttpContext?.Features.Get<ISessionFeature>()?.Session;
+        if (session == null) return 0;
+
+        var json = session.GetString(CartSessionKey);
+        if (string.IsNullOrEmpty(json)) return 0;
+
+        var cart = JsonSerializer.Deserialize<List<CartItem>>(json);
+        return cart?.Sum(i => i.Quantity) ?? 0;
     }
 
     public async Task<CartAddResult> AddItemAsync(int menuItemId, string? userId)

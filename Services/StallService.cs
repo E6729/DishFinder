@@ -378,7 +378,10 @@ public class StallService : IStallService
                 StallNumber = s.StallNumber,
                 Location = s.Location,
                 MenuItemCount = s.MenuItems.Count(),
-                OrderCount = _context.Orders.Count(o => o.StallId == s.Id)
+                OrderCount = _context.Orders.Count(o => o.StallId == s.Id
+                    && (o.Status == OrderStatus.Pending
+                        || o.Status == OrderStatus.Preparing
+                        || o.Status == OrderStatus.Ready))
             })
             .ToListAsync();
 
@@ -458,7 +461,10 @@ public class StallService : IStallService
             ReviewCount = reviewCount,
             ActiveTab = normalizedTab,
             MenuItemCount = await _context.MenuItems.AsNoTracking().CountAsync(m => m.StallId == stall.Id),
-            OrderCount = await _context.Orders.AsNoTracking().CountAsync(o => o.StallId == stall.Id)
+            OrderCount = await _context.Orders.AsNoTracking().CountAsync(o => o.StallId == stall.Id
+                && (o.Status == OrderStatus.Pending
+                    || o.Status == OrderStatus.Preparing
+                    || o.Status == OrderStatus.Ready))
         };
 
         if (normalizedTab == "menu")

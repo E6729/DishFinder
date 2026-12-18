@@ -1,4 +1,5 @@
 @page
+@using DishFinder.Extensions
 @model IndexModel
 @{
     Layout = "/Views/Shared/_Layout.cshtml";
@@ -15,7 +16,10 @@
 
 <div class="se-profile-wrapper">
     <section class="se-profile-section" aria-labelledby="profile-heading">
-        <h1 id="profile-heading" class="se-profile-heading mb-3">Profile</h1>
+        <h1 id="profile-heading" class="se-profile-heading mb-1">Profile</h1>
+        <p class="text-muted small mb-3" title="@Model.CreatedAt.ToManilaTimeString("MMM d, yyyy h:mm tt")">
+            <i class="bi bi-calendar3 me-1" aria-hidden="true"></i>Joined SintaEats @Model.CreatedAt.ToRelativeTimeString()
+        </p>
 
         <form id="profile-form" method="post" asp-page-handler="Profile" data-se-dirty-form data-se-ajax-form>
             <div class="mb-3">

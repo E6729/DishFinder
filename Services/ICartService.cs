@@ -9,6 +9,7 @@ namespace DishFinder.Services;
 /// </summary>
 public interface ICartService
 {
+    int GetCartItemCount();
     Task<CartAddResult> AddItemAsync(int menuItemId, string? userId);
     Task<CartLoadResult> LoadCartAsync(string? userId);
     void DecrementItem(int menuItemId);

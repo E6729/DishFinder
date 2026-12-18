@@ -30,6 +30,7 @@ public class IndexModel : PageModel
                 kvp => kvp.Value!.Errors.First().ErrorMessage);
 
     public bool HasPassword { get; set; }
+    public DateTime CreatedAt { get; set; }
 
     [BindProperty]
     public ProfileInputModel ProfileInput { get; set; } = new();
@@ -108,6 +109,7 @@ public class IndexModel : PageModel
     private async Task LoadAsync(ApplicationUser user, bool loadProfile = true, bool loadEmail = true)
     {
         HasPassword = await _userManager.HasPasswordAsync(user);
+        CreatedAt = user.CreatedAt;
 
         if (loadProfile)
         {

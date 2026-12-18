@@ -1,4 +1,5 @@
-﻿<!DOCTYPE html>
+﻿@inject DishFinder.Services.ICartService CartService
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
@@ -24,6 +25,10 @@
                            && string.Equals(currentAction, "Index", StringComparison.OrdinalIgnoreCase);
         var isCartActive = string.Equals(currentController, "Cart", StringComparison.OrdinalIgnoreCase)
                            && string.Equals(currentAction, "Cart", StringComparison.OrdinalIgnoreCase);
+        var cartItemCount = User.Identity?.IsAuthenticated == true ? CartService.GetCartItemCount() : 0;
+        var cartAriaLabel = cartItemCount > 0
+            ? $"Cart ({cartItemCount} {(cartItemCount == 1 ? "item" : "items")})"
+            : "Cart";
     }
     <header class="se-header mb-4">
         <div class="container se-header-inner">
@@ -39,11 +44,15 @@
                 </a>
 
                 <div class="se-header-actions d-flex align-items-center">
-                    <a class="se-cart-link d-inline-flex align-items-center justify-content-center text-decoration-none @(isCartActive ? "is-active" : "")"
+                    <a class="se-cart-link position-relative d-inline-flex align-items-center justify-content-center text-decoration-none @(isCartActive ? "is-active" : "")"
                        asp-area="" asp-controller="Cart" asp-action="Cart"
-                       aria-label="Cart" title="Cart"
+                       aria-label="@cartAriaLabel" title="@cartAriaLabel"
                        aria-current="@(isCartActive ? "page" : null)">
                         <i class="bi @(isCartActive ? "bi-bag-fill" : "bi-bag")" aria-hidden="true"></i>
+                        @if (cartItemCount > 0)
+                        {
+                            <span class="se-cart-badge" aria-hidden="true">@(cartItemCount > 99 ? "99+" : cartItemCount.ToString())</span>
+                        }
                     </a>
                     <partial name="_LoginPartial" />
                 </div>
