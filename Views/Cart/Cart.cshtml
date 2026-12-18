@@ -81,7 +81,7 @@ else
                                                     class="se-qty-btn @(item.Quantity == 1 ? "is-remove" : "")"
                                                     aria-label="@(item.Quantity == 1 ? $"Remove {item.Name}" : $"Decrease quantity of {item.Name}")"
                                                     title="@(item.Quantity == 1 ? "Remove" : "Decrease")">
-                                                <i class="bi @(item.Quantity == 1 ? "bi-trash" : "bi-dash-lg")" aria-hidden="true"></i>
+                                                <i class="bi bi-dash-lg" aria-hidden="true"></i>
                                             </button>
                                         </form>
 
@@ -113,28 +113,46 @@ else
             <aside class="se-surface-card se-summary-sticky">
                 <h2 class="se-filter-heading mb-3">Order Summary</h2>
 
-                @if (Model.StallGroups.Count > 1)
-                {
-                    <div class="d-flex flex-column gap-2 mb-3">
-                        @foreach (var group in Model.StallGroups)
-                        {
-                            <div class="d-flex justify-content-between align-items-center gap-2 small text-muted">
-                                <span class="text-truncate">@group.StallName</span>
-                                <span class="text-nowrap" style="font-variant-numeric: tabular-nums;">₱@group.Subtotal.ToString("N2")</span>
-                            </div>
-                        }
-                    </div>
-                    <hr class="se-profile-divider my-3" />
-                }
+                <div class="d-flex flex-column gap-2 mb-3">
+                    @foreach (var item in Model.StallGroups.SelectMany(g => g.Items))
+                    {
+                        <div class="d-flex justify-content-between align-items-center gap-2 small">
+                            <span class="text-truncate se-dashboard-title-wrap text-muted" title="@item.Name">
+                                <strong class="text-dark me-1" style="font-variant-numeric: tabular-nums;">@(item.Quantity)×</strong>@item.Name
+                            </span>
+                            <span class="text-nowrap text-muted" style="font-variant-numeric: tabular-nums;">₱@item.Subtotal.ToString("N2")</span>
+                        </div>
+                    }
+                </div>
+                <hr class="se-profile-divider my-3" />
 
                 <div class="d-flex justify-content-between align-items-center text-muted small mb-2">
                     <span>Items</span>
                     <span>@Model.TotalItems @(Model.TotalItems == 1 ? "item" : "items")</span>
                 </div>
-                <hr class="se-profile-divider my-3" />
-                <div class="d-flex justify-content-between align-items-center mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
                     <span class="fw-bold text-dark">Total</span>
                     <span class="se-summary-total">₱@Model.TotalAmount.ToString("N2")</span>
+                </div>
+                <hr class="se-profile-divider my-3" />
+
+                <div class="mb-4">
+                    <div class="small fw-bold text-dark mb-2">Payment method</div>
+                    <label class="se-payment-option d-flex align-items-start gap-2 mb-0" for="paymentPickup">
+                        <input type="radio"
+                               name="paymentMethod"
+                               id="paymentPickup"
+                               value="pickup"
+                               checked
+                               class="form-check-input se-filter-check mt-1 flex-shrink-0" />
+                        <span class="d-flex flex-column">
+                            <span class="d-inline-flex align-items-center gap-1 fw-bold text-dark small">
+                                <i class="bi bi-cash-coin" aria-hidden="true"></i>
+                                <span>Pay at pick up</span>
+                            </span>
+                            <span class="text-muted" style="font-size: 0.78rem; line-height: 1.35;">Pay directly at the stall when claiming your order.</span>
+                        </span>
+                    </label>
                 </div>
                 <form asp-controller="Cart" asp-action="Checkout" method="post"
                       onsubmit="var btn = this.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Submitting...';">

@@ -1282,7 +1282,7 @@ select.se-filter-input {
   font-size: 0.9rem;
   font-weight: 700;
   line-height: 1.2;
-  color: var(--se-accent);
+  color: #111111;
 }
 
 .se-menu-status {
@@ -1806,7 +1806,7 @@ select.se-filter-input {
   font-family: var(--se-font);
   font-size: 1.35rem;
   font-weight: 800;
-  color: var(--se-accent);
+  color: #111111;
 }
 
 .se-detail-stall-box {
@@ -2017,7 +2017,7 @@ select.se-filter-input {
   font-family: var(--se-font);
   font-size: 1.15rem;
   font-weight: 800;
-  color: var(--se-accent);
+  color: #111111;
 }
 
 .se-store-meta {
@@ -2415,7 +2415,7 @@ select.se-filter-input {
   font-family: var(--se-font);
   font-size: 1.08rem;
   font-weight: 800;
-  color: var(--se-accent);
+  color: #111111;
   font-variant-numeric: tabular-nums;
 }
 
@@ -2553,4 +2553,12 @@ select.se-filter-input {
   font-weight: 700;
   color: var(--se-text);
   font-variant-numeric: tabular-nums;
+}
+
+.se-payment-option {
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--se-border-strong);
+  border-radius: var(--se-radius);
+  background-color: #fafafa;
+  cursor: pointer;
 }
