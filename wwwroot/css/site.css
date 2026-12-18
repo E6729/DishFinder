@@ -2114,3 +2114,110 @@ select.se-filter-input {
     top: 120px;
   }
 }
+
+/* Kitchen receipt ticket cards (Dashboard Incoming Orders) */
+.se-receipt-group-title {
+  font-family: var(--se-font);
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--se-text);
+}
+
+.se-receipt-card {
+  padding: 1.1rem 1.15rem;
+  border: 1px solid var(--se-border-strong);
+  border-top-width: 4px;
+  border-radius: 12px;
+  background-color: #ffffff;
+  font-family: var(--se-font-secondary);
+}
+
+.se-receipt-pending {
+  border-top-color: #f59e0b;
+}
+
+.se-receipt-preparing {
+  border-top-color: var(--se-text);
+}
+
+.se-receipt-ready {
+  border-top-color: #198754;
+}
+
+.se-receipt-completed {
+  border-top-color: #c8c8c8;
+  background-color: #fcfcfc;
+}
+
+.se-receipt-cancelled {
+  border-top-color: var(--se-accent);
+  background-color: #fcfcfc;
+}
+
+.se-receipt-number {
+  font-family: var(--se-font);
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #111111;
+  font-variant-numeric: tabular-nums;
+  transition: color 0.15s ease;
+}
+
+.se-receipt-number:hover {
+  color: var(--se-accent);
+}
+
+.se-receipt-time {
+  margin-top: 0.1rem;
+  font-size: 0.76rem;
+  color: var(--se-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.se-receipt-divider {
+  margin: 0.75rem 0;
+  border-top: 1px dashed var(--se-border-strong);
+}
+
+.se-receipt-customer {
+  font-size: 0.84rem;
+  line-height: 1.35;
+}
+
+.se-receipt-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+
+.se-receipt-qty {
+  min-width: 1.65rem;
+  font-family: var(--se-font);
+  font-weight: 800;
+  color: #111111;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.se-receipt-line-total {
+  font-size: 0.84rem;
+  color: var(--se-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.se-receipt-total-label {
+  font-family: var(--se-font);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--se-text);
+}
+
+.se-receipt-total-value {
+  font-family: var(--se-font);
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: var(--se-accent);
+  font-variant-numeric: tabular-nums;
+}

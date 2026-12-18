@@ -32,7 +32,7 @@
             }
             else
             {
-                <a asp-action="Incoming">Incoming Orders</a>
+                <a asp-controller="Stalls" asp-action="Dashboard" asp-route-id="@Model.StallId" asp-route-tab="orders">Incoming Orders</a>
             }
         </li>
         <li class="se-breadcrumb-sep" aria-hidden="true"><i class="bi bi-chevron-right"></i></li>

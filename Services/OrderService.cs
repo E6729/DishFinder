@@ -26,32 +26,6 @@ public class OrderService : IOrderService
             .ToListAsync();
     }
 
-    public async Task<IncomingOrdersResult> GetIncomingOrdersAsync(string userId, bool isAdmin)
-    {
-        IQueryable<Order> query = _context.Orders
-            .AsNoTracking()
-            .Include(o => o.Stall)
-            .Include(o => o.OrderItems);
-
-        var vendorHasNoStall = false;
-        if (!isAdmin)
-        {
-            var hasAssignedStall = await _context.Stalls
-                .AsNoTracking()
-                .AnyAsync(s => s.IsActive && s.OwnerId == userId);
-            vendorHasNoStall = !hasAssignedStall;
-
-            // Filter at the database level so other stalls' orders never leave SQL Server
-            query = query.Where(o => o.Stall != null && o.Stall.OwnerId == userId);
-        }
-
-        var orders = await query
-            .OrderByDescending(o => o.OrderDate)
-            .ToListAsync();
-
-        return new IncomingOrdersResult(orders, vendorHasNoStall);
-    }
-
     public async Task<OrderDetailsResult> GetOrderDetailsAsync(int orderId, string userId, bool isAdmin, bool isVendor)
     {
         var order = await _context.Orders

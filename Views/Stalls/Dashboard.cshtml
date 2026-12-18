@@ -247,68 +247,154 @@ else if (Model.ActiveTab == "orders")
     }
     else
     {
-        <div class="se-table-card">
-            <div class="table-responsive">
-                <table class="table se-table align-middle">
-                    <thead>
-                        <tr>
-                            <th>Date Ordered</th>
-                            <th>Customer Name</th>
-                            <th>Contact</th>
-                            <th>Menu Items</th>
-                            <th>Total</th>
-                            <th>Status</th>
-                            <th></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var order in Model.Orders)
+        var orderGroups = new List<(string Heading, string Status, string ToneClass, string PillClass, string EmptyText, bool HideWhenEmpty)>
+        {
+            ("Pending orders", OrderStatus.Pending, "se-receipt-pending", "se-pill-warning", "No pending orders.", false),
+            ("Accepted orders", OrderStatus.Preparing, "se-receipt-preparing", "se-pill-warning", "No accepted orders.", false),
+            ("Ready to claim", OrderStatus.Ready, "se-receipt-ready", "se-pill-success", "No orders ready to claim.", false),
+            ("Marked as complete", OrderStatus.Completed, "se-receipt-completed", "se-pill-muted", "No completed orders yet.", false),
+            ("Cancelled orders", OrderStatus.Cancelled, "se-receipt-cancelled", "se-pill-accent", "", true)
+        };
+
+        foreach (var group in orderGroups)
+        {
+            var groupOrders = Model.Orders.Where(o => o.Status == group.Status).ToList();
+            if (group.HideWhenEmpty && groupOrders.Count == 0)
+            {
+                continue;
+            }
+
+            <section class="se-receipt-section mb-4">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <h3 class="se-receipt-group-title mb-0">@group.Heading</h3>
+                    <span class="se-dashboard-count">@groupOrders.Count</span>
+                </div>
+
+                @if (groupOrders.Count == 0)
+                {
+                    <p class="text-muted small mb-0">@group.EmptyText</p>
+                }
+                else
+                {
+                    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+                        @foreach (var order in groupOrders)
                         {
-                            var nextStatuses = OrderStatus.GetAllowedNextStatuses(order.Status);
-                            var statusPillClass = order.Status switch
-                            {
-                                OrderStatus.Pending or OrderStatus.Preparing => "se-pill-warning",
-                                OrderStatus.Ready or OrderStatus.Completed => "se-pill-success",
-                                OrderStatus.Cancelled => "se-pill-accent",
-                                _ => "se-pill-muted"
-                            };
-                            <tr>
-                                <td class="text-nowrap">@order.OrderDate.ToManilaTimeString()</td>
-                                <td>@order.CustomerName</td>
-                                <td class="text-nowrap">@order.CustomerPhone</td>
-                                <td>
-                                    @foreach (var line in order.OrderItems)
+                            var canAccept = OrderStatus.CanTransition(order.Status, OrderStatus.Preparing);
+                            var canCancel = order.Status == OrderStatus.Pending && OrderStatus.CanTransition(order.Status, OrderStatus.Cancelled);
+                            var canReady = OrderStatus.CanTransition(order.Status, OrderStatus.Ready);
+                            var canComplete = OrderStatus.CanTransition(order.Status, OrderStatus.Completed);
+
+                            <div class="col">
+                                <article class="se-receipt-card @group.ToneClass h-100 d-flex flex-column">
+                                    <div class="se-receipt-header d-flex align-items-start justify-content-between gap-2">
+                                        <div>
+                                            <a asp-controller="Orders"
+                                               asp-action="Details"
+                                               asp-route-id="@order.Id"
+                                               class="se-receipt-number text-decoration-none">
+                                                Order #@order.Id
+                                            </a>
+                                            <div class="se-receipt-time">@order.OrderDate.ToManilaTimeString()</div>
+                                        </div>
+                                        <span class="se-pill @group.PillClass flex-shrink-0">@order.Status</span>
+                                    </div>
+
+                                    <div class="se-receipt-divider"></div>
+
+                                    <div class="se-receipt-customer d-flex flex-column gap-1">
+                                        <div class="d-flex align-items-center gap-2 text-truncate">
+                                            <i class="bi bi-person se-inline-icon" aria-hidden="true"></i>
+                                            <span class="fw-semibold text-dark text-truncate">@order.CustomerName</span>
+                                        </div>
+                                        @if (!string.IsNullOrWhiteSpace(order.CustomerPhone))
+                                        {
+                                            <div class="d-flex align-items-center gap-2 text-muted">
+                                                <i class="bi bi-telephone se-inline-icon" aria-hidden="true"></i>
+                                                <span>@order.CustomerPhone</span>
+                                            </div>
+                                        }
+                                    </div>
+
+                                    <div class="se-receipt-divider"></div>
+
+                                    <ul class="se-receipt-items list-unstyled mb-0 flex-grow-1">
+                                        @foreach (var line in order.OrderItems)
+                                        {
+                                            <li class="d-flex align-items-start justify-content-between gap-2">
+                                                <div class="d-flex align-items-start gap-2 se-dashboard-title-wrap">
+                                                    <span class="se-receipt-qty">@(line.Quantity)×</span>
+                                                    <span class="text-dark">@line.ItemName</span>
+                                                </div>
+                                                <span class="se-receipt-line-total text-nowrap">₱@((line.UnitPrice * line.Quantity).ToString("N2"))</span>
+                                            </li>
+                                        }
+                                    </ul>
+
+                                    <div class="se-receipt-divider"></div>
+
+                                    <div class="d-flex align-items-center justify-content-between">
+                                        <span class="se-receipt-total-label">Total</span>
+                                        <span class="se-receipt-total-value">₱@order.Total.ToString("N2")</span>
+                                    </div>
+
+                                    @if (canAccept || canCancel || canReady || canComplete)
                                     {
-                                        <div>@line.Quantity × @line.ItemName</div>
+                                        <div class="se-receipt-actions d-flex flex-column gap-2 mt-3 pt-1">
+                                            @if (canAccept)
+                                            {
+                                                <form asp-controller="Orders" asp-action="UpdateStatus" method="post"
+                                                      onsubmit="this.querySelector('button[type=submit]').disabled = true;">
+                                                    <input type="hidden" name="id" value="@order.Id" />
+                                                    <input type="hidden" name="status" value="@OrderStatus.Preparing" />
+                                                    <input type="hidden" name="returnUrl" value="@currentTabUrl" />
+                                                    <button type="submit" class="btn se-btn-accent w-100">Accept Order</button>
+                                                </form>
+                                            }
+                                            @if (canCancel)
+                                            {
+                                                <form asp-controller="Orders" asp-action="UpdateStatus" method="post"
+                                                      onsubmit="this.querySelector('button[type=submit]').disabled = true;">
+                                                    <input type="hidden" name="id" value="@order.Id" />
+                                                    <input type="hidden" name="status" value="@OrderStatus.Cancelled" />
+                                                    <input type="hidden" name="returnUrl" value="@currentTabUrl" />
+                                                    <button type="submit" class="btn se-btn-outline-danger w-100">Cancel Order</button>
+                                                </form>
+                                            }
+                                            @if (canReady)
+                                            {
+                                                <form asp-controller="Orders" asp-action="UpdateStatus" method="post"
+                                                      onsubmit="this.querySelector('button[type=submit]').disabled = true;">
+                                                    <input type="hidden" name="id" value="@order.Id" />
+                                                    <input type="hidden" name="status" value="@OrderStatus.Ready" />
+                                                    <input type="hidden" name="returnUrl" value="@currentTabUrl" />
+                                                    <button type="submit" class="btn se-btn-accent w-100">Set as ready to claim</button>
+                                                </form>
+                                            }
+                                            @if (canComplete)
+                                            {
+                                                <form asp-controller="Orders" asp-action="UpdateStatus" method="post"
+                                                      onsubmit="this.querySelector('button[type=submit]').disabled = true;">
+                                                    <input type="hidden" name="id" value="@order.Id" />
+                                                    <input type="hidden" name="status" value="@OrderStatus.Completed" />
+                                                    <input type="hidden" name="returnUrl" value="@currentTabUrl" />
+                                                    <button type="submit" class="btn se-btn-accent w-100">Mark order as complete</button>
+                                                </form>
+                                            }
+                                        </div>
                                     }
-                                </td>
-                                <td class="text-nowrap fw-bold">₱@order.Total.ToString("N2")</td>
-                                <td>
-                                    <span class="se-pill @statusPillClass">@order.Status</span>
-                                    @if (nextStatuses.Count > 0)
+                                    else
                                     {
-                                        <form asp-controller="Orders" asp-action="UpdateStatus" method="post" class="d-flex gap-2 mt-2">
-                                            <input type="hidden" name="id" value="@order.Id" />
-                                            <input type="hidden" name="returnUrl" value="@currentTabUrl" />
-                                            <select name="status" class="form-select form-select-sm se-filter-input">
-                                                @foreach (var next in nextStatuses)
-                                                {
-                                                    <option value="@next">@next</option>
-                                                }
-                                            </select>
-                                            <button type="submit" class="btn se-btn-accent btn-sm">Update</button>
-                                        </form>
+                                        <div class="mt-3 pt-1 text-end">
+                                            <a asp-controller="Orders" asp-action="Details" asp-route-id="@order.Id" class="se-table-link small">View details</a>
+                                        </div>
                                     }
-                                </td>
-                                <td>
-                                    <a asp-controller="Orders" asp-action="Details" asp-route-id="@order.Id" class="se-table-link">Details</a>
-                                </td>
-                            </tr>
+                                </article>
+                            </div>
                         }
-                    </tbody>
-                </table>
-            </div>
-        </div>
+                    </div>
+                }
+            </section>
+        }
     }
 }
 else if (Model.ActiveTab == "settings" && Model.SettingsForm != null)

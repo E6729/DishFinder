@@ -25,21 +25,6 @@ namespace DishFinder.Controllers
             return View(orders);
         }
 
-        [Authorize(Roles = "Vendor,Admin")]
-        public async Task<IActionResult> Incoming()
-        {
-            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (string.IsNullOrEmpty(userId)) return Challenge();
-
-            var result = await _orderService.GetIncomingOrdersAsync(userId, User.IsInRole("Admin"));
-            if (result.VendorHasNoStall)
-            {
-                ViewData["VendorHasNoStall"] = true;
-            }
-
-            return View(result.Orders);
-        }
-
         public async Task<IActionResult> Details(int id)
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -83,14 +68,14 @@ namespace DishFinder.Controllers
                     {
                         return LocalRedirect(returnUrl);
                     }
-                    return RedirectToAction(nameof(Incoming));
+                    return RedirectToAction(nameof(Details), new { id });
                 default:
                     TempData["Success"] = result.Message;
                     if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
                     {
                         return LocalRedirect(returnUrl);
                     }
-                    return RedirectToAction(nameof(Incoming));
+                    return RedirectToAction(nameof(Details), new { id });
             }
         }
     }

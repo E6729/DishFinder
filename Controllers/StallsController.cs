@@ -66,15 +66,29 @@ public class StallsController : Controller
     [Authorize(Roles = "Vendor,Admin")]
     public async Task<IActionResult> Dashboard(int? id, string? tab = "menu")
     {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (id == null)
         {
-            return NotFound();
+            if (string.IsNullOrEmpty(userId))
+            {
+                return Challenge();
+            }
+
+            // If a merchant opens /Stalls/Dashboard?tab=orders directly, jump straight to their
+            // stall when they own exactly one; otherwise let them pick a stall.
+            var managed = await _stallService.GetManagedStallsAsync(userId);
+            if (managed.Stalls.Count == 1)
+            {
+                return RedirectToAction(nameof(Dashboard), new { id = managed.Stalls[0].Id, tab });
+            }
+
+            return RedirectToAction(nameof(Manage));
         }
 
         var result = await _stallService.GetStallDashboardAsync(
             id.Value,
             tab,
-            User.FindFirstValue(ClaimTypes.NameIdentifier),
+            userId,
             User.IsInRole("Admin"),
             User.IsInRole("Vendor"));
 

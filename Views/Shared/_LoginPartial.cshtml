@@ -43,13 +43,13 @@
                             <span>Manage Stalls</span>
                         </a>
                     </li>
+                    <li>
+                        <a class="dropdown-item se-dropdown-item" asp-area="" asp-controller="Stalls" asp-action="Dashboard" asp-route-tab="orders">
+                            <span class="se-dropdown-icon" aria-hidden="true"><i class="bi bi-inbox"></i></span>
+                            <span>Incoming Orders</span>
+                        </a>
+                    </li>
                 }
-                <li>
-                    <a class="dropdown-item se-dropdown-item" asp-area="" asp-controller="Orders" asp-action="Incoming">
-                        <span class="se-dropdown-icon" aria-hidden="true"><i class="bi bi-inbox"></i></span>
-                        <span>Incoming Orders</span>
-                    </a>
-                </li>
                 @if (User.IsInRole("Admin"))
                 {
                     <li>
