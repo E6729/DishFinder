@@ -1108,3 +1108,11 @@ p,
 #se-stall-results.se-results-loading {
   opacity: 0.55;
 }
+
+.se-results-count {
+  font-family: var(--se-font);
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #000000;
+  letter-spacing: -0.01em;
+}

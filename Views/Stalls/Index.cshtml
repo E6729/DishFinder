@@ -238,7 +238,7 @@ else
                     @if (!string.IsNullOrWhiteSpace(Model.SearchQuery) || Model.HasActiveFilters)
                     {
                         var stallCount = Model.Stalls.Count;
-                        <p class="text-muted small mb-3" role="status" aria-live="polite">
+                        <p class="se-results-count mb-3" role="status" aria-live="polite">
                             @(stallCount == 1 ? "1 stall found" : $"{stallCount} stalls found")
                         </p>
                     }
