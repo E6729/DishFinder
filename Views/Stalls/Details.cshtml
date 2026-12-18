@@ -7,7 +7,19 @@
 
 <h1>@Model.Name</h1>
 <p>@Model.Description</p>
-<p class="text-muted">@Model.Location</p>
+@if (!string.IsNullOrWhiteSpace(Model.StallNumber) || !string.IsNullOrWhiteSpace(Model.Location))
+{
+    <div class="d-flex align-items-center flex-wrap gap-2 mb-3">
+        @if (!string.IsNullOrWhiteSpace(Model.StallNumber))
+        {
+            <span class="badge bg-primary-subtle text-primary-emphasis border">Stall @Model.StallNumber</span>
+        }
+        @if (!string.IsNullOrWhiteSpace(Model.Location))
+        {
+            <span class="text-muted small">@Model.Location</span>
+        }
+    </div>
+}
 <p>
     @if (User.CanManage(Model.OwnerId))
     {
@@ -19,6 +31,7 @@
 
 @if (Model.MenuItems.Any())
 {
+    <div class="table-responsive">
     <table class="table">
         <thead>
             <tr>
@@ -48,11 +61,22 @@
                     </td>
                     <td>
                         <partial name="_OrderItemAction" model="item" />
+                        @if (User.CanManage(Model.OwnerId))
+                        {
+                            <form asp-controller="MenuItems" asp-action="ToggleAvailability" method="post" class="d-inline">
+                                <input type="hidden" name="id" value="@item.Id" />
+                                <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+                                <button type="submit" class="btn btn-sm @(item.IsAvailable ? "btn-outline-secondary" : "btn-outline-success")">
+                                    @(item.IsAvailable ? "Mark Sold Out" : "Mark Available")
+                                </button>
+                            </form>
+                        }
                     </td>
                 </tr>
             }
         </tbody>
     </table>
+    </div>
 }
 else
 {

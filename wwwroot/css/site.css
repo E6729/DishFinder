@@ -1,3 +1,16 @@
+:root {
+  --se-accent: #C82333;
+  --se-accent-hover: #A71D2A;
+  --se-accent-soft: rgba(200, 35, 51, 0.12);
+  --se-radius: 8px;
+  --se-radius-lg: 16px;
+  --se-font: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --se-text: #333333;
+  --se-text-muted: #707070;
+  --se-hover-bg: #f7f7f7;
+  --se-border: #ebebeb;
+}
+
 html {
   font-size: 14px;
 }
@@ -19,6 +32,39 @@ html {
 
 body {
   margin-bottom: 60px;
+  font-family: var(--se-font);
+  font-weight: 400;
+  color: var(--se-text);
+}
+
+/* Bold UI typography site-wide while keeping descriptions and body copy regular */
+h1, h2, h3, h4, h5, h6,
+.card-title,
+.card-header,
+.table thead th,
+.form-label,
+label,
+.btn,
+.badge,
+.nav-link,
+.alert-heading {
+  font-weight: 700;
+}
+
+p,
+.card-text,
+.form-text,
+.form-check-label {
+  font-weight: 400;
+}
+
+/* Subtle fade while soft-switching between Discovery and Menu */
+#se-main-content {
+  transition: opacity 0.12s ease;
+}
+
+#se-main-content.se-main-loading {
+  opacity: 0.55;
 }
 
 .form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
@@ -28,4 +74,300 @@ body {
 
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
   text-align: start;
+}
+
+/* SintaEats header */
+.se-header {
+  position: sticky;
+  top: 0;
+  z-index: 1030;
+  background-color: #ffffff;
+  border-bottom: 1px solid var(--se-border);
+  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.07);
+}
+
+.se-header .se-top-row {
+  min-height: 64px;
+  padding: 0.65rem 0 0.25rem;
+}
+
+.se-header .se-logo-img {
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
+}
+
+.se-header .se-wordmark {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--se-accent);
+  letter-spacing: -0.025em;
+  line-height: 1;
+}
+
+.se-header .se-header-actions {
+  gap: 0.35rem;
+}
+
+.se-header .se-account-dropdown {
+  display: inline-flex;
+  align-items: center;
+}
+
+.se-header .se-account-trigger {
+  height: 40px;
+  padding: 0 0.7rem;
+  border: none;
+  border-radius: var(--se-radius);
+  background: transparent;
+  color: var(--se-text);
+  font-weight: 700;
+  font-size: 0.875rem;
+  line-height: 1;
+  transition: background-color 0.15s ease;
+}
+
+.se-header .se-account-trigger:hover,
+.se-header .se-account-trigger[aria-expanded="true"] {
+  background-color: var(--se-hover-bg);
+  color: var(--se-text);
+}
+
+/* Remove focus/active shadow ring on header buttons */
+.se-header .se-account-trigger:focus,
+.se-header .se-account-trigger:active:focus,
+.se-header .se-cart-link:focus,
+.se-header .se-btn-login:focus,
+.se-header .se-btn-login:active:focus,
+.se-header .se-btn-signup:focus,
+.se-header .se-btn-signup:active:focus,
+.se-header .se-account-menu .se-dropdown-item:focus {
+  box-shadow: none;
+  outline: none;
+}
+
+.se-header .se-account-icon {
+  display: inline-flex;
+  align-items: center;
+  font-size: 1.2rem;
+  color: var(--se-text);
+  line-height: 1;
+}
+
+.se-header .se-account-chevron {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.75rem;
+  color: var(--se-accent);
+  line-height: 1;
+  transition: transform 0.18s ease;
+}
+
+/* Remove Bootstrap Icons' default baseline shift so top-row icons align straight */
+.se-header .se-account-icon::before,
+.se-header .se-account-chevron::before,
+.se-header .se-cart-link i::before {
+  vertical-align: 0;
+}
+
+/* Flip chevron upward while dropdown is open */
+.se-header .se-account-trigger[aria-expanded="true"] .se-account-chevron {
+  transform: rotate(180deg);
+}
+
+.se-header .se-account-menu {
+  min-width: 248px;
+  margin-top: 0.65rem !important;
+  padding: 0.65rem 0.5rem;
+  border: none;
+  border-radius: var(--se-radius-lg);
+  background-color: #ffffff;
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.se-header .se-account-menu .se-dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 0.95rem;
+  width: 100%;
+  padding: 0.78rem 1rem;
+  border-radius: 10px;
+  color: var(--se-text);
+  font-weight: 700;
+  font-size: 0.9375rem;
+  line-height: 1.3;
+  transition: background-color 0.15s ease;
+}
+
+.se-header .se-account-menu .se-dropdown-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  font-size: 1.2rem;
+  color: var(--se-text);
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.se-header .se-account-menu .se-dropdown-item:hover,
+.se-header .se-account-menu .se-dropdown-item:focus,
+.se-header .se-account-menu .se-dropdown-item:active {
+  background-color: var(--se-hover-bg);
+  color: var(--se-text);
+}
+
+.se-header .se-dropdown-divider {
+  margin: 0.45rem 0.75rem;
+  border-color: #f0f0f0;
+  opacity: 1;
+}
+
+.se-header .se-dropdown-section-label {
+  padding: 0.25rem 1rem 0.2rem;
+  color: var(--se-text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.se-header .se-btn-login {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 1rem;
+  border: 1px solid var(--se-text);
+  border-radius: var(--se-radius);
+  background-color: #ffffff;
+  color: var(--se-text);
+  font-weight: 600;
+  font-size: 0.875rem;
+  line-height: 1;
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+
+.se-header .se-btn-login:hover {
+  background-color: var(--se-hover-bg);
+  color: var(--se-text);
+}
+
+.se-header .se-btn-signup {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 1rem;
+  border: 1px solid var(--se-accent);
+  border-radius: var(--se-radius);
+  background-color: var(--se-accent);
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 0.875rem;
+  line-height: 1;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.se-header .se-btn-signup:hover {
+  border-color: var(--se-accent-hover);
+  background-color: var(--se-accent-hover);
+  color: #ffffff;
+}
+
+.se-header .se-cart-link {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--se-text);
+  font-size: 1.25rem;
+  line-height: 1;
+  transition: background-color 0.15s ease;
+}
+
+.se-header .se-cart-link i {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+}
+
+.se-header .se-cart-link:hover {
+  background-color: var(--se-hover-bg);
+  color: var(--se-text);
+}
+
+.se-header .se-tab-row {
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.se-header .se-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 1.05rem 1.05rem;
+  border-radius: var(--se-radius) var(--se-radius) 0 0;
+  color: var(--se-text-muted);
+  font-weight: 700;
+  font-size: 0.875rem;
+  line-height: 1.2;
+  text-decoration: none;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.se-header .se-tab i {
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+/* Bottom indicator line: hidden by default, subtle preview on hover, solid dark when active */
+.se-header .se-tab::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background-color: #c8c8c8;
+  transform: scaleX(0);
+  transform-origin: center;
+  opacity: 0;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease;
+}
+
+.se-header .se-tab:hover {
+  background-color: var(--se-hover-bg);
+  color: var(--se-text);
+}
+
+.se-header .se-tab:hover::after {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+.se-header .se-tab.is-active {
+  color: var(--se-text);
+}
+
+.se-header .se-tab.is-active::after {
+  background-color: var(--se-text);
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+@media (max-width: 575.98px) {
+  .se-header .se-header-actions {
+    gap: 0.25rem;
+  }
+
+  .se-header .se-btn-login,
+  .se-header .se-btn-signup {
+    padding: 0.35rem 0.7rem;
+    font-size: 0.8125rem;
+  }
+
+  .se-header .se-tab {
+    padding: 0.9rem 0.85rem;
+  }
 }

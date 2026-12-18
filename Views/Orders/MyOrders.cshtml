@@ -13,6 +13,7 @@
 else
 {
 
+    <div class="table-responsive">
     <table class="table">
         <thead>
             <tr>
@@ -42,7 +43,19 @@ else
             {
                 <tr>
                     <td>@order.OrderDate.ToManilaTimeString()</td>
-                    <td>@order.Stall?.Name</td>
+                    <td>
+                        <div>
+                            @order.Stall?.Name
+                            @if (!string.IsNullOrWhiteSpace(order.Stall?.StallNumber))
+                            {
+                                <span class="badge bg-primary-subtle text-primary-emphasis border ms-1">Stall @order.Stall.StallNumber</span>
+                            }
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(order.Stall?.Location))
+                        {
+                            <div class="text-muted small">@order.Stall.Location</div>
+                        }
+                    </td>
                     <td>
                         @foreach (var line in order.OrderItems)
                         {
@@ -57,4 +70,5 @@ else
             }
         </tbody>
     </table>
+    </div>
 }

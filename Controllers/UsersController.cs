@@ -1,42 +1,23 @@
-using DishFinder.Data;
-using DishFinder.ViewModels;
+using DishFinder.Services;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace DishFinder.Controllers
 {
     [Authorize(Roles = "Admin")]
     public class UsersController : Controller
     {
-        private readonly UserManager<ApplicationUser> _userManager;
+        private readonly IUserManagementService _userManagementService;
 
-        public UsersController(UserManager<ApplicationUser> userManager)
+        public UsersController(IUserManagementService userManagementService)
         {
-            _userManager = userManager;
+            _userManagementService = userManagementService;
         }
 
         public async Task<IActionResult> Index()
         {
-            var users = await _userManager.Users
-                .AsNoTracking()
-                .OrderBy(u => u.Email)
-                .ToListAsync();
-
-            var model = new List<UserListItemViewModel>();
-            foreach (var user in users)
-            {
-                var roles = await _userManager.GetRolesAsync(user);
-                model.Add(new UserListItemViewModel
-                {
-                    Id = user.Id,
-                    FullName = user.FullName,
-                    Email = user.Email ?? user.UserName ?? "",
-                    Roles = roles
-                });
-            }
-
+            var model = await _userManagementService.GetAllUsersAsync();
             return View(model);
         }
 
@@ -44,38 +25,35 @@ namespace DishFinder.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> PromoteToVendor(string userId)
         {
-            if (string.IsNullOrWhiteSpace(userId))
-            {
-                return NotFound();
-            }
+            var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var result = await _userManagementService.PromoteToVendorAsync(userId, currentUserId);
+            return HandleRoleChangeResult(result);
+        }
 
-            var user = await _userManager.FindByIdAsync(userId);
-            if (user == null)
-            {
-                return NotFound();
-            }
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DemoteToCustomer(string userId)
+        {
+            var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var result = await _userManagementService.DemoteToCustomerAsync(userId, currentUserId);
+            return HandleRoleChangeResult(result);
+        }
 
-            if (await _userManager.IsInRoleAsync(user, "Admin") || await _userManager.IsInRoleAsync(user, "Vendor"))
+        private IActionResult HandleRoleChangeResult(UserRoleChangeResult result)
+        {
+            switch (result.Outcome)
             {
-                return RedirectToAction(nameof(Index));
+                case UserRoleChangeOutcome.NotFound:
+                    return NotFound();
+                case UserRoleChangeOutcome.Failed:
+                    TempData["Error"] = result.Message;
+                    return RedirectToAction(nameof(Index));
+                case UserRoleChangeOutcome.Succeeded:
+                    TempData["Success"] = result.Message;
+                    return RedirectToAction(nameof(Index));
+                default:
+                    return RedirectToAction(nameof(Index));
             }
-
-            var addResult = await _userManager.AddToRoleAsync(user, "Vendor");
-            if (addResult.Succeeded)
-            {
-                if (await _userManager.IsInRoleAsync(user, "Customer"))
-                {
-                    await _userManager.RemoveFromRoleAsync(user, "Customer");
-                }
-                await _userManager.UpdateSecurityStampAsync(user);
-                TempData["Success"] = $"{user.Email} has been promoted to Merchant.";
-            }
-            else
-            {
-                TempData["Error"] = "Unable to promote user to Merchant.";
-            }
-
-            return RedirectToAction(nameof(Index));
         }
     }
 }

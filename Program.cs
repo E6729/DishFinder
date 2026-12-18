@@ -1,6 +1,7 @@
 using DishFinder.Models;
 using Microsoft.EntityFrameworkCore;
 using DishFinder.Data;
+using DishFinder.Services;
 using Microsoft.AspNetCore.Identity;
 
 
@@ -14,12 +15,23 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<DishFinderDbContext>();
 
+builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+{
+    options.ValidationInterval = TimeSpan.Zero;
+});
+
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 
 builder.Services.AddDistributedMemoryCache(); //For local sessions used in adding to cart
 builder.Services.AddSession();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICartService, CartService>();
+builder.Services.AddScoped<IOrderService, OrderService>();
+builder.Services.AddScoped<IStallService, StallService>();
+builder.Services.AddScoped<IMenuItemService, MenuItemService>();
+builder.Services.AddScoped<IUserManagementService, UserManagementService>();
 
 builder.Services.AddRazorPages(); //For the Accounts pages
 
@@ -88,7 +100,7 @@ app.UseSession(); //For sessions as well
 
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}")
+    pattern: "{controller=Stalls}/{action=Index}/{id?}")
     .WithStaticAssets();
 
 app.MapRazorPages().WithStaticAssets();

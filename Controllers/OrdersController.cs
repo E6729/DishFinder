@@ -1,8 +1,6 @@
-﻿using DishFinder.Extensions;
-using DishFinder.Models;
+﻿using DishFinder.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 
 namespace DishFinder.Controllers
@@ -10,27 +8,20 @@ namespace DishFinder.Controllers
     [Authorize]
     public class OrdersController : Controller
     {
+        private readonly IOrderService _orderService;
 
-        private readonly DishFinderDbContext _context;
-
-        public OrdersController(DishFinderDbContext context)
+        public OrdersController(IOrderService orderService)
         {
-            _context = context;
+            _orderService = orderService;
         }
 
-        [Authorize(Roles = "Customer,Admin")]
+        [Authorize(Roles = "Customer,Vendor,Admin")]
         public async Task<IActionResult> MyOrders()
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (string.IsNullOrEmpty(userId)) return Challenge();
-            // orders where CustomerId == userId, Include(o => o.Stall) and Include(o => o.OrderItems),
-            //       newest first (OrderByDescending on OrderDate)
-            var orders = await _context.Orders
-                .Where(o => o.CustomerId == userId)
-                .Include(o => o.Stall)
-                .Include(o => o.OrderItems)
-                .OrderByDescending(o => o.OrderDate)
-                .ToListAsync();
+
+            var orders = await _orderService.GetPlacedOrdersAsync(userId);
             return View(orders);
         }
 
@@ -39,21 +30,14 @@ namespace DishFinder.Controllers
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (string.IsNullOrEmpty(userId)) return Challenge();
-            //start from _context.Orders.Include(Stall).Include(OrderItems)
-            IQueryable<Order> query = _context.Orders
-                .Include(o => o.Stall)
-                .Include(o => o.OrderItems);
-            //if not Admin, filter with .Where(o => o.Stall!.OwnerId == userId)
-            //       Do the filtering in the query, not in the view, so other stalls' data never leaves the database.
-            if (!User.IsInRole("Admin"))
+
+            var result = await _orderService.GetIncomingOrdersAsync(userId, User.IsInRole("Admin"));
+            if (result.VendorHasNoStall)
             {
-                query = query.Where(o => o.Stall!.OwnerId == userId);
+                ViewData["VendorHasNoStall"] = true;
             }
-            //newest first
-            var orders = await query
-                .OrderByDescending(o => o.OrderDate)
-                .ToListAsync();
-            return View(orders);
+
+            return View(result.Orders);
         }
 
         public async Task<IActionResult> Details(int id)
@@ -61,48 +45,45 @@ namespace DishFinder.Controllers
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (string.IsNullOrEmpty(userId)) return Challenge();
 
-            var order = await _context.Orders
-                .Include(o => o.Stall)
-                .Include(o => o.OrderItems)
-                .FirstOrDefaultAsync(o => o.Id == id);
+            var result = await _orderService.GetOrderDetailsAsync(
+                id,
+                userId,
+                User.IsInRole("Admin"),
+                User.IsInRole("Vendor"));
 
-            if (order == null) return NotFound();
-
-            var isTheCustomer = order.CustomerId == userId;
-
-            if (!isTheCustomer && !User.CanManage(order.Stall?.OwnerId)) return Forbid();
-
-            return View(order);
+            return result.Status switch
+            {
+                OrderAccessStatus.NotFound => NotFound(),
+                OrderAccessStatus.Forbidden => Forbid(),
+                _ => View(result.Order)
+            };
         }
 
         [HttpPost, ValidateAntiForgeryToken]
         [Authorize(Roles = "Vendor,Admin")]
         public async Task<IActionResult> UpdateStatus(int id, string status)
         {
-            //load the order with its Stall
-            var order = await _context.Orders
-                .Include(o => o.Stall)
-                .FirstOrDefaultAsync(o => o.Id == id);
-            if(order == null)
-            {
-                return NotFound();
-            }
-            if (!User.CanManage(order.Stall?.OwnerId))
-            {
-                return Forbid();
-            }
-            //only accept a valid next status transition
-            if (!OrderStatus.CanTransition(order.Status, status))
-            {
-                TempData["Error"] = $"Cannot change order #{order.Id} from {order.Status} to {status}.";
-                return RedirectToAction(nameof(Incoming));
-            }
-            //save, then redirect back to Incoming
-            order.Status = status;
-            await _context.SaveChangesAsync();
-            TempData["Success"] = $"Order #{order.Id} updated to {status}.";
+            var result = await _orderService.UpdateOrderStatusAsync(
+                id,
+                status,
+                User.FindFirstValue(ClaimTypes.NameIdentifier),
+                User.IsInRole("Admin"),
+                User.IsInRole("Vendor"));
 
-            return RedirectToAction(nameof(Incoming));
+            switch (result.Outcome)
+            {
+                case OrderStatusUpdateOutcome.NotFound:
+                    return NotFound();
+                case OrderStatusUpdateOutcome.Forbidden:
+                    return Forbid();
+                case OrderStatusUpdateOutcome.InvalidTransition:
+                case OrderStatusUpdateOutcome.Failed:
+                    TempData["Error"] = result.Message;
+                    return RedirectToAction(nameof(Incoming));
+                default:
+                    TempData["Success"] = result.Message;
+                    return RedirectToAction(nameof(Incoming));
+            }
         }
     }
 }

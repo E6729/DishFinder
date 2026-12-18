@@ -24,6 +24,10 @@ namespace DishFinder.Models
         {
             base.OnModelCreating(modelBuilder);
             modelBuilder.Entity<Stall>().Property(s => s.IsActive).HasDefaultValue(true);
+            modelBuilder.Entity<Stall>()
+                .HasIndex(s => s.StallNumber)
+                .IsUnique()
+                .HasFilter("[StallNumber] IS NOT NULL AND [IsActive] = 1");
             modelBuilder.Entity<MenuItem>().Property(m => m.Price).HasPrecision(18, 2);
             modelBuilder.Entity<OrderItem>().Property(oi => oi.UnitPrice).HasPrecision(18, 2);
 
@@ -57,8 +61,8 @@ namespace DishFinder.Models
 
             //sample data
             modelBuilder.Entity<Stall>().HasData(
-                new Stall { Id = 1, Name = "Taste of Lagoon", Description = "Filipino Breakfast Favorites!", Location = "Stall #1", CuisineId = 3 },
-                new Stall { Id = 2, Name = "Unang Kagat Tinapay Agad", Description = "Tasty Burgers and Sandwiches", Location = "Stall #2", CuisineId = 5 }
+                new Stall { Id = 1, Name = "Taste of Lagoon", Description = "Filipino Breakfast Favorites!", StallNumber = "1", Location = StallLocation.NearLagoonEntrance, CuisineId = 3 },
+                new Stall { Id = 2, Name = "Unang Kagat Tinapay Agad", Description = "Tasty Burgers and Sandwiches", StallNumber = null, Location = StallLocation.NearMainBldg, CuisineId = 5 }
                 );
 
             modelBuilder.Entity<MenuItem>().HasData(

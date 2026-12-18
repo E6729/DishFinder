@@ -1,17 +1,26 @@
 @model DishFinder.ViewModels.StallIndexViewModel
 
 @{
-    ViewData["Title"] = "Index";
+    ViewData["Title"] = "Discovery";
 }
 
 <h1>Stalls</h1>
 
 <p>
-    @if (User.IsInRole("Vendor") || User.IsInRole("Admin"))
+    @if (User.IsInRole("Admin"))
     {
         <a asp-action="Create" class="btn btn-primary">Create New Stall</a>
     }
 </p>
+
+@if (ViewData["VendorHasNoStall"] is true)
+{
+    <div class="alert alert-info" role="alert">
+        No stall assigned yet, please wait to be assigned.
+    </div>
+}
+else
+{
 
 <div class="row g-4">
     <aside class="col-md-3">
@@ -34,14 +43,15 @@
                                 Relevance
                             </label>
                         </div>
+                        @* Disabled until the Review/ratings feature is finished *@
                         <div class="form-check">
                             <input class="form-check-input"
                                    type="radio"
                                    name="sortBy"
                                    id="sort_top_rated"
                                    value="top-rated"
-                                   checked="@(Model.SortBy == "top-rated")" />
-                            <label class="form-check-label" for="sort_top_rated">
+                                   disabled />
+                            <label class="form-check-label text-muted" for="sort_top_rated" title="Ratings are coming soon">
                                 Top Rated
                             </label>
                         </div>
@@ -62,11 +72,33 @@
                                    name="sortBy"
                                    id="sort_stall_number"
                                    value="stall-number"
-                                   disabled />
-                            <label class="form-check-label text-muted" for="sort_stall_number">
-                                Stall Number <span class="badge bg-secondary ms-1">WIP</span>
+                                   checked="@(Model.SortBy == "stall-number")" />
+                            <label class="form-check-label" for="sort_stall_number">
+                                Stall Number
                             </label>
                         </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="StallNumberFilter" class="form-label fw-semibold d-block mb-2">Stall Number</label>
+                        <input id="StallNumberFilter"
+                               name="stallNumber"
+                               type="text"
+                               maxlength="10"
+                               value="@Model.StallNumber"
+                               placeholder="e.g. 12A"
+                               class="form-control form-control-sm" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="LocationFilter" class="form-label fw-semibold d-block mb-2">Location</label>
+                        <select id="LocationFilter" name="location" class="form-select form-select-sm">
+                            <option value="">All Locations</option>
+                            @foreach (var loc in Model.AvailableLocations)
+                            {
+                                <option value="@loc" selected="@(Model.SelectedLocation == loc)">@loc</option>
+                            }
+                        </select>
                     </div>
 
                     <div class="mb-3">
@@ -155,7 +187,19 @@
                                         <span class="text-muted small text-nowrap">No rating yet</span>
                                     }
                                 </div>
-                                <p class="text-muted small mb-2">@item.Location</p>
+                                @if (!string.IsNullOrWhiteSpace(item.StallNumber) || !string.IsNullOrWhiteSpace(item.Location))
+                                {
+                                    <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
+                                        @if (!string.IsNullOrWhiteSpace(item.StallNumber))
+                                        {
+                                            <span class="badge bg-primary-subtle text-primary-emphasis border">Stall @item.StallNumber</span>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(item.Location))
+                                        {
+                                            <span class="text-muted small">@item.Location</span>
+                                        }
+                                    </div>
+                                }
                                 @if (!string.IsNullOrWhiteSpace(item.CuisineName))
                                 {
                                     <div class="mb-2">
@@ -173,7 +217,10 @@
                                 {
                                     <div class="small">
                                         <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> |
-                                        <a asp-action="Delete" asp-route-id="@item.Id">Delete</a> |
+                                        @if (User.IsInRole("Admin"))
+                                        {
+                                            <a asp-action="Delete" asp-route-id="@item.Id">Delete</a> @:|
+                                        }
                                         <a asp-controller="MenuItems" asp-action="Create">Add Menu Item</a>
                                     </div>
                                 }
@@ -185,3 +232,4 @@
         }
     </div>
 </div>
+}

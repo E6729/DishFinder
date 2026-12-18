@@ -13,6 +13,7 @@ namespace DishFinder.ViewModels
         [Range(0.01, 100000, ErrorMessage = "Price must be greater than 0.")]
         public decimal Price { get; set; }
 
+        [StringLength(500)]
         public string? Description { get; set; }
 
         [Display(Name = "Available")]
@@ -21,6 +22,8 @@ namespace DishFinder.ViewModels
         [Required(ErrorMessage = "Please select a stall.")]
         [Display(Name = "Stall")]
         public int? StallId { get; set; }
+
+        public string? AssignedStallName { get; set; }
 
         public IEnumerable<SelectListItem> StallOptions { get; set; } = Enumerable.Empty<SelectListItem>();
     }

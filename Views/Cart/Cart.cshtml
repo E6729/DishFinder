@@ -12,6 +12,7 @@
 }
 else
 {
+    <div class="table-responsive">
     <table class="table">
         <thead>
             <tr>
@@ -41,15 +42,13 @@ else
             }
         </tbody>
     </table>
+    </div>
 
     <p class="fw-bold">Total: @($"₱{Model.Sum(item => (item.Price ?? 0m) * item.Quantity):N2}")</p>
 
-    @if (User.IsInRole("Customer"))
-    {
-        <form asp-controller="Cart" asp-action="Checkout" method="post"
-              onsubmit="var btn = this.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Submitting...';">
-            <input type="hidden" name="checkoutToken" value="@ViewData["CheckoutToken"]" />
-            <button type="submit" class="btn btn-success">Checkout</button>
-        </form>
-    }
+    <form asp-controller="Cart" asp-action="Checkout" method="post"
+          onsubmit="var btn = this.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Submitting...';">
+        <input type="hidden" name="checkoutToken" value="@ViewData["CheckoutToken"]" />
+        <button type="submit" class="btn btn-success">Checkout</button>
+    </form>
 }

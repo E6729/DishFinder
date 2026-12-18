@@ -1,18 +1,31 @@
+@using System.Security.Claims
 @model DishFinder.Models.MenuItem
+
+@{
+    var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    var isOwnStall = !string.IsNullOrEmpty(currentUserId) && Model.Stall?.OwnerId == currentUserId;
+}
 
 @if (!Model.IsAvailable)
 {
     <button type="button" class="btn btn-secondary btn-sm" disabled>Sold Out</button>
 }
-else if (User.IsInRole("Customer"))
+else if (User.Identity?.IsAuthenticated == true)
 {
-    <form asp-controller="Cart" asp-action="Add" method="post" class="d-inline"
-          onsubmit="this.querySelector('button[type=submit]').disabled = true;">
-        <input type="hidden" name="MenuItemId" value="@Model.Id" />
-        <button type="submit" class="btn btn-primary btn-sm">Order</button>
-    </form>
+    @if (isOwnStall)
+    {
+        <span class="text-muted small me-2">Your stall</span>
+    }
+    else if (User.IsInRole("Customer") || User.IsInRole("Vendor") || User.IsInRole("Admin"))
+    {
+        <form asp-controller="Cart" asp-action="Add" method="post" class="d-inline"
+              onsubmit="this.querySelector('button[type=submit]').disabled = true;">
+            <input type="hidden" name="MenuItemId" value="@Model.Id" />
+            <button type="submit" class="btn btn-primary btn-sm">Order</button>
+        </form>
+    }
 }
-else if (User.Identity?.IsAuthenticated != true)
+else
 {
     <a asp-area="Identity"
        asp-page="/Account/Login"

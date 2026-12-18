@@ -1,58 +1,35 @@
-
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using DishFinder.Models;
+using DishFinder.Services;
 using DishFinder.ViewModels;
-using Microsoft.AspNetCore.Mvc.Rendering;
-using DishFinder.Extensions;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 
 [Authorize(Roles = "Vendor,Admin")]
 public class MenuItemsController : Controller
 {
-    private readonly DishFinderDbContext _context;
+    private readonly IMenuItemService _menuItemService;
 
-    public MenuItemsController(DishFinderDbContext context)
+    public MenuItemsController(IMenuItemService menuItemService)
     {
-        _context = context;
-    }
-
-    private IQueryable<Stall> GetManageableStalls()//Helper for the dropdown menu.
-    {
-        // if the user is an Admin, return all active stalls
-        if (User.IsInRole("Admin")) return _context.Stalls.Where(s => s.IsActive);
-        //  otherwise only active stalls where OwnerId equals the current user's id
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        return _context.Stalls.Where(s => s.IsActive && s.OwnerId == userId);
-    }
-
-    private async Task<List<SelectListItem>> GetManageableStallOptionsAsync(int? selectedStallId = null)
-    {
-        var stalls = await GetManageableStalls()
-            .AsNoTracking()
-            .OrderBy(s => s.Name)
-            .ToListAsync();
-        return stalls.Select(s => new SelectListItem
-        {
-            Value = s.Id.ToString(),
-            Text = s.Name,
-            Selected = s.Id == selectedStallId
-        }).ToList();
+        _menuItemService = menuItemService;
     }
 
     // GET: MENUITEMS
     [AllowAnonymous]
     public async Task<IActionResult> Index()
     {
-        var menuItems = await _context.MenuItems
-            .Include(m => m.Stall)
-            .Where(m => m.Stall != null && m.Stall.IsActive)
-            .ToListAsync();
+        var result = await _menuItemService.GetMenuItemsIndexAsync(
+            User.FindFirstValue(ClaimTypes.NameIdentifier),
+            User.IsInRole("Admin"),
+            User.IsInRole("Vendor"));
 
-        return View(menuItems);
+        if (result.VendorHasNoStall)
+        {
+            ViewData["VendorHasNoStall"] = true;
+        }
+
+        return View(result.Items);
     }
-
 
     // GET: MENUITEMS/Details/5
     [AllowAnonymous]
@@ -63,29 +40,38 @@ public class MenuItemsController : Controller
             return NotFound();
         }
 
-        var menuitem = await _context.MenuItems
-            .Include(m => m.Stall)
-            .FirstOrDefaultAsync(m => m.Id == id);
-        if (menuitem == null || (menuitem.Stall != null && !menuitem.Stall.IsActive && !User.CanManage(menuitem.Stall.OwnerId)))
-        {
-            return NotFound();
-        }
+        var result = await _menuItemService.GetMenuItemDetailsAsync(
+            id.Value,
+            User.FindFirstValue(ClaimTypes.NameIdentifier),
+            User.IsInRole("Admin"),
+            User.IsInRole("Vendor"));
 
-        return View(menuitem);
+        return result.Status switch
+        {
+            MenuItemAccessStatus.NotFound => NotFound(),
+            MenuItemAccessStatus.Forbidden => Forbid(),
+            _ => View(result.Item)
+        };
     }
 
     // GET: MENUITEMS/Create
     public async Task<IActionResult> Create()
     {
-        var stallOptions = await GetManageableStallOptionsAsync();
+        var result = await _menuItemService.GetCreateFormAsync(
+            User.FindFirstValue(ClaimTypes.NameIdentifier),
+            User.IsInRole("Admin"));
 
-        if (!stallOptions.Any())
+        switch (result.Status)
         {
-            TempData["Error"] = "You need to create a stall before adding menu items.";
-            return RedirectToAction("Create", "Stalls");
+            case MenuItemCreateLoadStatus.NoStallsForAdmin:
+                TempData["Error"] = result.ErrorMessage;
+                return RedirectToAction("Create", "Stalls");
+            case MenuItemCreateLoadStatus.VendorHasNoStall:
+                TempData["Error"] = result.ErrorMessage;
+                return RedirectToAction(nameof(Index));
+            default:
+                return View(result.Model);
         }
-
-        return View(new MenuItemFormViewModel { StallOptions = stallOptions });
     }
 
     // POST: MENUITEMS/Create
@@ -93,32 +79,35 @@ public class MenuItemsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(MenuItemFormViewModel model)
     {
-        if (model.StallId.HasValue)
+        var isAdmin = User.IsInRole("Admin");
+        if (!isAdmin)
         {
-            var stall = await _context.Stalls.FindAsync(model.StallId.Value);
-            if (stall == null || !stall.IsActive || !User.CanManage(stall.OwnerId))
-            {
+            ModelState.Remove(nameof(model.StallId));
+        }
+
+        var result = await _menuItemService.CreateMenuItemAsync(
+            model,
+            User.FindFirstValue(ClaimTypes.NameIdentifier),
+            isAdmin,
+            User.IsInRole("Vendor"),
+            ModelState.IsValid);
+
+        switch (result.Outcome)
+        {
+            case MenuItemMutationOutcome.Forbidden:
                 return Forbid();
-            }
+            case MenuItemMutationOutcome.VendorHasNoStall:
+                TempData["Error"] = result.Message;
+                return RedirectToAction(nameof(Index));
+            case MenuItemMutationOutcome.Succeeded:
+                TempData["Success"] = result.Message;
+                return RedirectToAction(nameof(Index));
+            case MenuItemMutationOutcome.Failed:
+                ModelState.AddModelError(string.Empty, result.Message ?? "Unable to save menu item.");
+                return View(model);
+            default:
+                return View(model);
         }
-
-        if (ModelState.IsValid)
-        {
-            var menuitem = new MenuItem
-            {
-                Name = model.Name,
-                Price = model.Price,
-                Description = model.Description,
-                IsAvailable = model.IsAvailable,
-                StallId = model.StallId
-            };
-            _context.Add(menuitem);
-            await _context.SaveChangesAsync();
-            return RedirectToAction(nameof(Index));
-        }
-
-        model.StallOptions = await GetManageableStallOptionsAsync(model.StallId);
-        return View(model);
     }
 
     // GET: MENUITEMS/Edit/5
@@ -129,29 +118,18 @@ public class MenuItemsController : Controller
             return NotFound();
         }
 
-        var menuitem = await _context.MenuItems
-            .Include(m => m.Stall)
-            .FirstOrDefaultAsync(m => m.Id == id);
-        if (menuitem == null)
-        {
-            return NotFound();
-        }
-        if (!User.CanManage(menuitem.Stall?.OwnerId))
-        {
-            return Forbid();
-        }
+        var result = await _menuItemService.GetEditFormAsync(
+            id.Value,
+            User.FindFirstValue(ClaimTypes.NameIdentifier),
+            User.IsInRole("Admin"),
+            User.IsInRole("Vendor"));
 
-        var model = new MenuItemFormViewModel
+        return result.Status switch
         {
-            Id = menuitem.Id,
-            Name = menuitem.Name,
-            Price = menuitem.Price,
-            Description = menuitem.Description,
-            IsAvailable = menuitem.IsAvailable,
-            StallId = menuitem.StallId,
-            StallOptions = await GetManageableStallOptionsAsync(menuitem.StallId)
+            MenuItemAccessStatus.NotFound => NotFound(),
+            MenuItemAccessStatus.Forbidden => Forbid(),
+            _ => View(result.Model)
         };
-        return View(model);
     }
 
     // POST: MENUITEMS/Edit/5
@@ -163,37 +141,70 @@ public class MenuItemsController : Controller
         {
             return NotFound();
         }
-        var existing = await _context.MenuItems
-            .Include(m => m.Stall)
-            .FirstOrDefaultAsync(m => m.Id == id);
-        if (existing == null)
+
+        var isAdmin = User.IsInRole("Admin");
+        if (!isAdmin)
         {
-            return NotFound();
-        }
-        if (!User.CanManage(existing.Stall?.OwnerId))
-        {
-            return Forbid();
+            ModelState.Remove(nameof(model.StallId));
         }
 
-        if (model.StallId.HasValue)
-        {
-            var targetStall = await _context.Stalls.FindAsync(model.StallId.Value);
-            if (targetStall == null || !targetStall.IsActive || !User.CanManage(targetStall.OwnerId)) return Forbid();
-        }
+        var result = await _menuItemService.UpdateMenuItemAsync(
+            id.Value,
+            model,
+            User.FindFirstValue(ClaimTypes.NameIdentifier),
+            isAdmin,
+            User.IsInRole("Vendor"),
+            ModelState.IsValid);
 
-        if (ModelState.IsValid)
+        switch (result.Outcome)
         {
-            existing.Name = model.Name;
-            existing.Price = model.Price;
-            existing.Description = model.Description;
-            existing.IsAvailable = model.IsAvailable;
-            existing.StallId = model.StallId;
-            await _context.SaveChangesAsync();
-            return RedirectToAction(nameof(Index));
+            case MenuItemMutationOutcome.NotFound:
+                return NotFound();
+            case MenuItemMutationOutcome.Forbidden:
+                return Forbid();
+            case MenuItemMutationOutcome.Succeeded:
+                TempData["Success"] = result.Message;
+                return RedirectToAction(nameof(Index));
+            case MenuItemMutationOutcome.Failed:
+                ModelState.AddModelError(string.Empty, result.Message ?? "Unable to save menu item.");
+                return View(model);
+            default:
+                return View(model);
         }
+    }
 
-        model.StallOptions = await GetManageableStallOptionsAsync(model.StallId);
-        return View(model);
+    // POST: MENUITEMS/ToggleAvailability/5
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ToggleAvailability(int id, string? returnUrl = null)
+    {
+        var result = await _menuItemService.ToggleAvailabilityAsync(
+            id,
+            User.FindFirstValue(ClaimTypes.NameIdentifier),
+            User.IsInRole("Admin"),
+            User.IsInRole("Vendor"));
+
+        switch (result.Outcome)
+        {
+            case MenuItemMutationOutcome.NotFound:
+                return NotFound();
+            case MenuItemMutationOutcome.Forbidden:
+                return Forbid();
+            case MenuItemMutationOutcome.Failed:
+                TempData["Error"] = result.Message;
+                if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+                {
+                    return LocalRedirect(returnUrl);
+                }
+                return RedirectToAction(nameof(Index));
+            default:
+                TempData["Success"] = result.Message;
+                if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+                {
+                    return LocalRedirect(returnUrl);
+                }
+                return RedirectToAction(nameof(Index));
+        }
     }
 
     // GET: MENUITEMS/Delete/5
@@ -204,19 +215,18 @@ public class MenuItemsController : Controller
             return NotFound();
         }
 
-        var menuitem = await _context.MenuItems
-            .Include(m => m.Stall)
-            .FirstOrDefaultAsync(m => m.Id == id);
-        if (menuitem == null)
-        {
-            return NotFound();
-        }
-        if (!User.CanManage(menuitem.Stall?.OwnerId))
-        {
-            return Forbid();
-        }
+        var result = await _menuItemService.GetMenuItemForDeleteAsync(
+            id.Value,
+            User.FindFirstValue(ClaimTypes.NameIdentifier),
+            User.IsInRole("Admin"),
+            User.IsInRole("Vendor"));
 
-        return View(menuitem);
+        return result.Status switch
+        {
+            MenuItemAccessStatus.NotFound => NotFound(),
+            MenuItemAccessStatus.Forbidden => Forbid(),
+            _ => View(result.Item)
+        };
     }
 
     // POST: MENUITEMS/Delete/5
@@ -224,34 +234,30 @@ public class MenuItemsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int? id)
     {
-        var menuitem = await _context.MenuItems
-            .Include(m => m.Stall)
-            .FirstOrDefaultAsync(m => m.Id == id);
-
-        if (menuitem == null)
+        if (id == null)
         {
             return NotFound();
         }
-        if (!User.CanManage(menuitem.Stall?.OwnerId))
+
+        var result = await _menuItemService.DeleteMenuItemAsync(
+            id.Value,
+            User.FindFirstValue(ClaimTypes.NameIdentifier),
+            User.IsInRole("Admin"),
+            User.IsInRole("Vendor"));
+
+        switch (result.Outcome)
         {
-            return Forbid();
+            case MenuItemDeleteOutcome.NotFound:
+                return NotFound();
+            case MenuItemDeleteOutcome.Forbidden:
+                return Forbid();
+            case MenuItemDeleteOutcome.HasExistingOrders:
+            case MenuItemDeleteOutcome.Failed:
+                TempData["Error"] = result.Message;
+                return RedirectToAction(nameof(Index));
+            default:
+                TempData["Success"] = result.Message;
+                return RedirectToAction(nameof(Index));
         }
-
-        var hasOrders = await _context.OrderItems.AnyAsync(oi => oi.MenuItemId == menuitem.Id);
-        if (hasOrders)
-        {
-            TempData["Error"] = $"Menu item \"{menuitem.Name}\" has existing orders and cannot be deleted. Mark it as unavailable instead.";
-            return RedirectToAction(nameof(Index));
-        }
-
-        _context.MenuItems.Remove(menuitem);
-        await _context.SaveChangesAsync();
-        TempData["Success"] = $"Menu item \"{menuitem.Name}\" was deleted.";
-        return RedirectToAction(nameof(Index));
-    }
-
-    private bool MenuItemExists(int? id)
-    {
-        return _context.MenuItems.Any(e => e.Id == id);
     }
 }
