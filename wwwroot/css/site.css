@@ -732,7 +732,7 @@ p,
 /* SintaEats shared flat buttons */
 .se-page-title {
   font-size: 1.5rem;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: -0.02em;
   color: var(--se-text);
 }
@@ -811,7 +811,7 @@ p,
 
 .se-filter-heading {
   font-size: 1.05rem;
-  font-weight: 700;
+  font-weight: 800;
   color: var(--se-text);
 }
 
@@ -820,6 +820,7 @@ p,
   font-weight: 700;
   color: var(--se-accent);
   text-decoration: none;
+  transition: color 0.15s ease;
 }
 
 .se-filter-reset-link:hover {
@@ -861,11 +862,26 @@ p,
   font-size: 0.85rem;
   color: var(--se-text);
   cursor: pointer;
+  transition: color 0.15s ease;
 }
 
 .se-filter-check {
   border-color: var(--se-border-strong);
   cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.se-filter-check-row:hover .se-filter-check:not(:disabled):not(:checked) {
+  border-color: var(--se-text);
+}
+
+.se-filter-check-row:hover .se-filter-check:not(:disabled):checked {
+  background-color: var(--se-accent-hover);
+  border-color: var(--se-accent-hover);
+}
+
+.se-filter-check-row:hover .se-filter-check:not(:disabled) ~ .form-check-label {
+  color: #000000;
 }
 
 .se-filter-check:checked {
@@ -890,6 +906,15 @@ p,
   color: var(--se-text);
   font-size: 0.875rem;
   padding: 0.45rem 0.7rem;
+  transition: border-color 0.15s ease;
+}
+
+select.se-filter-input {
+  cursor: pointer;
+}
+
+.se-filter-input:hover:not(:focus) {
+  border-color: #9e9e9e;
 }
 
 .se-filter-input:focus {
@@ -1055,6 +1080,12 @@ p,
   color: var(--se-text-muted);
   font-size: 0.95rem;
   pointer-events: none;
+  transition: color 0.15s ease;
+}
+
+.se-search-bar:hover .se-search-icon,
+.se-search-bar:focus-within .se-search-icon {
+  color: var(--se-text);
 }
 
 .se-search-input {
@@ -1065,6 +1096,11 @@ p,
   background-color: #ffffff;
   color: var(--se-text);
   font-size: 0.92rem;
+  transition: border-color 0.15s ease;
+}
+
+.se-search-input:hover:not(:focus) {
+  border-color: #9e9e9e;
 }
 
 .se-search-input:focus {
@@ -1094,6 +1130,7 @@ p,
   background: transparent;
   color: var(--se-text-muted);
   font-size: 0.8rem;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .se-search-clear:hover {

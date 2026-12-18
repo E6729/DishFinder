@@ -44,7 +44,7 @@ else
                  id="stallFiltersOffcanvas"
                  aria-labelledby="stallFiltersLabel">
                 <div class="offcanvas-header d-lg-none border-bottom">
-                    <h2 class="offcanvas-title h5 mb-0" id="stallFiltersLabel">Filters</h2>
+                    <h2 class="offcanvas-title se-filter-heading mb-0" id="stallFiltersLabel">Filters</h2>
                     <div class="d-flex align-items-center gap-3">
                         <a asp-action="Index"
                            asp-route-searchQuery="@Model.SearchQuery"
@@ -184,12 +184,12 @@ else
         <section class="col-lg-9" aria-label="Stalls">
             <form asp-action="Index" method="get" class="se-search-bar mb-4" data-se-live-search-form role="search">
                 <i class="bi bi-search se-search-icon" aria-hidden="true"></i>
-                <label for="StallSearchInput" class="visually-hidden">Search stalls by name, stall number, or category</label>
+                <label for="StallSearchInput" class="visually-hidden">Search stalls by name, dish, stall number, or category</label>
                 <input id="StallSearchInput"
                        name="searchQuery"
                        type="search"
                        value="@Model.SearchQuery"
-                       placeholder="Search stalls, stall numbers, or categories..."
+                       placeholder="Search stalls, dishes, stall numbers, or categories..."
                        autocomplete="off"
                        class="form-control se-search-input"
                        data-se-live-search />

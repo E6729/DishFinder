@@ -239,7 +239,8 @@ public class StallService : IStallService
             query = query.Where(s =>
                 s.Name.ToUpper().Contains(termUpper)
                 || (s.StallNumber != null && !string.IsNullOrEmpty(stallNumberTerm) && s.StallNumber.ToUpper().Contains(stallNumberTerm))
-                || (s.Cuisine != null && s.Cuisine.Name.ToUpper().Contains(termUpper)));
+                || (s.Cuisine != null && s.Cuisine.Name.ToUpper().Contains(termUpper))
+                || s.MenuItems.Any(m => m.IsAvailable && m.Name.ToUpper().Contains(termUpper)));
         }
 
         if (normalizedLocation != null)
