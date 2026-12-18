@@ -20,15 +20,15 @@
         </button>
         <ul class="dropdown-menu dropdown-menu-end se-account-menu" aria-labelledby="accountDropdownButton">
             <li>
-                <a class="dropdown-item se-dropdown-item" asp-area="Identity" asp-page="/Account/Manage/Index">
-                    <span class="se-dropdown-icon" aria-hidden="true"><i class="bi bi-person"></i></span>
-                    <span>Profile</span>
-                </a>
-            </li>
-            <li>
                 <a class="dropdown-item se-dropdown-item" asp-area="" asp-controller="Orders" asp-action="MyOrders">
                     <span class="se-dropdown-icon" aria-hidden="true"><i class="bi bi-receipt"></i></span>
                     <span>Orders</span>
+                </a>
+            </li>
+            <li>
+                <a class="dropdown-item se-dropdown-item" asp-area="Identity" asp-page="/Account/Manage/Index">
+                    <span class="se-dropdown-icon" aria-hidden="true"><i class="bi bi-person"></i></span>
+                    <span>Profile</span>
                 </a>
             </li>
             @if (User.IsInRole("Vendor") || User.IsInRole("Admin"))

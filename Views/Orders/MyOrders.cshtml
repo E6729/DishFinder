@@ -91,10 +91,7 @@ else
                                 <div class="se-receipt-divider"></div>
 
                                 <div class="se-receipt-customer d-flex flex-column gap-1">
-                                    <div class="d-flex align-items-center gap-2 text-truncate">
-                                        <i class="bi bi-shop se-inline-icon flex-shrink-0" aria-hidden="true"></i>
-                                        <span class="fw-semibold text-dark text-truncate" title="@stallLabel">@stallLabel</span>
-                                    </div>
+                                    <div class="fw-semibold text-dark text-truncate" title="@stallLabel">@stallLabel</div>
                                     @if (!string.IsNullOrWhiteSpace(order.Stall?.Location))
                                     {
                                         <div class="d-flex align-items-center gap-2 text-muted text-truncate">

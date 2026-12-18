@@ -39,13 +39,13 @@
                 </a>
 
                 <div class="se-header-actions d-flex align-items-center">
-                    <partial name="_LoginPartial" />
                     <a class="se-cart-link d-inline-flex align-items-center justify-content-center text-decoration-none @(isCartActive ? "is-active" : "")"
                        asp-area="" asp-controller="Cart" asp-action="Cart"
                        aria-label="Cart" title="Cart"
                        aria-current="@(isCartActive ? "page" : null)">
                         <i class="bi @(isCartActive ? "bi-bag-fill" : "bi-bag")" aria-hidden="true"></i>
                     </a>
+                    <partial name="_LoginPartial" />
                 </div>
             </div>
 
