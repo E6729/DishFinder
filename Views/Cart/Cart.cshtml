@@ -1,9 +1,7 @@
-﻿@model List<DishFinder.Models.CartItem>
+﻿@model DishFinder.ViewModels.CartViewModel
 
 @{
     ViewData["Title"] = "Your Cart";
-    var totalItems = Model.Sum(i => i.Quantity);
-    var totalAmount = Model.Sum(i => (i.Price ?? 0m) * i.Quantity);
 }
 
 <nav aria-label="Breadcrumb" class="mb-3">
@@ -16,7 +14,7 @@
 
 <h1 class="se-page-title mb-4">Your Cart</h1>
 
-@if (!Model.Any())
+@if (Model.IsEmpty)
 {
     <div class="se-empty-state text-center">
         <i class="bi bi-bag se-empty-icon" aria-hidden="true"></i>
@@ -27,57 +25,120 @@
 else
 {
     <div class="row g-4 align-items-start">
-        <div class="col-lg-8">
-            <div class="se-table-card">
-                <div class="table-responsive">
-                    <table class="table se-table">
-                        <thead>
-                            <tr>
-                                <th>Menu Item</th>
-                                <th>Price</th>
-                                <th>Quantity</th>
-                                <th>Subtotal</th>
-                                <th></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var item in Model)
+        <div class="col-lg-8 d-flex flex-column gap-3">
+            @foreach (var group in Model.StallGroups)
+            {
+                var stallLabel = string.IsNullOrWhiteSpace(group.StallNumber)
+                    ? group.StallName
+                    : $"Stall {group.StallNumber} • {group.StallName}";
+
+                <section class="se-surface-card se-cart-group" aria-label="@stallLabel">
+                    <div class="se-cart-group-header d-flex flex-wrap align-items-start justify-content-between gap-2 pb-3 mb-1">
+                        <div class="se-dashboard-title-wrap">
+                            <a asp-controller="Stalls"
+                               asp-action="Details"
+                               asp-route-id="@group.StallId"
+                               class="se-cart-stall-link d-inline-flex align-items-center gap-2 text-decoration-none">
+                                <i class="bi bi-shop" aria-hidden="true"></i>
+                                <span>@stallLabel</span>
+                            </a>
+                            @if (!string.IsNullOrWhiteSpace(group.Location))
                             {
-                                var unitPrice = item.Price ?? 0m;
-                                <tr>
-                                    <td class="fw-bold text-dark">@item.Name</td>
-                                    <td class="text-nowrap">₱@unitPrice.ToString("N2")</td>
-                                    <td>@item.Quantity</td>
-                                    <td class="text-nowrap fw-bold">₱@((item.Quantity * unitPrice).ToString("N2"))</td>
-                                    <td class="text-end">
-                                        <form asp-controller="Cart" asp-action="Delete" method="post" class="d-inline">
-                                            <input type="hidden" name="MenuItemId" value="@item.MenuItemId" />
-                                            <button type="submit" class="btn se-btn-outline-danger btn-sm">Remove</button>
-                                        </form>
-                                    </td>
-                                </tr>
+                                <div class="se-stall-meta mt-1">@group.Location</div>
                             }
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+                        </div>
+                        <span class="se-cart-group-subtotal text-nowrap">₱@group.Subtotal.ToString("N2")</span>
+                    </div>
+
+                    <div class="se-cart-list">
+                        @foreach (var item in group.Items)
+                        {
+                            <div class="se-cart-row d-flex align-items-center gap-3 py-3">
+                                <div class="se-cart-thumb flex-shrink-0">
+                                    @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
+                                    {
+                                        <img src="@item.ImageUrl" alt="@item.Name" class="se-stall-thumb-img" loading="lazy" />
+                                    }
+                                    else
+                                    {
+                                        <div class="se-cart-thumb-placeholder" aria-hidden="true">
+                                            <i class="bi bi-image"></i>
+                                        </div>
+                                    }
+                                </div>
+
+                                <div class="flex-grow-1 se-dashboard-title-wrap">
+                                    <div class="se-cart-item-name text-truncate" title="@item.Name">@item.Name</div>
+                                    <div class="se-cart-item-unit">₱@item.UnitPrice.ToString("N2") each</div>
+                                </div>
+
+                                <div class="d-flex flex-column flex-sm-row align-items-end align-items-sm-center gap-2 gap-sm-3 flex-shrink-0">
+                                    <div class="se-qty-stepper d-inline-flex align-items-center" role="group" aria-label="Quantity for @item.Name">
+                                        <form asp-controller="Cart" asp-action="Decrement" method="post"
+                                              onsubmit="this.querySelector('button[type=submit]').disabled = true;">
+                                            <input type="hidden" name="MenuItemId" value="@item.MenuItemId" />
+                                            <button type="submit"
+                                                    class="se-qty-btn @(item.Quantity == 1 ? "is-remove" : "")"
+                                                    aria-label="@(item.Quantity == 1 ? $"Remove {item.Name}" : $"Decrease quantity of {item.Name}")"
+                                                    title="@(item.Quantity == 1 ? "Remove" : "Decrease")">
+                                                <i class="bi @(item.Quantity == 1 ? "bi-trash" : "bi-dash-lg")" aria-hidden="true"></i>
+                                            </button>
+                                        </form>
+
+                                        <span class="se-qty-value">@item.Quantity</span>
+
+                                        <form asp-controller="Cart" asp-action="Add" method="post"
+                                              onsubmit="this.querySelector('button[type=submit]').disabled = true;">
+                                            <input type="hidden" name="MenuItemId" value="@item.MenuItemId" />
+                                            <button type="submit"
+                                                    class="se-qty-btn"
+                                                    disabled="@(item.Quantity >= 100)"
+                                                    aria-label="Increase quantity of @item.Name"
+                                                    title="@(item.Quantity >= 100 ? "Maximum quantity reached" : "Increase")">
+                                                <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+
+                                    <div class="se-cart-line-subtotal text-end text-nowrap">₱@item.Subtotal.ToString("N2")</div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </section>
+            }
         </div>
 
         <div class="col-lg-4">
             <aside class="se-surface-card se-summary-sticky">
                 <h2 class="se-filter-heading mb-3">Order Summary</h2>
+
+                @if (Model.StallGroups.Count > 1)
+                {
+                    <div class="d-flex flex-column gap-2 mb-3">
+                        @foreach (var group in Model.StallGroups)
+                        {
+                            <div class="d-flex justify-content-between align-items-center gap-2 small text-muted">
+                                <span class="text-truncate">@group.StallName</span>
+                                <span class="text-nowrap" style="font-variant-numeric: tabular-nums;">₱@group.Subtotal.ToString("N2")</span>
+                            </div>
+                        }
+                    </div>
+                    <hr class="se-profile-divider my-3" />
+                }
+
                 <div class="d-flex justify-content-between align-items-center text-muted small mb-2">
                     <span>Items</span>
-                    <span>@totalItems @(totalItems == 1 ? "item" : "items")</span>
+                    <span>@Model.TotalItems @(Model.TotalItems == 1 ? "item" : "items")</span>
                 </div>
                 <hr class="se-profile-divider my-3" />
                 <div class="d-flex justify-content-between align-items-center mb-4">
                     <span class="fw-bold text-dark">Total</span>
-                    <span class="se-summary-total">₱@totalAmount.ToString("N2")</span>
+                    <span class="se-summary-total">₱@Model.TotalAmount.ToString("N2")</span>
                 </div>
                 <form asp-controller="Cart" asp-action="Checkout" method="post"
                       onsubmit="var btn = this.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Submitting...';">
-                    <input type="hidden" name="checkoutToken" value="@ViewData["CheckoutToken"]" />
+                    <input type="hidden" name="checkoutToken" value="@Model.CheckoutToken" />
                     <button type="submit" class="btn se-btn-accent w-100">Checkout</button>
                 </form>
                 <a asp-controller="MenuItems" asp-action="Index" class="btn se-btn-outline w-100 mt-2">Continue browsing</a>

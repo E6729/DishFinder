@@ -440,7 +440,8 @@ document.addEventListener("click", (event) => {
         let count = 0;
         const sort = filterForm.querySelector('input[name="sortBy"]:checked');
         if (sort && sort.value !== "relevance") count++;
-        if (filterForm.querySelector('input[name="availableOnly"]:checked')) count++;
+        const availability = filterForm.querySelector('input[name="availability"]:checked');
+        if (availability && availability.value !== "all") count++;
         const location = filterForm.querySelector('select[name="location"]');
         if (location && location.value.trim() !== "") count++;
         if (filterForm.querySelectorAll('input[name="selectedCuisines"]:checked').length > 0) count++;
@@ -465,6 +466,7 @@ document.addEventListener("click", (event) => {
                 const value = String(rawValue).trim();
                 if (value === "") continue;
                 if (key === "sortBy" && value === "relevance") continue;
+                if (key === "availability" && value === "all") continue;
                 params.append(key, value);
             }
         }
@@ -589,9 +591,11 @@ document.addEventListener("click", (event) => {
 
             const defaultSort = els.filterForm.querySelector('input[name="sortBy"][value="relevance"]');
             if (defaultSort instanceof HTMLInputElement) defaultSort.checked = true;
+            const defaultAvailability = els.filterForm.querySelector('input[name="availability"][value="all"]');
+            if (defaultAvailability instanceof HTMLInputElement) defaultAvailability.checked = true;
             const location = els.filterForm.querySelector('select[name="location"]');
             if (location instanceof HTMLSelectElement) location.value = "";
-            els.filterForm.querySelectorAll('input[name="selectedCuisines"], input[name="availableOnly"]').forEach((cb) => {
+            els.filterForm.querySelectorAll('input[name="selectedCuisines"]').forEach((cb) => {
                 if (cb instanceof HTMLInputElement) cb.checked = false;
             });
             els.filterForm.querySelectorAll('input[name="minPrice"], input[name="maxPrice"]').forEach((input) => {

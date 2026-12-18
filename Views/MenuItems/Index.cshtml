@@ -112,12 +112,30 @@ else
                                 <span class="se-filter-label">Availability</span>
                                 <div class="form-check se-filter-check-row">
                                     <input class="form-check-input se-filter-check"
-                                           type="checkbox"
-                                           name="availableOnly"
-                                           value="true"
-                                           id="menu_available_only"
-                                           checked="@Model.AvailableOnly" />
-                                    <label class="form-check-label" for="menu_available_only">Available only</label>
+                                           type="radio"
+                                           name="availability"
+                                           value="all"
+                                           id="menu_avail_all"
+                                           checked="@(Model.Availability == "all")" />
+                                    <label class="form-check-label" for="menu_avail_all">All</label>
+                                </div>
+                                <div class="form-check se-filter-check-row">
+                                    <input class="form-check-input se-filter-check"
+                                           type="radio"
+                                           name="availability"
+                                           value="available"
+                                           id="menu_avail_available"
+                                           checked="@(Model.Availability == "available")" />
+                                    <label class="form-check-label" for="menu_avail_available">Available</label>
+                                </div>
+                                <div class="form-check se-filter-check-row">
+                                    <input class="form-check-input se-filter-check"
+                                           type="radio"
+                                           name="availability"
+                                           value="sold-out"
+                                           id="menu_avail_soldout"
+                                           checked="@(Model.Availability == "sold-out")" />
+                                    <label class="form-check-label" for="menu_avail_soldout">Sold out</label>
                                 </div>
                             </div>
 
@@ -132,23 +150,6 @@ else
                                     </select>
                                     <label for="MenuLocationFilter" class="se-field-label">Location</label>
                                 </div>
-                            </div>
-
-                            <div class="se-filter-group">
-                                <span class="se-filter-label">Categories</span>
-                                @foreach (var cuisine in Model.AvailableCuisines)
-                                {
-                                    var isChecked = Model.SelectedCuisines.Contains(cuisine.Id);
-                                    <div class="form-check se-filter-check-row">
-                                        <input class="form-check-input se-filter-check"
-                                               type="checkbox"
-                                               name="selectedCuisines"
-                                               value="@cuisine.Id"
-                                               id="menu_cuisine_@cuisine.Id"
-                                               checked="@isChecked" />
-                                        <label class="form-check-label" for="menu_cuisine_@cuisine.Id">@cuisine.Name</label>
-                                    </div>
-                                }
                             </div>
 
                             <div class="se-filter-group se-filter-group-last">
@@ -197,12 +198,12 @@ else
         <section class="col-lg-9" aria-label="Menu items">
             <form asp-action="Index" method="get" class="se-search-bar mb-4" data-se-live-search-form role="search">
                 <i class="bi bi-search se-search-icon" aria-hidden="true"></i>
-                <label for="MenuSearchInput" class="visually-hidden">Search dishes, stalls, stall numbers, or categories</label>
+                <label for="MenuSearchInput" class="visually-hidden">Search dishes, stalls, or stall numbers</label>
                 <input id="MenuSearchInput"
                        name="searchQuery"
                        type="search"
                        value="@Model.SearchQuery"
-                       placeholder="Search dishes, stalls, stall numbers, or categories..."
+                       placeholder="Search dishes, stalls, or stall numbers..."
                        autocomplete="off"
                        class="form-control se-search-input"
                        data-se-live-search />

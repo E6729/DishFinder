@@ -142,14 +142,18 @@ public class MenuItemService : IMenuItemService
             _ => "relevance"
         };
 
+        var normalizedAvailability = filter.Availability?.ToLowerInvariant() switch
+        {
+            "available" => "available",
+            "sold-out" => "sold-out",
+            _ => "all"
+        };
+
         var trimmedSearch = string.IsNullOrWhiteSpace(filter.SearchQuery)
             ? null
             : filter.SearchQuery.Trim();
         var normalizedLocation = StallLocation.All.FirstOrDefault(l =>
             string.Equals(l, filter.Location?.Trim(), StringComparison.OrdinalIgnoreCase));
-        var selectedCuisines = (filter.SelectedCuisines ?? new List<int>())
-            .Distinct()
-            .ToList();
 
         var minPrice = filter.MinPrice;
         var maxPrice = filter.MaxPrice;
@@ -168,9 +172,13 @@ public class MenuItemService : IMenuItemService
         // edit/toggle/delete actions stay restricted to their own stall via CanManage.
         var vendorHasNoStall = false;
 
-        if (filter.AvailableOnly)
+        if (normalizedAvailability == "available")
         {
             query = query.Where(m => m.IsAvailable);
+        }
+        else if (normalizedAvailability == "sold-out")
+        {
+            query = query.Where(m => !m.IsAvailable);
         }
 
         if (trimmedSearch != null)
@@ -185,22 +193,12 @@ public class MenuItemService : IMenuItemService
                 || (m.Description != null && m.Description.ToUpper().Contains(termUpper))
                 || (m.Stall != null && m.Stall.Name.ToUpper().Contains(termUpper))
                 || (m.Stall != null && m.Stall.StallNumber != null && !string.IsNullOrEmpty(stallNumberTerm)
-                    && m.Stall.StallNumber.ToUpper().Contains(stallNumberTerm))
-                || (m.Stall != null && m.Stall.Cuisine != null && m.Stall.Cuisine.Name.ToUpper().Contains(termUpper))
-                || (m.Stall != null && m.Stall.SubTags.Any(t => t.Name.ToUpper().Contains(termUpper))));
+                    && m.Stall.StallNumber.ToUpper().Contains(stallNumberTerm)));
         }
 
         if (normalizedLocation != null)
         {
             query = query.Where(m => m.Stall != null && m.Stall.Location == normalizedLocation);
-        }
-
-        if (selectedCuisines.Count > 0)
-        {
-            query = query.Where(m =>
-                m.Stall != null && (
-                    (m.Stall.CuisineId.HasValue && selectedCuisines.Contains(m.Stall.CuisineId.Value))
-                    || m.Stall.SubTags.Any(t => selectedCuisines.Contains(t.Id))));
         }
 
         if (minPrice.HasValue)
@@ -225,8 +223,7 @@ public class MenuItemService : IMenuItemService
             StallName = m.Stall != null ? m.Stall.Name : null,
             StallNumber = m.Stall != null ? m.Stall.StallNumber : null,
             StallOwnerId = m.Stall != null ? m.Stall.OwnerId : null,
-            StallLocation = m.Stall != null ? m.Stall.Location : null,
-            CuisineName = m.Stall != null && m.Stall.Cuisine != null ? m.Stall.Cuisine.Name : null
+            StallLocation = m.Stall != null ? m.Stall.Location : null
         });
 
         projected = normalizedSort switch
@@ -239,31 +236,15 @@ public class MenuItemService : IMenuItemService
 
         var items = await projected.ToListAsync();
 
-        var rawCuisines = await _context.Cuisines
-            .AsNoTracking()
-            .Select(c => new CuisineOptionViewModel
-            {
-                Id = c.Id,
-                Name = c.Name
-            })
-            .ToListAsync();
-
-        var availableCuisines = rawCuisines
-            .OrderBy(c => StallService.GetCategorySortIndex(c.Name))
-            .ThenBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
         var viewModel = new MenuItemIndexViewModel
         {
             SearchQuery = trimmedSearch,
             SortBy = normalizedSort,
-            AvailableOnly = filter.AvailableOnly,
+            Availability = normalizedAvailability,
             SelectedLocation = normalizedLocation,
-            SelectedCuisines = selectedCuisines,
             MinPrice = minPrice,
             MaxPrice = maxPrice,
             AvailableLocations = StallLocation.All,
-            AvailableCuisines = availableCuisines,
             Items = items
         };
 

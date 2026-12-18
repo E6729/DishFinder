@@ -1,5 +1,6 @@
 using DishFinder.Data;
 using DishFinder.Models;
+using DishFinder.ViewModels;
 
 namespace DishFinder.Services;
 
@@ -10,6 +11,7 @@ public interface ICartService
 {
     Task<CartAddResult> AddItemAsync(int menuItemId, string? userId);
     Task<CartLoadResult> LoadCartAsync(string? userId);
+    void DecrementItem(int menuItemId);
     void RemoveItem(int menuItemId);
     Task<CartCheckoutResult> CheckoutAsync(string? checkoutToken, ApplicationUser user);
 }
@@ -29,8 +31,7 @@ public sealed record CartAddResult(
     string? ErrorMessage = null);
 
 public sealed record CartLoadResult(
-    List<CartItem> Items,
-    string CheckoutToken,
+    CartViewModel ViewModel,
     bool RemovedUnavailableItems);
 
 public enum CartCheckoutStatus

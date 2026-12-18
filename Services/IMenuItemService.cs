@@ -21,9 +21,8 @@ public interface IMenuItemService
 public sealed record MenuItemFilterRequest(
     string? SearchQuery,
     string? SortBy,
-    bool AvailableOnly,
+    string? Availability,
     string? Location,
-    List<int>? SelectedCuisines,
     decimal? MinPrice,
     decimal? MaxPrice);
 

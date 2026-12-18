@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Text.Json;
 using DishFinder.Data;
 using DishFinder.Models;
+using DishFinder.ViewModels;
 using Microsoft.EntityFrameworkCore;
 
 namespace DishFinder.Services;
@@ -103,6 +104,8 @@ public class CartService : ICartService
     {
         var cart = GetCart();
         var removedAny = false;
+        var stallGroups = new List<CartStallGroupViewModel>();
+        var groupByStallId = new Dictionary<int, CartStallGroupViewModel>();
 
         if (cart.Any())
         {
@@ -116,10 +119,12 @@ public class CartService : ICartService
             var refreshed = new List<CartItem>();
             var changed = false;
 
+            // Preserve the exact first-added order (oldest -> newest) for both stalls and items
             foreach (var line in cart)
             {
                 if (!dishes.TryGetValue(line.MenuItemId, out var dish)
                     || !dish.IsAvailable
+                    || !dish.StallId.HasValue
                     || dish.Stall == null
                     || !dish.Stall.IsActive
                     || (!string.IsNullOrEmpty(userId) && dish.Stall.OwnerId == userId))
@@ -142,14 +147,35 @@ public class CartService : ICartService
                     Price = dish.Price,
                     Quantity = clampedQty
                 });
+
+                var stallId = dish.StallId.Value;
+                if (!groupByStallId.TryGetValue(stallId, out var group))
+                {
+                    group = new CartStallGroupViewModel
+                    {
+                        StallId = stallId,
+                        StallName = dish.Stall.Name,
+                        StallNumber = dish.Stall.StallNumber,
+                        Location = dish.Stall.Location
+                    };
+                    groupByStallId[stallId] = group;
+                    stallGroups.Add(group);
+                }
+
+                group.Items.Add(new CartLineViewModel
+                {
+                    MenuItemId = dish.Id,
+                    Name = dish.Name,
+                    ImageUrl = dish.ImageUrl,
+                    UnitPrice = dish.Price,
+                    Quantity = clampedQty
+                });
             }
 
             if (changed)
             {
                 SaveCart(refreshed);
             }
-
-            cart = refreshed;
         }
 
         var token = Session.GetString(CheckoutTokenSessionKey);
@@ -159,7 +185,34 @@ public class CartService : ICartService
             Session.SetString(CheckoutTokenSessionKey, token);
         }
 
-        return new CartLoadResult(cart, token, removedAny);
+        var viewModel = new CartViewModel
+        {
+            StallGroups = stallGroups,
+            CheckoutToken = token
+        };
+
+        return new CartLoadResult(viewModel, removedAny);
+    }
+
+    public void DecrementItem(int menuItemId)
+    {
+        var cart = GetCart();
+        var item = cart.FirstOrDefault(c => c.MenuItemId == menuItemId);
+        if (item == null)
+        {
+            return;
+        }
+
+        if (item.Quantity > 1)
+        {
+            item.Quantity--;
+        }
+        else
+        {
+            cart.Remove(item);
+        }
+
+        SaveCart(cart);
     }
 
     public void RemoveItem(int menuItemId)

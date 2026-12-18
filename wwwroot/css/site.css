@@ -2246,7 +2246,8 @@ select.se-filter-input {
 .se-btn-outline:not(:disabled):active,
 .se-btn-outline-danger:not(:disabled):active,
 .se-menu-add-btn:not(:disabled):active,
-.se-card-gear-btn:not(:disabled):active {
+.se-card-gear-btn:not(:disabled):active,
+.se-qty-btn:not(:disabled):active {
   transform: scale(0.97);
 }
 
@@ -2415,5 +2416,141 @@ select.se-filter-input {
   font-size: 1.08rem;
   font-weight: 800;
   color: var(--se-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Stall-grouped Cart cards & quantity stepper */
+.se-cart-group {
+  padding-bottom: 0.5rem;
+}
+
+.se-cart-group-header {
+  border-bottom: 1px solid var(--se-border);
+}
+
+.se-cart-stall-link {
+  font-family: var(--se-font);
+  font-size: 1rem;
+  font-weight: 800;
+  color: #111111;
+  transition: color 0.15s ease;
+}
+
+.se-cart-stall-link:hover {
+  color: var(--se-accent);
+}
+
+.se-cart-group-subtotal {
+  font-family: var(--se-font);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--se-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.se-cart-row {
+  border-bottom: 1px solid var(--se-border);
+}
+
+.se-cart-row:last-child {
+  border-bottom: none;
+}
+
+.se-cart-thumb {
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  overflow: hidden;
+  background-color: #f3f4f6;
+  border: 1px solid var(--se-border);
+}
+
+.se-cart-thumb-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #b0b5bc;
+  font-size: 1.35rem;
+}
+
+.se-cart-item-name {
+  font-family: var(--se-font);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--se-text);
+  line-height: 1.3;
+}
+
+.se-cart-item-unit {
+  margin-top: 0.1rem;
+  font-family: var(--se-font-secondary);
+  font-size: 0.8rem;
+  color: var(--se-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.se-cart-line-subtotal {
+  min-width: 76px;
+  font-family: var(--se-font);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--se-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.se-qty-stepper {
+  padding: 0.2rem;
+  border: 1px solid var(--se-border-strong);
+  border-radius: 999px;
+  background-color: #ffffff;
+  gap: 0.15rem;
+}
+
+.se-qty-stepper form {
+  display: inline-flex;
+  margin: 0;
+}
+
+.se-qty-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--se-text);
+  font-size: 0.8rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.se-qty-btn:hover:not(:disabled) {
+  background-color: var(--se-hover-bg);
+  color: #111111;
+}
+
+.se-qty-btn.is-remove:hover:not(:disabled) {
+  background-color: var(--se-accent-soft);
+  color: var(--se-accent);
+}
+
+.se-qty-btn:disabled {
+  color: #c8c8c8;
+  cursor: not-allowed;
+}
+
+.se-qty-value {
+  min-width: 1.65rem;
+  text-align: center;
+  font-family: var(--se-font);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--se-text);
   font-variant-numeric: tabular-nums;
 }

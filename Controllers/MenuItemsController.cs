@@ -19,18 +19,16 @@ public class MenuItemsController : Controller
     public async Task<IActionResult> Index(
         string? searchQuery,
         string? sortBy,
-        bool availableOnly,
+        string? availability,
         string? location,
-        List<int>? selectedCuisines,
         decimal? minPrice,
         decimal? maxPrice)
     {
         var filter = new MenuItemFilterRequest(
             searchQuery,
             sortBy,
-            availableOnly,
+            availability,
             location,
-            selectedCuisines,
             minPrice,
             maxPrice);
 
