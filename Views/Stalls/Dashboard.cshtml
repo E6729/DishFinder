@@ -4,13 +4,6 @@
 
 @{
     ViewData["Title"] = $"{Model.Name} - Manage";
-    var metaParts = new[]
-    {
-        !string.IsNullOrWhiteSpace(Model.StallNumber) ? $"Stall {Model.StallNumber}" : null,
-        Model.Location,
-        Model.CuisineName
-    }.Where(part => !string.IsNullOrWhiteSpace(part));
-    var metaText = string.Join(" • ", metaParts);
     var currentTabUrl = Url.Action("Dashboard", "Stalls", new { id = Model.StallId, tab = Model.ActiveTab });
 }
 
@@ -24,34 +17,90 @@
     </ol>
 </nav>
 
-<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
-    <div class="d-flex align-items-center gap-3 se-dashboard-identity">
-        <div class="se-dashboard-thumb flex-shrink-0">
-            @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
-            {
-                <img src="@Model.ImageUrl" alt="@Model.Name" class="se-stall-thumb-img" />
-            }
-            else
-            {
-                <div class="se-dashboard-thumb-placeholder" aria-hidden="true">
-                    <i class="bi bi-shop"></i>
+<header class="pb-4 mb-2">
+    <div class="d-flex flex-column flex-md-row align-items-start justify-content-between gap-3">
+        <div class="d-flex align-items-start gap-3 gap-md-4 se-dashboard-identity">
+            <div class="se-store-logo flex-shrink-0">
+                @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
+                {
+                    <img src="@Model.ImageUrl" alt="@Model.Name" class="se-stall-thumb-img" />
+                }
+                else
+                {
+                    <div class="se-stall-thumb-placeholder" aria-hidden="true">
+                        <i class="bi bi-shop"></i>
+                    </div>
+                }
+            </div>
+
+            <div class="se-dashboard-title-wrap">
+                @if (Model.Tags.Count > 0)
+                {
+                    <div class="se-store-tags mb-1">@string.Join(" • ", Model.Tags)</div>
+                }
+
+                <div class="d-flex flex-wrap align-items-baseline gap-2">
+                    <h1 class="se-store-title mb-0">@Model.Name</h1>
+                    @if (!string.IsNullOrWhiteSpace(Model.StallNumber))
+                    {
+                        <span class="se-store-number">• Stall @Model.StallNumber</span>
+                    }
                 </div>
-            }
+
+                <div class="se-store-meta d-flex flex-wrap align-items-center gap-2 mt-2">
+                    @if (!string.IsNullOrWhiteSpace(Model.Location))
+                    {
+                        <span class="d-inline-flex align-items-center gap-1">
+                            <i class="bi bi-geo-alt" aria-hidden="true"></i>
+                            <span>@Model.Location</span>
+                        </span>
+                    }
+                    @if (Model.StartingPrice.HasValue)
+                    {
+                        @if (!string.IsNullOrWhiteSpace(Model.Location))
+                        {
+                            <span aria-hidden="true">•</span>
+                        }
+                        <span class="d-inline-flex align-items-center gap-1">
+                            <i class="bi bi-tag" aria-hidden="true"></i>
+                            <span>Starts at ₱@Model.StartingPrice.Value.ToString("N2")</span>
+                        </span>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.FormattedOpeningHours))
+                    {
+                        <span class="se-stall-hours">
+                            <i class="bi bi-clock" aria-hidden="true"></i>
+                            <span>@Model.FormattedOpeningHours</span>
+                        </span>
+                    }
+                </div>
+
+                @if (Model.AverageRating.HasValue)
+                {
+                    <div class="se-store-subrow d-flex flex-wrap align-items-center gap-3 mt-2">
+                        <span class="se-stall-rating">
+                            <i class="bi bi-star-fill se-stall-star" aria-hidden="true"></i>
+                            <span class="se-stall-rating-value">@Model.AverageRating.Value.ToString("0.0")/5</span>
+                            <span class="text-muted">(@Model.ReviewCount)</span>
+                        </span>
+                    </div>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(Model.Description))
+                {
+                    <p class="se-store-desc text-muted mt-2 mb-0">@Model.Description</p>
+                }
+            </div>
         </div>
-        <div class="se-dashboard-title-wrap">
-            <h1 class="se-page-title mb-0 text-truncate" title="@Model.Name">@Model.Name</h1>
-            @if (!string.IsNullOrEmpty(metaText))
-            {
-                <div class="se-stall-meta text-truncate" title="@metaText">@metaText</div>
-            }
+
+        <div class="flex-shrink-0">
+            <a asp-action="Details" asp-route-id="@Model.StallId" class="btn se-btn-outline d-inline-flex align-items-center gap-2">
+                <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
+                <span>View public page</span>
+            </a>
         </div>
     </div>
-
-    <a asp-action="Details" asp-route-id="@Model.StallId" class="btn se-btn-outline d-inline-flex align-items-center gap-2">
-        <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
-        <span>View public page</span>
-    </a>
-</div>
+</header>
 
 <nav class="se-dashboard-tabs d-flex align-items-center mb-4" aria-label="Stall management sections">
     <a asp-action="Dashboard"

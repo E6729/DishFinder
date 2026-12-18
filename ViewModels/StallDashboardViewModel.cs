@@ -6,10 +6,15 @@ namespace DishFinder.ViewModels
     {
         public int StallId { get; set; }
         public string Name { get; set; } = "";
+        public string? Description { get; set; }
         public string? ImageUrl { get; set; }
         public string? StallNumber { get; set; }
         public string? Location { get; set; }
-        public string? CuisineName { get; set; }
+        public List<string> Tags { get; set; } = new();
+        public decimal? StartingPrice { get; set; }
+        public string? FormattedOpeningHours { get; set; }
+        public double? AverageRating { get; set; }
+        public int ReviewCount { get; set; }
 
         public string ActiveTab { get; set; } = "menu";
         public int MenuItemCount { get; set; }

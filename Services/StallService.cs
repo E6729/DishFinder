@@ -417,14 +417,47 @@ public class StallService : IStallService
             _ => "menu"
         };
 
+        var tags = new List<string>();
+        if (!string.IsNullOrWhiteSpace(stall.Cuisine?.Name))
+        {
+            tags.Add(stall.Cuisine.Name);
+        }
+        tags.AddRange(stall.SubTags
+            .Where(t => !stall.CuisineId.HasValue || t.Id != stall.CuisineId.Value)
+            .OrderBy(t => GetCategorySortIndex(t.Name))
+            .ThenBy(t => t.Name, StringComparer.OrdinalIgnoreCase)
+            .Take(StallFormViewModel.MaxSubTags)
+            .Select(t => t.Name));
+
+        var reviewQuery = _context.Reviews
+            .AsNoTracking()
+            .Where(r => r.MenuItem != null && r.MenuItem.StallId == stall.Id);
+        var reviewCount = await reviewQuery.CountAsync();
+        double? averageRating = reviewCount > 0
+            ? await reviewQuery.AverageAsync(r => (double)r.Rating)
+            : null;
+
         var model = new StallDashboardViewModel
         {
             StallId = stall.Id,
             Name = stall.Name,
+            Description = stall.Description,
             ImageUrl = stall.ImageUrl,
             StallNumber = stall.StallNumber,
             Location = stall.Location,
-            CuisineName = stall.Cuisine?.Name,
+            Tags = tags,
+            StartingPrice = await _context.MenuItems
+                .AsNoTracking()
+                .Where(m => m.StallId == stall.Id && m.IsAvailable)
+                .MinAsync(m => (decimal?)m.Price),
+            FormattedOpeningHours = new StallListItemViewModel
+            {
+                OperatingDays = stall.OperatingDays,
+                OpeningTime = stall.OpeningTime,
+                ClosingTime = stall.ClosingTime
+            }.FormattedOpeningHours,
+            AverageRating = averageRating,
+            ReviewCount = reviewCount,
             ActiveTab = normalizedTab,
             MenuItemCount = await _context.MenuItems.AsNoTracking().CountAsync(m => m.StallId == stall.Id),
             OrderCount = await _context.Orders.AsNoTracking().CountAsync(o => o.StallId == stall.Id)
