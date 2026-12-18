@@ -142,9 +142,9 @@ document.addEventListener("click", (event) => {
     button.setAttribute("aria-pressed", String(isHidden));
 });
 
-// Scope auth-form validation to only fields that have been edited (until submit)
+// Scope auth and profile form validation to only fields that have been edited (until submit)
 (function () {
-    const authForms = document.querySelectorAll(".se-auth-card form");
+    const authForms = document.querySelectorAll(".se-auth-card form, .se-profile-wrapper form");
     if (authForms.length === 0) return;
 
     function configureForm(form) {
@@ -154,9 +154,20 @@ document.addEventListener("click", (event) => {
         }
 
         const inputs = Array.from(form.querySelectorAll(".se-auth-input"));
+        const isDirtyTracked = form.hasAttribute("data-se-dirty-form");
+        const submitBtn = form.querySelector('button[type="submit"]');
+        const initialValues = isDirtyTracked ? inputs.map((el) => el.value) : [];
+
+        function syncSaveButton() {
+            if (!isDirtyTracked || !(submitBtn instanceof HTMLButtonElement)) return;
+            const hasChanged = inputs.some((el, i) => el.value !== initialValues[i]);
+            submitBtn.disabled = !hasChanged && !form.classList.contains("se-form-submitted");
+        }
+
         inputs.forEach((input, index) => {
             input.addEventListener("input", () => {
                 input.classList.add("se-edited");
+                syncSaveButton();
                 if (input.hasAttribute("data-se-password-input")) return;
                 const validator = window.jQuery ? window.jQuery(form).data("validator") : null;
                 if (validator && (input.value.length === 0 || input.classList.contains("input-validation-error"))) {
@@ -164,8 +175,8 @@ document.addEventListener("click", (event) => {
                 }
             });
 
-            // On Sign up, Enter should move to the next field instead of submitting and flagging empty fields
-            if (form.id === "registerForm") {
+            // On Sign up and Profile forms, Enter moves to the next field instead of submitting early
+            if (form.id === "registerForm" || isDirtyTracked) {
                 input.addEventListener("keydown", (event) => {
                     if (event.key !== "Enter") return;
                     event.preventDefault();
@@ -177,12 +188,13 @@ document.addEventListener("click", (event) => {
             }
         });
 
-        const submitBtn = form.querySelector('button[type="submit"]');
         if (submitBtn) {
             submitBtn.addEventListener("click", () => {
                 form.classList.add("se-form-submitted");
             });
         }
+
+        syncSaveButton();
 
         const applyValidatorHooks = () => {
             const $ = window.jQuery;

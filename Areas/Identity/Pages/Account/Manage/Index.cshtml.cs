@@ -1,15 +1,8 @@
-// Licensed to the .NET Foundation under one or more agreements.
-// The .NET Foundation licenses this file to you under the MIT license.
-
-
-using System;
 using System.ComponentModel.DataAnnotations;
-using System.Text.Encodings.Web;
-using System.Threading.Tasks;
+using DishFinder.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using DishFinder.Data;
 
 namespace DishFinder.Areas.Identity.Pages.Account.Manage;
 
@@ -26,52 +19,100 @@ public class IndexModel : PageModel
         _signInManager = signInManager;
     }
 
-    /// <summary>
-    ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
-    ///     directly from your code. This API may change or be removed in future releases.
-    /// </summary>
-    public string? Username { get; set; }
+    public bool HasPassword { get; set; }
 
-    /// <summary>
-    ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
-    ///     directly from your code. This API may change or be removed in future releases.
-    /// </summary>
-    [TempData]
-    public string? StatusMessage { get; set; }
-
-    /// <summary>
-    ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
-    ///     directly from your code. This API may change or be removed in future releases.
-    /// </summary>
     [BindProperty]
-    public InputModel Input { get; set; } = default!;
+    public ProfileInputModel ProfileInput { get; set; } = new();
 
-    /// <summary>
-    ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
-    ///     directly from your code. This API may change or be removed in future releases.
-    /// </summary>
-    public class InputModel
+    [BindProperty]
+    public EmailInputModel EmailInput { get; set; } = new();
+
+    [BindProperty]
+    public PasswordInputModel PasswordInput { get; set; } = new();
+
+    public class ProfileInputModel
     {
-        /// <summary>
-        ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
-        ///     directly from your code. This API may change or be removed in future releases.
-        /// </summary>
-        [Phone]
-        [Display(Name = "Phone number")]
-        public string? PhoneNumber { get; set; }
+        [Required(ErrorMessage = "What's your first name?"), StringLength(50)]
+        [Display(Name = "First name")]
+        public string FirstName { get; set; } = "";
+
+        [StringLength(50)]
+        [Display(Name = "Middle name")]
+        public string? MiddleName { get; set; }
+
+        [Required(ErrorMessage = "What's your last name?"), StringLength(50)]
+        [Display(Name = "Last name")]
+        public string LastName { get; set; } = "";
+
+        [Required(ErrorMessage = "Please enter a valid mobile number.")]
+        [RegularExpression(@"^9\d{9}$", ErrorMessage = "Please enter a valid mobile number.")]
+        [Display(Name = "Mobile number")]
+        public string PhoneNumber { get; set; } = "";
     }
 
-    private async Task LoadAsync(ApplicationUser user)
+    public class EmailInputModel
     {
-        var userName = await _userManager.GetUserNameAsync(user);
-        var phoneNumber = await _userManager.GetPhoneNumberAsync(user);
+        [Required(ErrorMessage = "Please enter a valid email address.")]
+        [EmailAddress(ErrorMessage = "Please enter a valid email address.")]
+        [StringLength(256)]
+        [Display(Name = "Email")]
+        public string Email { get; set; } = "";
+    }
 
-        Username = userName;
+    public class PasswordInputModel
+    {
+        [Required(ErrorMessage = "Please enter a valid password.")]
+        [DataType(DataType.Password)]
+        [Display(Name = "Current password")]
+        public string OldPassword { get; set; } = "";
 
-        Input = new InputModel
+        [Required(ErrorMessage = "Please enter a valid password.")]
+        [StringLength(100, ErrorMessage = "The {0} must be at least {2} and at max {1} characters long.", MinimumLength = 8)]
+        [RegularExpression(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s]).{8,100}$",
+            ErrorMessage = "Password must include uppercase, lowercase, a number, and a symbol (e.g. !@#$%).")]
+        [DataType(DataType.Password)]
+        [Display(Name = "New password")]
+        public string NewPassword { get; set; } = "";
+
+        [Required(ErrorMessage = "Passwords must match.")]
+        [DataType(DataType.Password)]
+        [Display(Name = "Confirm new password")]
+        [Compare(nameof(NewPassword), ErrorMessage = "Passwords must match.")]
+        public string ConfirmPassword { get; set; } = "";
+    }
+
+    private static string ExtractNationalMobile(string? storedPhone)
+    {
+        if (string.IsNullOrWhiteSpace(storedPhone)) return "";
+        var trimmed = storedPhone.Trim();
+        if (trimmed.StartsWith("+63", StringComparison.Ordinal)) return trimmed[3..];
+        if (trimmed.StartsWith("09", StringComparison.Ordinal)) return trimmed[1..];
+        return trimmed;
+    }
+
+    private async Task LoadAsync(ApplicationUser user, bool loadProfile = true, bool loadEmail = true)
+    {
+        HasPassword = await _userManager.HasPasswordAsync(user);
+
+        if (loadProfile)
         {
-            PhoneNumber = phoneNumber
-        };
+            var phone = await _userManager.GetPhoneNumberAsync(user);
+            ProfileInput = new ProfileInputModel
+            {
+                FirstName = user.FirstName,
+                MiddleName = user.MiddleName,
+                LastName = user.LastName,
+                PhoneNumber = ExtractNationalMobile(phone)
+            };
+        }
+
+        if (loadEmail)
+        {
+            EmailInput = new EmailInputModel
+            {
+                Email = await _userManager.GetEmailAsync(user) ?? ""
+            };
+        }
     }
 
     public async Task<IActionResult> OnGetAsync()
@@ -86,7 +127,7 @@ public class IndexModel : PageModel
         return Page();
     }
 
-    public async Task<IActionResult> OnPostAsync()
+    public async Task<IActionResult> OnPostProfileAsync()
     {
         var user = await _userManager.GetUserAsync(User);
         if (user == null)
@@ -94,25 +135,133 @@ public class IndexModel : PageModel
             return NotFound($"Unable to load user with ID '{_userManager.GetUserId(User)}'.");
         }
 
-        if (!ModelState.IsValid)
+        // Validate only the profile section so empty email/password fields are ignored
+        ModelState.Clear();
+        if (!TryValidateModel(ProfileInput, nameof(ProfileInput)))
+        {
+            await LoadAsync(user, loadProfile: false, loadEmail: true);
+            return Page();
+        }
+
+        user.FirstName = ProfileInput.FirstName.Trim();
+        user.MiddleName = string.IsNullOrWhiteSpace(ProfileInput.MiddleName) ? null : ProfileInput.MiddleName.Trim();
+        user.LastName = ProfileInput.LastName.Trim();
+        user.PhoneNumber = "+63" + ProfileInput.PhoneNumber.Trim();
+
+        var updateResult = await _userManager.UpdateAsync(user);
+        if (!updateResult.Succeeded)
+        {
+            foreach (var error in updateResult.Errors)
+            {
+                ModelState.AddModelError("ProfileInput", error.Description);
+            }
+            await LoadAsync(user, loadProfile: false, loadEmail: true);
+            return Page();
+        }
+
+        await _signInManager.RefreshSignInAsync(user);
+        TempData["Success"] = "Your profile has been updated.";
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostEmailAsync()
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user == null)
+        {
+            return NotFound($"Unable to load user with ID '{_userManager.GetUserId(User)}'.");
+        }
+
+        ModelState.Clear();
+        if (!TryValidateModel(EmailInput, nameof(EmailInput)))
+        {
+            await LoadAsync(user, loadProfile: true, loadEmail: false);
+            return Page();
+        }
+
+        var currentEmail = await _userManager.GetEmailAsync(user) ?? "";
+        var newEmail = EmailInput.Email.Trim();
+
+        if (string.Equals(currentEmail, newEmail, StringComparison.OrdinalIgnoreCase))
+        {
+            TempData["Success"] = "Your email is unchanged.";
+            return RedirectToPage();
+        }
+
+        var existingUser = await _userManager.FindByEmailAsync(newEmail);
+        if (existingUser != null && existingUser.Id != user.Id)
+        {
+            ModelState.AddModelError($"{nameof(EmailInput)}.{nameof(EmailInput.Email)}", "That email address is already in use.");
+            await LoadAsync(user, loadProfile: true, loadEmail: false);
+            return Page();
+        }
+
+        // Update Email and UserName directly since this app does not send confirmation emails
+        var setEmailResult = await _userManager.SetEmailAsync(user, newEmail);
+        var setUserNameResult = setEmailResult.Succeeded
+            ? await _userManager.SetUserNameAsync(user, newEmail)
+            : setEmailResult;
+
+        if (!setUserNameResult.Succeeded)
+        {
+            // Roll back email if username update failed
+            if (setEmailResult.Succeeded && !string.IsNullOrEmpty(currentEmail))
+            {
+                await _userManager.SetEmailAsync(user, currentEmail);
+            }
+            foreach (var error in setUserNameResult.Errors)
+            {
+                ModelState.AddModelError($"{nameof(EmailInput)}.{nameof(EmailInput.Email)}", error.Description);
+            }
+            await LoadAsync(user, loadProfile: true, loadEmail: false);
+            return Page();
+        }
+
+        await _userManager.UpdateSecurityStampAsync(user);
+        await _signInManager.RefreshSignInAsync(user);
+        TempData["Success"] = "Your email has been updated.";
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostPasswordAsync()
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user == null)
+        {
+            return NotFound($"Unable to load user with ID '{_userManager.GetUserId(User)}'.");
+        }
+
+        if (!await _userManager.HasPasswordAsync(user))
+        {
+            return RedirectToPage("./SetPassword");
+        }
+
+        ModelState.Clear();
+        if (!TryValidateModel(PasswordInput, nameof(PasswordInput)))
         {
             await LoadAsync(user);
             return Page();
         }
 
-        var phoneNumber = await _userManager.GetPhoneNumberAsync(user);
-        if (Input.PhoneNumber != phoneNumber)
+        var changeResult = await _userManager.ChangePasswordAsync(user, PasswordInput.OldPassword, PasswordInput.NewPassword);
+        if (!changeResult.Succeeded)
         {
-            var setPhoneResult = await _userManager.SetPhoneNumberAsync(user, Input.PhoneNumber);
-            if (!setPhoneResult.Succeeded)
+            foreach (var error in changeResult.Errors)
             {
-                StatusMessage = "Unexpected error when trying to set phone number.";
-                return RedirectToPage();
+                var key = error.Code == "PasswordMismatch"
+                    ? $"{nameof(PasswordInput)}.{nameof(PasswordInput.OldPassword)}"
+                    : $"{nameof(PasswordInput)}.{nameof(PasswordInput.NewPassword)}";
+                var msg = error.Code == "PasswordMismatch"
+                    ? "Current password is incorrect."
+                    : error.Description;
+                ModelState.AddModelError(key, msg);
             }
+            await LoadAsync(user);
+            return Page();
         }
 
         await _signInManager.RefreshSignInAsync(user);
-        StatusMessage = "Your profile has been updated";
+        TempData["Success"] = "Your password has been changed.";
         return RedirectToPage();
     }
 }
