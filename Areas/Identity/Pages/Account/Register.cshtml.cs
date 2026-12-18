@@ -76,8 +76,8 @@ public class RegisterModel : PageModel
         ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
         ///     directly from your code. This API may change or be removed in future releases.
         /// </summary>
-        [Required]
-        [EmailAddress]
+        [Required(ErrorMessage = "Please enter a valid email address.")]
+        [EmailAddress(ErrorMessage = "Please enter a valid email address.")]
         [StringLength(256)]
         [Display(Name = "Email")]
         public string Email { get; set; } = default!;
@@ -104,7 +104,7 @@ public class RegisterModel : PageModel
         [Compare("Password", ErrorMessage = "The password and confirmation password do not match.")]
         public string? ConfirmPassword { get; set; }
 
-        [Required, StringLength(50)]
+        [Required(ErrorMessage = "What's your first name?"), StringLength(50)]
         [Display(Name = "First name")]
         public string FirstName { get; set; } = "";
 
@@ -113,12 +113,12 @@ public class RegisterModel : PageModel
         [Display(Name = "Middle name")]
         public string? MiddleName { get; set; } = "";
         //  LastName, same pattern
-        [Required, StringLength(50)]
+        [Required(ErrorMessage = "What's your last name?"), StringLength(50)]
         [Display(Name = "Last name")]
         public string LastName { get; set; } = "";
 
-        [Required]
-        [RegularExpression(@"^9\d{9}$", ErrorMessage = "Enter a valid 10-digit mobile number starting with 9 (e.g. 9123456789).")]
+        [Required(ErrorMessage = "Please enter a valid mobile number.")]
+        [RegularExpression(@"^9\d{9}$", ErrorMessage = "Please enter a valid mobile number.")]
         [Display(Name = "Phone number")]
         public string PhoneNumber { get; set; } = "";
     }

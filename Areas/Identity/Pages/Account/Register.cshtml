@@ -6,7 +6,7 @@
 
 <div class="se-auth-wrapper">
     <section class="se-auth-card se-auth-card--wide" aria-labelledby="auth-heading">
-        <h1 id="auth-heading" class="se-auth-title">Create a SintaEats account</h1>
+        <h1 id="auth-heading" class="se-auth-title">Create a SintaEats Account</h1>
 
         <div class="se-auth-tabs" role="tablist" aria-label="Account access mode">
             <a asp-page="./Login"
@@ -93,7 +93,6 @@
                            class="form-control se-auth-input"
                            autocomplete="new-password"
                            aria-required="true"
-                           aria-describedby="password-checklist"
                            data-se-password-input
                            placeholder="Create a password" />
                     <button type="button"
@@ -104,13 +103,6 @@
                         <i class="bi bi-eye" aria-hidden="true"></i>
                     </button>
                 </div>
-                <ul id="password-checklist" class="se-password-checklist list-unstyled mt-2 mb-1 d-none" data-se-password-checklist aria-live="polite">
-                    <li data-rule="length"><i class="bi bi-circle" aria-hidden="true"></i><span>At least 8 characters</span></li>
-                    <li data-rule="upper"><i class="bi bi-circle" aria-hidden="true"></i><span>One uppercase letter (A–Z)</span></li>
-                    <li data-rule="lower"><i class="bi bi-circle" aria-hidden="true"></i><span>One lowercase letter (a–z)</span></li>
-                    <li data-rule="number"><i class="bi bi-circle" aria-hidden="true"></i><span>One number (0–9)</span></li>
-                    <li data-rule="symbol"><i class="bi bi-circle" aria-hidden="true"></i><span>One symbol (e.g. !&#64;#$%)</span></li>
-                </ul>
                 <span asp-validation-for="Input.Password" class="text-danger small"></span>
             </div>
 

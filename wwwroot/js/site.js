@@ -142,36 +142,124 @@ document.addEventListener("click", (event) => {
     button.setAttribute("aria-pressed", String(isHidden));
 });
 
-// Live password checklist on Sign up (matches server-side RegisterModel regex)
+// Scope auth-form validation to only fields that have been edited (until submit)
 (function () {
-    const passwordInput = document.querySelector("[data-se-password-input]");
-    const checklist = document.querySelector("[data-se-password-checklist]");
-    if (!(passwordInput instanceof HTMLInputElement) || !checklist) return;
+    const authForms = document.querySelectorAll(".se-auth-card form");
+    if (authForms.length === 0) return;
 
-    const rules = {
-        length: (v) => v.length >= 8,
-        upper: (v) => /[A-Z]/.test(v),
-        lower: (v) => /[a-z]/.test(v),
-        number: (v) => /\d/.test(v),
-        symbol: (v) => /[^A-Za-z0-9\s]/.test(v)
-    };
+    function configureForm(form) {
+        // Preserve red highlights when the server re-renders validation errors after POST
+        if (form.querySelector(".input-validation-error")) {
+            form.classList.add("se-form-submitted");
+        }
 
-    function updateChecklist() {
-        const value = passwordInput.value;
-        checklist.classList.toggle("d-none", value.length === 0);
-        checklist.querySelectorAll("li[data-rule]").forEach((item) => {
-            const check = rules[item.dataset.rule];
-            if (!check) return;
-            const passed = check(value);
-            item.classList.toggle("is-valid", passed);
-            const icon = item.querySelector("i");
-            if (icon) {
-                icon.classList.toggle("bi-check-circle-fill", passed);
-                icon.classList.toggle("bi-circle", !passed);
-            }
+        const inputs = form.querySelectorAll(".se-auth-input");
+        inputs.forEach((input) => {
+            input.addEventListener("input", () => {
+                input.classList.add("se-edited");
+            });
         });
+
+        form.addEventListener("submit", () => {
+            form.classList.add("se-form-submitted");
+        });
+
+        const applyValidatorHooks = () => {
+            const $ = window.jQuery;
+            if (!$) return;
+            const validator = $(form).data("validator");
+            if (!validator || !validator.settings) return;
+
+            validator.settings.onfocusout = function (element) {
+                if (!element.classList.contains("se-edited") && !form.classList.contains("se-form-submitted")) {
+                    return;
+                }
+                if (!this.checkable(element)) {
+                    this.element(element);
+                }
+            };
+
+            validator.settings.onkeyup = function (element, event) {
+                if (event && (event.which === 9 || event.which === 16 || event.which === 17 || event.which === 18)) {
+                    return;
+                }
+                if (!element.classList.contains("se-edited") && !form.classList.contains("se-form-submitted")) {
+                    return;
+                }
+                if (element.name in this.submitted || element.name in this.invalid) {
+                    this.element(element);
+                }
+            };
+        };
+
+        // Run after jquery.validate.unobtrusive finishes parsing on DOM ready
+        window.setTimeout(applyValidatorHooks, 0);
     }
 
-    passwordInput.addEventListener("input", updateChecklist);
-    updateChecklist();
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", () => authForms.forEach(configureForm));
+    } else {
+        authForms.forEach(configureForm);
+    }
+})();
+
+// Dynamically update the password validation message to list only missing requirements
+(function () {
+    const passwordInput = document.querySelector("[data-se-password-input]");
+    if (!(passwordInput instanceof HTMLInputElement)) return;
+
+    const fieldName = passwordInput.name;
+    const errorSpan = document.querySelector(`[data-valmsg-for="${fieldName}"]`);
+
+    function getMissingMessage(value) {
+        if (value.length === 0) return "";
+        const missing = [];
+        if (value.length < 8) missing.push("at least 8 characters");
+        if (!/[A-Z]/.test(value)) missing.push("an uppercase letter");
+        if (!/[a-z]/.test(value)) missing.push("a lowercase letter");
+        if (!/\d/.test(value)) missing.push("a number");
+        if (!/[^A-Za-z0-9\s]/.test(value)) missing.push("a symbol (e.g. !@#$%)");
+
+        if (missing.length === 0) return "";
+        if (missing.length === 1) return `Password must include ${missing[0]}.`;
+        const last = missing.pop();
+        return `Password must include ${missing.join(", ")}, and ${last}.`;
+    }
+
+    function updatePasswordMessage() {
+        const value = passwordInput.value;
+        const message = getMissingMessage(value);
+        const validator = window.jQuery && passwordInput.form
+            ? window.jQuery(passwordInput.form).data("validator")
+            : null;
+
+        // Keep jQuery Validate's active messages in sync so blur/submit use the exact same text
+        if (validator && validator.settings && validator.settings.messages && message) {
+            validator.settings.messages[fieldName] = validator.settings.messages[fieldName] || {};
+            validator.settings.messages[fieldName].regex = message;
+            validator.settings.messages[fieldName].minlength = message;
+            validator.settings.messages[fieldName].rangelength = message;
+        }
+
+        if (value.length === 0) {
+            passwordInput.classList.remove("input-validation-error");
+            if (errorSpan) {
+                errorSpan.textContent = "";
+                errorSpan.classList.remove("field-validation-error");
+                errorSpan.classList.add("field-validation-valid");
+            }
+            return;
+        }
+
+        if (validator) {
+            validator.element(passwordInput);
+        } else if (errorSpan) {
+            errorSpan.textContent = message;
+            errorSpan.classList.toggle("field-validation-error", message.length > 0);
+            errorSpan.classList.toggle("field-validation-valid", message.length === 0);
+            passwordInput.classList.toggle("input-validation-error", message.length > 0);
+        }
+    }
+
+    passwordInput.addEventListener("input", updatePasswordMessage);
 })();
