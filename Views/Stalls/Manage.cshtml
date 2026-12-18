@@ -4,6 +4,14 @@
     ViewData["Title"] = "Manage Stalls";
 }
 
+<nav aria-label="Breadcrumb" class="mb-2">
+    <ol class="se-breadcrumb list-unstyled d-flex flex-wrap align-items-center gap-2 mb-0">
+        <li><a asp-action="Index">Discovery</a></li>
+        <li class="se-breadcrumb-sep" aria-hidden="true"><i class="bi bi-chevron-right"></i></li>
+        <li class="se-breadcrumb-current" aria-current="page">Manage Stalls</li>
+    </ol>
+</nav>
+
 <section class="se-picker-wrapper text-center" aria-label="Which stall would you like to manage?">
     <h1 class="se-picker-title mb-4">Which stall would you like to manage?</h1>
 

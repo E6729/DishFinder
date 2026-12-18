@@ -1,74 +1,81 @@
-﻿@model IEnumerable<DishFinder.Models.Order>
+﻿@using DishFinder.Extensions
+@using DishFinder.Models
+@model IEnumerable<DishFinder.Models.Order>
 
 @{
     ViewData["Title"] = "My Orders";
 }
 
+<nav aria-label="Breadcrumb" class="mb-3">
+    <ol class="se-breadcrumb list-unstyled d-flex flex-wrap align-items-center gap-2 mb-0">
+        <li><a asp-controller="Stalls" asp-action="Index">Discovery</a></li>
+        <li class="se-breadcrumb-sep" aria-hidden="true"><i class="bi bi-chevron-right"></i></li>
+        <li class="se-breadcrumb-current" aria-current="page">My Orders</li>
+    </ol>
+</nav>
 
-<h1>My Orders</h1>
+<h1 class="se-page-title mb-4">My Orders</h1>
+
 @if (!Model.Any())
 {
-    <p>You haven't placed any orders yet.</p>
+    <div class="se-empty-state text-center">
+        <i class="bi bi-receipt se-empty-icon" aria-hidden="true"></i>
+        <p class="mb-3 fw-bold text-dark">You haven't placed any orders yet.</p>
+        <a asp-controller="MenuItems" asp-action="Index" class="btn se-btn-accent">Browse Menu</a>
+    </div>
 }
 else
 {
-
-    <div class="table-responsive">
-    <table class="table">
-        <thead>
-            <tr>
-                <th>
-                    Date Ordered
-                </th>
-                <th>
-                    Stall
-                </th>
-                <th>
-                    Menu Items
-                </th>
-                <th>
-                    Quantity
-                </th>
-                <th>
-                    Total Price
-                </th>
-                <th>
-                    Status
-                </th>
-                <th></th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var order in Model)
-            {
-                <tr>
-                    <td>@order.OrderDate.ToManilaTimeString()</td>
-                    <td>
-                        <div>
-                            @order.Stall?.Name
-                            @if (!string.IsNullOrWhiteSpace(order.Stall?.StallNumber))
-                            {
-                                <span class="badge bg-primary-subtle text-primary-emphasis border ms-1">Stall @order.Stall.StallNumber</span>
-                            }
-                        </div>
-                        @if (!string.IsNullOrWhiteSpace(order.Stall?.Location))
+    <div class="se-table-card">
+        <div class="table-responsive">
+            <table class="table se-table">
+                <thead>
+                    <tr>
+                        <th>Date Ordered</th>
+                        <th>Stall</th>
+                        <th>Menu Items</th>
+                        <th>Quantity</th>
+                        <th>Total Price</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var order in Model)
+                    {
+                        var stallLabel = string.IsNullOrWhiteSpace(order.Stall?.StallNumber)
+                            ? order.Stall?.Name
+                            : $"{order.Stall.Name} • Stall {order.Stall.StallNumber}";
+                        var statusPillClass = order.Status switch
                         {
-                            <div class="text-muted small">@order.Stall.Location</div>
-                        }
-                    </td>
-                    <td>
-                        @foreach (var line in order.OrderItems)
-                        {
-                            <div>@line.Quantity × @line.ItemName</div>
-                        }
-                    </td>
-                    <td>@order.OrderItems.Sum(l => l.Quantity)</td>
-                    <td>@($"₱{order.Total:N2}")</td>
-                    <td>@order.Status</td>
-                    <td><a asp-action="Details" asp-route-id="@order.Id">Details</a></td>
-                </tr>
-            }
-        </tbody>
-    </table>
+                            OrderStatus.Pending or OrderStatus.Preparing => "se-pill-warning",
+                            OrderStatus.Ready or OrderStatus.Completed => "se-pill-success",
+                            OrderStatus.Cancelled => "se-pill-accent",
+                            _ => "se-pill-muted"
+                        };
+                        <tr>
+                            <td class="text-nowrap">@order.OrderDate.ToManilaTimeString()</td>
+                            <td>
+                                <div class="fw-bold text-dark">@stallLabel</div>
+                                @if (!string.IsNullOrWhiteSpace(order.Stall?.Location))
+                                {
+                                    <div class="text-muted small">@order.Stall.Location</div>
+                                }
+                            </td>
+                            <td>
+                                @foreach (var line in order.OrderItems)
+                                {
+                                    <div>@line.Quantity × @line.ItemName</div>
+                                }
+                            </td>
+                            <td>@order.OrderItems.Sum(l => l.Quantity)</td>
+                            <td class="text-nowrap fw-bold">₱@order.Total.ToString("N2")</td>
+                            <td><span class="se-pill @statusPillClass">@order.Status</span></td>
+                            <td class="text-end"><a asp-action="Details" asp-route-id="@order.Id" class="se-table-link">Details</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
     </div>
 }

@@ -2,53 +2,86 @@
 
 @{
     ViewData["Title"] = "Your Cart";
+    var totalItems = Model.Sum(i => i.Quantity);
+    var totalAmount = Model.Sum(i => (i.Price ?? 0m) * i.Quantity);
 }
 
-<h1>Your Cart</h1>
+<nav aria-label="Breadcrumb" class="mb-3">
+    <ol class="se-breadcrumb list-unstyled d-flex flex-wrap align-items-center gap-2 mb-0">
+        <li><a asp-controller="Stalls" asp-action="Index">Discovery</a></li>
+        <li class="se-breadcrumb-sep" aria-hidden="true"><i class="bi bi-chevron-right"></i></li>
+        <li class="se-breadcrumb-current" aria-current="page">Your Cart</li>
+    </ol>
+</nav>
+
+<h1 class="se-page-title mb-4">Your Cart</h1>
 
 @if (!Model.Any())
 {
-    <p>Your cart is empty.</p>
+    <div class="se-empty-state text-center">
+        <i class="bi bi-bag se-empty-icon" aria-hidden="true"></i>
+        <p class="mb-3 fw-bold text-dark">Your cart is empty.</p>
+        <a asp-controller="MenuItems" asp-action="Index" class="btn se-btn-accent">Browse Menu</a>
+    </div>
 }
 else
 {
-    <div class="table-responsive">
-    <table class="table">
-        <thead>
-            <tr>
-                <th>Menu Item</th>
-                <th>Price</th>
-                <th>Quantity</th>
-                <th>Subtotal</th>
-                <th></th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var item in Model)
-            {
-                var unitPrice = item.Price ?? 0m;
-                <tr>
-                    <td>@item.Name</td>
-                    <td>@($"₱{unitPrice:N2}")</td>
-                    <td>@item.Quantity</td>
-                    <td>@($"₱{item.Quantity * unitPrice:N2}")</td>
-                    <td>
-                        <form asp-controller="Cart" asp-action="Delete" method="post" class="d-inline">
-                            <input type="hidden" name="MenuItemId" value="@item.MenuItemId" />
-                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
-                        </form>
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
+    <div class="row g-4 align-items-start">
+        <div class="col-lg-8">
+            <div class="se-table-card">
+                <div class="table-responsive">
+                    <table class="table se-table">
+                        <thead>
+                            <tr>
+                                <th>Menu Item</th>
+                                <th>Price</th>
+                                <th>Quantity</th>
+                                <th>Subtotal</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model)
+                            {
+                                var unitPrice = item.Price ?? 0m;
+                                <tr>
+                                    <td class="fw-bold text-dark">@item.Name</td>
+                                    <td class="text-nowrap">₱@unitPrice.ToString("N2")</td>
+                                    <td>@item.Quantity</td>
+                                    <td class="text-nowrap fw-bold">₱@((item.Quantity * unitPrice).ToString("N2"))</td>
+                                    <td class="text-end">
+                                        <form asp-controller="Cart" asp-action="Delete" method="post" class="d-inline">
+                                            <input type="hidden" name="MenuItemId" value="@item.MenuItemId" />
+                                            <button type="submit" class="btn se-btn-outline-danger btn-sm">Delete</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <aside class="se-surface-card">
+                <h2 class="se-filter-heading mb-3">Order Summary</h2>
+                <div class="d-flex justify-content-between align-items-center text-muted small mb-2">
+                    <span>Items</span>
+                    <span>@totalItems @(totalItems == 1 ? "item" : "items")</span>
+                </div>
+                <hr class="my-3" />
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <span class="fw-bold text-dark">Total</span>
+                    <span class="se-summary-total">₱@totalAmount.ToString("N2")</span>
+                </div>
+                <form asp-controller="Cart" asp-action="Checkout" method="post"
+                      onsubmit="var btn = this.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Submitting...';">
+                    <input type="hidden" name="checkoutToken" value="@ViewData["CheckoutToken"]" />
+                    <button type="submit" class="btn se-btn-accent w-100">Checkout</button>
+                </form>
+                <a asp-controller="MenuItems" asp-action="Index" class="btn se-btn-outline w-100 mt-2">Continue browsing</a>
+            </aside>
+        </div>
     </div>
-
-    <p class="fw-bold">Total: @($"₱{Model.Sum(item => (item.Price ?? 0m) * item.Quantity):N2}")</p>
-
-    <form asp-controller="Cart" asp-action="Checkout" method="post"
-          onsubmit="var btn = this.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Submitting...';">
-        <input type="hidden" name="checkoutToken" value="@ViewData["CheckoutToken"]" />
-        <button type="submit" class="btn btn-success">Checkout</button>
-    </form>
 }

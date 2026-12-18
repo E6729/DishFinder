@@ -667,3 +667,82 @@ document.addEventListener("click", (event) => {
         init();
     }
 })();
+
+// Instant client-side search & availability filter on the Stall Details menu grid
+(function () {
+    function applyStoreMenuFilter(root) {
+        const searchInput = root.querySelector("[data-se-in-menu-search]");
+        const clearBtn = root.querySelector("[data-se-in-menu-clear]");
+        const activeTab = root.querySelector("[data-se-in-menu-filter].is-active");
+        const cards = Array.from(root.querySelectorAll("[data-se-in-menu-card]"));
+        const emptyEl = root.querySelector("[data-se-in-menu-empty]");
+        const headingEl = root.querySelector("[data-se-in-menu-heading]");
+
+        const query = searchInput instanceof HTMLInputElement ? searchInput.value.trim().toLowerCase() : "";
+        const mode = activeTab?.getAttribute("data-se-in-menu-filter") || "all";
+
+        if (clearBtn) {
+            clearBtn.classList.toggle("d-none", query === "");
+        }
+
+        let visible = 0;
+        cards.forEach((card) => {
+            const haystack = card.getAttribute("data-se-search-text") || "";
+            const isAvailable = card.getAttribute("data-se-available") === "true";
+            const matches = (query === "" || haystack.includes(query))
+                && (mode === "all" || isAvailable);
+            card.classList.toggle("d-none", !matches);
+            if (matches) visible++;
+        });
+
+        if (emptyEl) {
+            emptyEl.classList.toggle("d-none", visible > 0);
+        }
+
+        if (headingEl) {
+            if (query !== "") {
+                headingEl.textContent = visible === 1 ? "1 item found" : `${visible} items found`;
+                headingEl.classList.toggle("d-none", visible === 0);
+            } else {
+                headingEl.textContent = mode === "available" ? "Available" : "Menu";
+                headingEl.classList.remove("d-none");
+            }
+        }
+    }
+
+    document.addEventListener("input", (event) => {
+        const target = event.target instanceof Element ? event.target : null;
+        if (!target || !target.matches("[data-se-in-menu-search]")) return;
+        const root = target.closest("[data-se-store-menu]");
+        if (root) applyStoreMenuFilter(root);
+    });
+
+    document.addEventListener("click", (event) => {
+        const target = event.target instanceof Element ? event.target : null;
+        if (!target) return;
+
+        const clearBtn = target.closest("[data-se-in-menu-clear]");
+        if (clearBtn) {
+            const root = clearBtn.closest("[data-se-store-menu]");
+            const input = root?.querySelector("[data-se-in-menu-search]");
+            if (root && input instanceof HTMLInputElement) {
+                input.value = "";
+                input.focus();
+                applyStoreMenuFilter(root);
+            }
+            return;
+        }
+
+        const tab = target.closest("[data-se-in-menu-filter]");
+        if (tab) {
+            const root = tab.closest("[data-se-store-menu]");
+            if (!root) return;
+            root.querySelectorAll("[data-se-in-menu-filter]").forEach((btn) => {
+                const isSelected = btn === tab;
+                btn.classList.toggle("is-active", isSelected);
+                btn.setAttribute("aria-selected", String(isSelected));
+            });
+            applyStoreMenuFilter(root);
+        }
+    });
+})();

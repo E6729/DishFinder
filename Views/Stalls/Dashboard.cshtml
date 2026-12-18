@@ -14,12 +14,15 @@
     var currentTabUrl = Url.Action("Dashboard", "Stalls", new { id = Model.StallId, tab = Model.ActiveTab });
 }
 
-<div class="mb-3">
-    <a asp-action="Manage" class="se-dashboard-back d-inline-flex align-items-center gap-1 text-decoration-none">
-        <i class="bi bi-arrow-left" aria-hidden="true"></i>
-        <span>Back to Manage Stalls</span>
-    </a>
-</div>
+<nav aria-label="Breadcrumb" class="mb-3">
+    <ol class="se-breadcrumb list-unstyled d-flex flex-wrap align-items-center gap-2 mb-0">
+        <li><a asp-action="Index">Discovery</a></li>
+        <li class="se-breadcrumb-sep" aria-hidden="true"><i class="bi bi-chevron-right"></i></li>
+        <li><a asp-action="Manage">Manage Stalls</a></li>
+        <li class="se-breadcrumb-sep" aria-hidden="true"><i class="bi bi-chevron-right"></i></li>
+        <li class="se-breadcrumb-current" aria-current="page">@Model.Name</li>
+    </ol>
+</nav>
 
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
     <div class="d-flex align-items-center gap-3 se-dashboard-identity">
@@ -173,58 +176,67 @@ else if (Model.ActiveTab == "orders")
     }
     else
     {
-        <div class="table-responsive">
-            <table class="table align-middle">
-                <thead>
-                    <tr>
-                        <th>Date Ordered</th>
-                        <th>Customer Name</th>
-                        <th>Contact</th>
-                        <th>Menu Items</th>
-                        <th>Total</th>
-                        <th>Status</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var order in Model.Orders)
-                    {
-                        var nextStatuses = OrderStatus.GetAllowedNextStatuses(order.Status);
+        <div class="se-table-card">
+            <div class="table-responsive">
+                <table class="table se-table align-middle">
+                    <thead>
                         <tr>
-                            <td class="text-nowrap">@order.OrderDate.ToManilaTimeString()</td>
-                            <td>@order.CustomerName</td>
-                            <td class="text-nowrap">@order.CustomerPhone</td>
-                            <td>
-                                @foreach (var line in order.OrderItems)
-                                {
-                                    <div>@line.Quantity × @line.ItemName</div>
-                                }
-                            </td>
-                            <td class="text-nowrap">₱@order.Total.ToString("N2")</td>
-                            <td>
-                                <div>@order.Status</div>
-                                @if (nextStatuses.Count > 0)
-                                {
-                                    <form asp-controller="Orders" asp-action="UpdateStatus" method="post" class="d-flex gap-2 mt-1">
-                                        <input type="hidden" name="id" value="@order.Id" />
-                                        <input type="hidden" name="returnUrl" value="@currentTabUrl" />
-                                        <select name="status" class="form-select form-select-sm se-filter-input">
-                                            @foreach (var next in nextStatuses)
-                                            {
-                                                <option value="@next">@next</option>
-                                            }
-                                        </select>
-                                        <button type="submit" class="btn se-btn-accent btn-sm">Update</button>
-                                    </form>
-                                }
-                            </td>
-                            <td>
-                                <a asp-controller="Orders" asp-action="Details" asp-route-id="@order.Id">Details</a>
-                            </td>
+                            <th>Date Ordered</th>
+                            <th>Customer Name</th>
+                            <th>Contact</th>
+                            <th>Menu Items</th>
+                            <th>Total</th>
+                            <th>Status</th>
+                            <th></th>
                         </tr>
-                    }
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        @foreach (var order in Model.Orders)
+                        {
+                            var nextStatuses = OrderStatus.GetAllowedNextStatuses(order.Status);
+                            var statusPillClass = order.Status switch
+                            {
+                                OrderStatus.Pending or OrderStatus.Preparing => "se-pill-warning",
+                                OrderStatus.Ready or OrderStatus.Completed => "se-pill-success",
+                                OrderStatus.Cancelled => "se-pill-accent",
+                                _ => "se-pill-muted"
+                            };
+                            <tr>
+                                <td class="text-nowrap">@order.OrderDate.ToManilaTimeString()</td>
+                                <td>@order.CustomerName</td>
+                                <td class="text-nowrap">@order.CustomerPhone</td>
+                                <td>
+                                    @foreach (var line in order.OrderItems)
+                                    {
+                                        <div>@line.Quantity × @line.ItemName</div>
+                                    }
+                                </td>
+                                <td class="text-nowrap fw-bold">₱@order.Total.ToString("N2")</td>
+                                <td>
+                                    <span class="se-pill @statusPillClass">@order.Status</span>
+                                    @if (nextStatuses.Count > 0)
+                                    {
+                                        <form asp-controller="Orders" asp-action="UpdateStatus" method="post" class="d-flex gap-2 mt-2">
+                                            <input type="hidden" name="id" value="@order.Id" />
+                                            <input type="hidden" name="returnUrl" value="@currentTabUrl" />
+                                            <select name="status" class="form-select form-select-sm se-filter-input">
+                                                @foreach (var next in nextStatuses)
+                                                {
+                                                    <option value="@next">@next</option>
+                                                }
+                                            </select>
+                                            <button type="submit" class="btn se-btn-accent btn-sm">Update</button>
+                                        </form>
+                                    }
+                                </td>
+                                <td>
+                                    <a asp-controller="Orders" asp-action="Details" asp-route-id="@order.Id" class="se-table-link">Details</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
         </div>
     }
 }
