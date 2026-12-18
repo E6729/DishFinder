@@ -10,8 +10,8 @@
     var isBuyer = !string.IsNullOrEmpty(currentUserId) && Model.CustomerId == currentUserId;
     var showBuyerContact = User.CanManage(Model.Stall?.OwnerId) && !isBuyer;
     var stallLabel = string.IsNullOrWhiteSpace(Model.Stall?.StallNumber)
-        ? Model.Stall?.Name
-        : $"{Model.Stall.Name} • Stall {Model.Stall.StallNumber}";
+        ? Model.Stall?.Name ?? "Stall"
+        : $"Stall {Model.Stall.StallNumber} • {Model.Stall.Name}";
     var statusPillClass = Model.Status switch
     {
         OrderStatus.Pending or OrderStatus.Preparing => "se-pill-warning",
@@ -46,12 +46,12 @@
 </div>
 
 <div class="se-surface-card mb-4">
-    <dl class="row se-dl mb-0">
-        <dt class="col-sm-3">Date</dt>
-        <dd class="col-sm-9">@Model.OrderDate.ToManilaTimeString()</dd>
+    <dl class="se-dl se-dl-compact mb-0">
+        <dt>Date</dt>
+        <dd>@Model.OrderDate.ToManilaTimeString()</dd>
 
-        <dt class="col-sm-3">Stall</dt>
-        <dd class="col-sm-9">
+        <dt>Stall</dt>
+        <dd>
             <div class="fw-bold">@stallLabel</div>
             @if (!string.IsNullOrWhiteSpace(Model.Stall?.Location))
             {
@@ -61,11 +61,11 @@
 
         @if (showBuyerContact)
         {
-            <dt class="col-sm-3">Customer</dt>
-            <dd class="col-sm-9">@Model.CustomerName</dd>
+            <dt>Customer</dt>
+            <dd>@Model.CustomerName</dd>
 
-            <dt class="col-sm-3">Phone</dt>
-            <dd class="col-sm-9">@Model.CustomerPhone</dd>
+            <dt>Phone</dt>
+            <dd>@Model.CustomerPhone</dd>
         }
     </dl>
 </div>
