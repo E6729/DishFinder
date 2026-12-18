@@ -153,16 +153,36 @@ document.addEventListener("click", (event) => {
             form.classList.add("se-form-submitted");
         }
 
-        const inputs = form.querySelectorAll(".se-auth-input");
-        inputs.forEach((input) => {
+        const inputs = Array.from(form.querySelectorAll(".se-auth-input"));
+        inputs.forEach((input, index) => {
             input.addEventListener("input", () => {
                 input.classList.add("se-edited");
+                if (input.hasAttribute("data-se-password-input")) return;
+                const validator = window.jQuery ? window.jQuery(form).data("validator") : null;
+                if (validator && (input.value.length === 0 || input.classList.contains("input-validation-error"))) {
+                    validator.element(input);
+                }
             });
+
+            // On Sign up, Enter should move to the next field instead of submitting and flagging empty fields
+            if (form.id === "registerForm") {
+                input.addEventListener("keydown", (event) => {
+                    if (event.key !== "Enter") return;
+                    event.preventDefault();
+                    const next = inputs[index + 1];
+                    if (next instanceof HTMLElement) {
+                        next.focus();
+                    }
+                });
+            }
         });
 
-        form.addEventListener("submit", () => {
-            form.classList.add("se-form-submitted");
-        });
+        const submitBtn = form.querySelector('button[type="submit"]');
+        if (submitBtn) {
+            submitBtn.addEventListener("click", () => {
+                form.classList.add("se-form-submitted");
+            });
+        }
 
         const applyValidatorHooks = () => {
             const $ = window.jQuery;
@@ -241,23 +261,14 @@ document.addEventListener("click", (event) => {
             validator.settings.messages[fieldName].rangelength = message;
         }
 
-        if (value.length === 0) {
-            passwordInput.classList.remove("input-validation-error");
-            if (errorSpan) {
-                errorSpan.textContent = "";
-                errorSpan.classList.remove("field-validation-error");
-                errorSpan.classList.add("field-validation-valid");
-            }
-            return;
-        }
-
         if (validator) {
             validator.element(passwordInput);
         } else if (errorSpan) {
-            errorSpan.textContent = message;
-            errorSpan.classList.toggle("field-validation-error", message.length > 0);
-            errorSpan.classList.toggle("field-validation-valid", message.length === 0);
-            passwordInput.classList.toggle("input-validation-error", message.length > 0);
+            const fallback = value.length === 0 ? "The Password field is required." : message;
+            errorSpan.textContent = fallback;
+            errorSpan.classList.toggle("field-validation-error", fallback.length > 0);
+            errorSpan.classList.toggle("field-validation-valid", fallback.length === 0);
+            passwordInput.classList.toggle("input-validation-error", fallback.length > 0);
         }
     }
 
