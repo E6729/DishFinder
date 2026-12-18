@@ -2134,7 +2134,31 @@ select.se-filter-input {
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.1);
 }
 
+.se-modal-content .modal-header {
+  padding: 1.35rem 1.5rem 1.1rem;
+}
+
+.se-modal-content .modal-body {
+  padding: 1.5rem;
+}
+
+.se-modal-content .modal-footer {
+  padding: 1.1rem 1.5rem 1.35rem;
+}
+
 @media (max-width: 575.98px) {
+  .se-modal-content .modal-header {
+    padding: 1.15rem 1.25rem 0.9rem;
+  }
+
+  .se-modal-content .modal-body {
+    padding: 1.15rem 1.25rem;
+  }
+
+  .se-modal-content .modal-footer {
+    padding: 0.9rem 1.25rem 1.15rem;
+  }
+
   .se-store-logo {
     width: 84px;
     height: 84px;
