@@ -4,11 +4,8 @@
     ViewData["Title"] = "Manage Stalls";
 }
 
-<section class="se-picker-wrapper text-center" aria-label="Select a stall to manage">
-    <div class="mb-4">
-        <h1 class="se-page-title mb-1">Manage Stalls</h1>
-        <p class="text-muted mb-0">Select a stall to manage.</p>
-    </div>
+<section class="se-picker-wrapper text-center" aria-label="Which stall would you like to manage?">
+    <h1 class="se-page-title mb-4">Which stall would you like to manage?</h1>
 
     @if (!Model.Stalls.Any())
     {
