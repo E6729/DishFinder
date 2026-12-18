@@ -1803,6 +1803,15 @@ select.se-filter-input {
   border: 1px solid var(--se-border);
 }
 
+.se-store-eyebrow {
+  font-family: var(--se-font);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--se-text);
+  line-height: 1.25;
+  margin-bottom: 0.1rem;
+}
+
 .se-store-tags {
   font-family: var(--se-font-secondary);
   font-size: 0.8rem;
