@@ -16,6 +16,21 @@ public class StallService : IStallService
     private const string StallImagesPrefix = "/images/stalls/";
     private static readonly string[] AllowedImageExtensions = { ".jpg", ".jpeg", ".png", ".webp" };
 
+    // Display order for categories without changing existing database Cuisine IDs
+    private static readonly string[] CategoryDisplayOrder =
+    {
+        "Campus Classic", "Rice Meals", "Silog", "Burgers & Sandwiches",
+        "Chicken", "Noodles", "Pasta", "Snacks", "Street Food",
+        "Dumplings & Siomai", "Seafood", "Desserts", "Beverages",
+        "Coffee", "Milk Tea", "Waffles & Pancakes", "Variety"
+    };
+
+    private static int GetCategorySortIndex(string name)
+    {
+        var index = Array.FindIndex(CategoryDisplayOrder, c => string.Equals(c, name, StringComparison.OrdinalIgnoreCase));
+        return index >= 0 ? index : int.MaxValue;
+    }
+
     private readonly DishFinderDbContext _context;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IWebHostEnvironment _environment;
@@ -299,15 +314,19 @@ public class StallService : IStallService
             stalls = await projected.ToListAsync();
         }
 
-        var availableCuisines = await _context.Cuisines
+        var rawCuisines = await _context.Cuisines
             .AsNoTracking()
-            .OrderBy(c => c.Id)
             .Select(c => new CuisineOptionViewModel
             {
                 Id = c.Id,
                 Name = c.Name
             })
             .ToListAsync();
+
+        var availableCuisines = rawCuisines
+            .OrderBy(c => GetCategorySortIndex(c.Name))
+            .ThenBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
 
         var viewModel = new StallIndexViewModel
         {
@@ -352,14 +371,16 @@ public class StallService : IStallService
 
         var cuisines = await _context.Cuisines
             .AsNoTracking()
-            .OrderBy(c => c.Id)
             .ToListAsync();
-        model.CuisineOptions = cuisines.Select(c => new SelectListItem
-        {
-            Value = c.Id.ToString(),
-            Text = c.Name,
-            Selected = c.Id == model.CuisineId
-        }).ToList();
+        model.CuisineOptions = cuisines
+            .OrderBy(c => GetCategorySortIndex(c.Name))
+            .ThenBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(c => new SelectListItem
+            {
+                Value = c.Id.ToString(),
+                Text = c.Name,
+                Selected = c.Id == model.CuisineId
+            }).ToList();
 
         if (isAdmin)
         {

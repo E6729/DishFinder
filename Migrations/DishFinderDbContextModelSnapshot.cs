@@ -119,7 +119,7 @@ namespace DishFinder.Migrations
                         new
                         {
                             Id = 1,
-                            Name = "Ulam"
+                            Name = "Campus Classic"
                         },
                         new
                         {
@@ -134,7 +134,7 @@ namespace DishFinder.Migrations
                         new
                         {
                             Id = 4,
-                            Name = "Noodles & Pasta"
+                            Name = "Noodles"
                         },
                         new
                         {
@@ -144,7 +144,7 @@ namespace DishFinder.Migrations
                         new
                         {
                             Id = 6,
-                            Name = "Fried Snacks"
+                            Name = "Snacks"
                         },
                         new
                         {
@@ -154,7 +154,7 @@ namespace DishFinder.Migrations
                         new
                         {
                             Id = 8,
-                            Name = "Appetizers"
+                            Name = "Dumplings & Siomai"
                         },
                         new
                         {
@@ -164,7 +164,7 @@ namespace DishFinder.Migrations
                         new
                         {
                             Id = 10,
-                            Name = "Bakery"
+                            Name = "Waffles & Pancakes"
                         },
                         new
                         {
@@ -174,12 +174,32 @@ namespace DishFinder.Migrations
                         new
                         {
                             Id = 12,
-                            Name = "Drinks"
+                            Name = "Beverages"
                         },
                         new
                         {
                             Id = 13,
-                            Name = "Salads"
+                            Name = "Variety"
+                        },
+                        new
+                        {
+                            Id = 14,
+                            Name = "Chicken"
+                        },
+                        new
+                        {
+                            Id = 15,
+                            Name = "Pasta"
+                        },
+                        new
+                        {
+                            Id = 16,
+                            Name = "Seafood"
+                        },
+                        new
+                        {
+                            Id = 17,
+                            Name = "Milk Tea"
                         });
                 });
 

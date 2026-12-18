@@ -43,20 +43,25 @@ namespace DishFinder.Models
                 .HasForeignKey(oi => oi.MenuItemId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            // Preserve existing IDs 1-13 so existing Stalls.CuisineId foreign keys stay valid
             modelBuilder.Entity<Cuisine>().HasData(
-                new Cuisine { Id = 1, Name = "Ulam" },
+                new Cuisine { Id = 1, Name = "Campus Classic" },
                 new Cuisine { Id = 2, Name = "Rice Meals" },
                 new Cuisine { Id = 3, Name = "Silog" },
-                new Cuisine { Id = 4, Name = "Noodles & Pasta" },
+                new Cuisine { Id = 4, Name = "Noodles" },
                 new Cuisine { Id = 5, Name = "Burgers & Sandwiches" },
-                new Cuisine { Id = 6, Name = "Fried Snacks" },
+                new Cuisine { Id = 6, Name = "Snacks" },
                 new Cuisine { Id = 7, Name = "Street Food" },
-                new Cuisine { Id = 8, Name = "Appetizers" },
+                new Cuisine { Id = 8, Name = "Dumplings & Siomai" },
                 new Cuisine { Id = 9, Name = "Desserts" },
-                new Cuisine { Id = 10, Name = "Bakery" },
+                new Cuisine { Id = 10, Name = "Waffles & Pancakes" },
                 new Cuisine { Id = 11, Name = "Coffee" },
-                new Cuisine { Id = 12, Name = "Drinks" },
-                new Cuisine { Id = 13, Name = "Salads" }
+                new Cuisine { Id = 12, Name = "Beverages" },
+                new Cuisine { Id = 13, Name = "Variety" },
+                new Cuisine { Id = 14, Name = "Chicken" },
+                new Cuisine { Id = 15, Name = "Pasta" },
+                new Cuisine { Id = 16, Name = "Seafood" },
+                new Cuisine { Id = 17, Name = "Milk Tea" }
                 );
 
             //sample data
