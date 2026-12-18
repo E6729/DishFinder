@@ -375,10 +375,9 @@ p,
 /* SintaEats auth card (Login / Sign up) */
 .se-auth-wrapper {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  min-height: calc(100vh - 240px);
-  padding: 2rem 0.5rem;
+  padding: 2rem 0.5rem 2.5rem;
 }
 
 .se-auth-card {
@@ -461,29 +460,48 @@ p,
   box-shadow: 0 0 0 0.18rem var(--se-accent-soft);
 }
 
+/* Hide Edge's native reveal/clear icon so our single cross-browser eye toggle is used */
+.se-auth-input[type="password"]::-ms-reveal,
+.se-auth-input[type="password"]::-ms-clear {
+  display: none;
+}
+
+.se-password-field {
+  position: relative;
+}
+
+.se-password-field .se-auth-input {
+  padding-right: 2.75rem;
+}
+
 .se-password-toggle {
-  min-width: 72px;
-  height: 44px;
-  padding: 0 0.85rem;
-  border: 1px solid #dcdcdc;
-  border-radius: var(--se-radius);
-  background-color: #ffffff;
-  color: var(--se-text);
-  font-size: 0.8125rem;
-  font-weight: 700;
-  flex-shrink: 0;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  position: absolute;
+  top: 50%;
+  right: 0.35rem;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--se-text-muted);
+  font-size: 1.05rem;
+  transition: color 0.15s ease, background-color 0.15s ease;
 }
 
 .se-password-toggle:hover {
-  background-color: var(--se-hover-bg);
-  border-color: #c8c8c8;
   color: var(--se-text);
+  background-color: rgba(0, 0, 0, 0.05);
 }
 
 .se-password-toggle:focus,
 .se-password-toggle:active:focus {
   box-shadow: none;
+  outline: none;
 }
 
 .se-auth-check:checked {

@@ -123,7 +123,7 @@
     });
 })();
 
-// Toggle password input visibility for Show / Hide buttons on auth pages
+// Cross-browser password visibility toggle (replaces Edge's auto-hiding ::-ms-reveal)
 document.addEventListener("click", (event) => {
     const button = event.target instanceof Element ? event.target.closest("[data-se-password-toggle]") : null;
     if (!button) return;
@@ -133,7 +133,11 @@ document.addEventListener("click", (event) => {
 
     const isHidden = input.type === "password";
     input.type = isHidden ? "text" : "password";
-    button.textContent = isHidden ? "Hide" : "Show";
+    const icon = button.querySelector("i");
+    if (icon) {
+        icon.classList.toggle("bi-eye", !isHidden);
+        icon.classList.toggle("bi-eye-slash", isHidden);
+    }
     button.setAttribute("aria-label", isHidden ? "Hide password" : "Show password");
     button.setAttribute("aria-pressed", String(isHidden));
 });

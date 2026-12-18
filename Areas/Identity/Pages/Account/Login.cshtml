@@ -38,7 +38,7 @@
 
             <div class="mb-3">
                 <label asp-for="Input.Password" class="form-label se-auth-label">Password</label>
-                <div class="d-flex gap-2">
+                <div class="se-password-field">
                     <input asp-for="Input.Password"
                            class="form-control se-auth-input"
                            autocomplete="current-password"
@@ -48,7 +48,9 @@
                             class="btn se-password-toggle"
                             data-se-password-toggle
                             aria-label="Show password"
-                            aria-pressed="false">Show</button>
+                            aria-pressed="false">
+                        <i class="bi bi-eye" aria-hidden="true"></i>
+                    </button>
                 </div>
                 <span asp-validation-for="Input.Password" class="text-danger small"></span>
             </div>
