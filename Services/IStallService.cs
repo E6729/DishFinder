@@ -26,7 +26,8 @@ public sealed record StallFilterRequest(
     string? Location,
     List<int>? SelectedCuisines,
     decimal? MinPrice,
-    decimal? MaxPrice);
+    decimal? MaxPrice,
+    string? PriceSort = null);
 
 public sealed record StallIndexResult(
     StallIndexViewModel ViewModel,

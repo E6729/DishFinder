@@ -22,7 +22,8 @@ public class MenuItemsController : Controller
         string? availability,
         string? location,
         decimal? minPrice,
-        decimal? maxPrice)
+        decimal? maxPrice,
+        string? priceSort = null)
     {
         var filter = new MenuItemFilterRequest(
             searchQuery,
@@ -30,7 +31,8 @@ public class MenuItemsController : Controller
             availability,
             location,
             minPrice,
-            maxPrice);
+            maxPrice,
+            priceSort);
 
         var result = await _menuItemService.GetMenuItemsIndexAsync(
             filter,

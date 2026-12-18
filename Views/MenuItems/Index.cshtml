@@ -195,20 +195,22 @@ else
                                     <div class="form-check se-filter-check-row">
                                         <input class="form-check-input se-filter-check"
                                                type="radio"
-                                               name="sortBy"
+                                               name="priceSort"
                                                id="menu_sort_price_asc"
-                                               value="price-asc"
-                                               checked="@(Model.SortBy == "price-asc")" />
-                                        <label class="form-check-label" for="menu_sort_price_asc">Price: Low to High</label>
+                                               value="asc"
+                                               data-se-toggle-radio
+                                               checked="@(Model.PriceSort == "asc")" />
+                                        <label class="form-check-label" for="menu_sort_price_asc">Price (Low to High)</label>
                                     </div>
                                     <div class="form-check se-filter-check-row">
                                         <input class="form-check-input se-filter-check"
                                                type="radio"
-                                               name="sortBy"
+                                               name="priceSort"
                                                id="menu_sort_price_desc"
-                                               value="price-desc"
-                                               checked="@(Model.SortBy == "price-desc")" />
-                                        <label class="form-check-label" for="menu_sort_price_desc">Price: High to Low</label>
+                                               value="desc"
+                                               data-se-toggle-radio
+                                               checked="@(Model.PriceSort == "desc")" />
+                                        <label class="form-check-label" for="menu_sort_price_desc">Price (High to Low)</label>
                                     </div>
                                 </div>
                             </div>

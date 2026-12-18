@@ -24,7 +24,8 @@ public sealed record MenuItemFilterRequest(
     string? Availability,
     string? Location,
     decimal? MinPrice,
-    decimal? MaxPrice);
+    decimal? MaxPrice,
+    string? PriceSort = null);
 
 public sealed record MenuItemIndexResult(
     MenuItemIndexViewModel ViewModel,

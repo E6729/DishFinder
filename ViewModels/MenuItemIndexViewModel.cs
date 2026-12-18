@@ -4,6 +4,7 @@ namespace DishFinder.ViewModels
     {
         public string? SearchQuery { get; set; }
         public string SortBy { get; set; } = "relevance";
+        public string PriceSort { get; set; } = "";
         public string Availability { get; set; } = "all";
         public string? SelectedLocation { get; set; }
         public decimal? MinPrice { get; set; }
@@ -15,6 +16,7 @@ namespace DishFinder.ViewModels
         // Counts only controls inside the Filters panel (searchQuery is tracked separately)
         public int ActiveFilterCount =>
             (!string.Equals(SortBy, "relevance", StringComparison.OrdinalIgnoreCase) ? 1 : 0)
+            + (!string.IsNullOrEmpty(PriceSort) ? 1 : 0)
             + (!string.Equals(Availability, "all", StringComparison.OrdinalIgnoreCase) ? 1 : 0)
             + (!string.IsNullOrWhiteSpace(SelectedLocation) ? 1 : 0)
             + (MinPrice.HasValue || MaxPrice.HasValue ? 1 : 0);

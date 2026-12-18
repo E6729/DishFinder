@@ -99,49 +99,8 @@
     </div>
 
     <footer class="se-footer mt-auto">
-        <div class="container se-footer-inner">
-            <div class="row g-4">
-                <div class="col-md-6">
-                    <a class="d-inline-flex align-items-center gap-2 text-decoration-none"
-                       asp-area="" asp-controller="Stalls" asp-action="Index">
-                        <img src="~/images/logo_sintaeats.png"
-                             asp-append-version="true"
-                             alt="SintaEats logo"
-                             class="se-footer-logo" />
-                        <span class="se-footer-wordmark">SintaEats</span>
-                    </a>
-                    <p class="se-footer-tagline mb-0 mt-2">Campus food discovery and pickup.</p>
-                </div>
-
-                <div class="col-6 col-md-3">
-                    <div class="se-footer-heading mb-2">Explore</div>
-                    <ul class="list-unstyled d-flex flex-column gap-2 mb-0">
-                        <li><a class="se-footer-link" asp-area="" asp-controller="Stalls" asp-action="Index">Discovery</a></li>
-                        <li><a class="se-footer-link" asp-area="" asp-controller="MenuItems" asp-action="Index">Menu</a></li>
-                    </ul>
-                </div>
-
-                <div class="col-6 col-md-3">
-                    <div class="se-footer-heading mb-2">Account</div>
-                    <ul class="list-unstyled d-flex flex-column gap-2 mb-0">
-                        @if (User.Identity?.IsAuthenticated == true)
-                        {
-                            <li><a class="se-footer-link" asp-area="" asp-controller="Orders" asp-action="MyOrders">Orders</a></li>
-                            <li><a class="se-footer-link" asp-area="" asp-controller="Cart" asp-action="Cart">Cart</a></li>
-                            <li><a class="se-footer-link" asp-area="Identity" asp-page="/Account/Manage/Index">Profile</a></li>
-                        }
-                        else
-                        {
-                            <li><a class="se-footer-link" asp-area="Identity" asp-page="/Account/Login">Log in</a></li>
-                            <li><a class="se-footer-link" asp-area="Identity" asp-page="/Account/Register">Sign up</a></li>
-                        }
-                    </ul>
-                </div>
-            </div>
-
-            <div class="se-footer-bottom mt-4 pt-3">
-                <span>&copy; 2026 SintaEats</span>
-            </div>
+        <div class="container py-3 text-muted small">
+            &copy; 2026 SintaEats
         </div>
     </footer>
 

@@ -138,11 +138,16 @@ public class MenuItemService : IMenuItemService
         {
             "top-rated" => "top-rated",
             "most-reviewed" => "most-reviewed",
-            "price-asc" => "price-asc",
-            "price-desc" => "price-desc",
             "name" => "name",
             "name-desc" => "name-desc",
             _ => "relevance"
+        };
+
+        var normalizedPriceSort = filter.PriceSort?.ToLowerInvariant() switch
+        {
+            "asc" => "asc",
+            "desc" => "desc",
+            _ => ""
         };
 
         var normalizedAvailability = filter.Availability?.ToLowerInvariant() switch
@@ -235,37 +240,48 @@ public class MenuItemService : IMenuItemService
         });
 
         var searchLower = trimmedSearch?.ToLowerInvariant();
-        projected = normalizedSort switch
+        var ordered = normalizedSort switch
         {
             "top-rated" => projected
                 .OrderBy(x => x.StallAverageRating == null ? 1 : 0)
                 .ThenByDescending(x => x.StallAverageRating)
-                .ThenByDescending(x => x.StallReviewCount)
-                .ThenBy(x => x.Item.Name),
+                .ThenByDescending(x => x.StallReviewCount),
             "most-reviewed" => projected
                 .OrderByDescending(x => x.StallReviewCount)
                 .ThenBy(x => x.StallAverageRating == null ? 1 : 0)
-                .ThenByDescending(x => x.StallAverageRating)
-                .ThenBy(x => x.Item.Name),
-            "price-asc" => projected.OrderBy(x => x.Item.Price).ThenBy(x => x.Item.Name),
-            "price-desc" => projected.OrderByDescending(x => x.Item.Price).ThenBy(x => x.Item.Name),
-            "name" => projected.OrderBy(x => x.Item.Name).ThenBy(x => x.Item.Id),
-            "name-desc" => projected.OrderByDescending(x => x.Item.Name).ThenByDescending(x => x.Item.Id),
+                .ThenByDescending(x => x.StallAverageRating),
+            "name" => projected.OrderBy(x => x.Item.Name),
+            "name-desc" => projected.OrderByDescending(x => x.Item.Name),
             _ when !string.IsNullOrEmpty(searchLower) => projected
                 .OrderBy(x => x.Item.Name.ToLower() == searchLower ? 0
                     : x.Item.Name.ToLower().StartsWith(searchLower) ? 1
-                    : x.Item.Name.ToLower().Contains(searchLower) ? 2 : 3)
-                .ThenByDescending(x => x.Item.IsAvailable)
-                .ThenBy(x => x.Item.Id),
-            _ => projected.OrderByDescending(x => x.Item.IsAvailable).ThenBy(x => x.Item.Id)
+                    : x.Item.Name.ToLower().Contains(searchLower) ? 2 : 3),
+            _ when normalizedPriceSort == "asc" => projected.OrderBy(x => x.Item.Price),
+            _ when normalizedPriceSort == "desc" => projected.OrderByDescending(x => x.Item.Price),
+            _ => projected.OrderByDescending(x => x.Item.IsAvailable)
         };
 
-        var items = await projected.Select(x => x.Item).ToListAsync();
+        var applyPriceAsTieBreaker = normalizedSort != "relevance" || !string.IsNullOrEmpty(searchLower);
+        if (applyPriceAsTieBreaker && normalizedPriceSort == "asc")
+        {
+            ordered = ordered.ThenBy(x => x.Item.Price);
+        }
+        else if (applyPriceAsTieBreaker && normalizedPriceSort == "desc")
+        {
+            ordered = ordered.ThenByDescending(x => x.Item.Price);
+        }
+
+        var items = await ordered
+            .ThenBy(x => x.Item.Name)
+            .ThenBy(x => x.Item.Id)
+            .Select(x => x.Item)
+            .ToListAsync();
 
         var viewModel = new MenuItemIndexViewModel
         {
             SearchQuery = trimmedSearch,
             SortBy = normalizedSort,
+            PriceSort = normalizedPriceSort,
             Availability = normalizedAvailability,
             SelectedLocation = normalizedLocation,
             MinPrice = minPrice,

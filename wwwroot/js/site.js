@@ -440,6 +440,8 @@ document.addEventListener("click", (event) => {
         let count = 0;
         const sort = filterForm.querySelector('input[name="sortBy"]:checked');
         if (sort && sort.value !== "relevance") count++;
+        const priceSort = filterForm.querySelector('input[name="priceSort"]:checked');
+        if (priceSort) count++;
         const availability = filterForm.querySelector('input[name="availability"]:checked');
         if (availability && availability.value !== "all") count++;
         const location = filterForm.querySelector('select[name="location"]');
@@ -591,6 +593,9 @@ document.addEventListener("click", (event) => {
 
             const defaultSort = els.filterForm.querySelector('input[name="sortBy"][value="relevance"]');
             if (defaultSort instanceof HTMLInputElement) defaultSort.checked = true;
+            els.filterForm.querySelectorAll('input[name="priceSort"]').forEach((rb) => {
+                if (rb instanceof HTMLInputElement) rb.checked = false;
+            });
             const defaultAvailability = els.filterForm.querySelector('input[name="availability"][value="all"]');
             if (defaultAvailability instanceof HTMLInputElement) defaultAvailability.checked = true;
             const location = els.filterForm.querySelector('select[name="location"]');
@@ -1127,6 +1132,41 @@ document.addEventListener("click", (event) => {
             input.value = "";
             input.focus();
             applyLiveFilter(root);
+        }
+    });
+})();
+
+(() => {
+    const resolveToggleRadio = (target) => {
+        if (!(target instanceof Element)) return null;
+        if (target instanceof HTMLInputElement && target.matches('input[type="radio"][data-se-toggle-radio]')) {
+            return target;
+        }
+        const label = target.closest("label[for]");
+        if (!label) return null;
+        const id = label.getAttribute("for");
+        if (!id) return null;
+        const input = document.getElementById(id);
+        return input instanceof HTMLInputElement && input.matches('input[type="radio"][data-se-toggle-radio]')
+            ? input
+            : null;
+    };
+
+    document.addEventListener("pointerdown", (event) => {
+        const radio = resolveToggleRadio(event.target);
+        if (radio) {
+            radio.dataset.wasChecked = radio.checked ? "true" : "false";
+        }
+    });
+
+    document.addEventListener("click", (event) => {
+        const target = event.target;
+        if (!(target instanceof HTMLInputElement) || !target.matches('input[type="radio"][data-se-toggle-radio]')) return;
+        const wasChecked = target.dataset.wasChecked === "true";
+        delete target.dataset.wasChecked;
+        if (wasChecked) {
+            target.checked = false;
+            target.dispatchEvent(new Event("change", { bubbles: true }));
         }
     });
 })();

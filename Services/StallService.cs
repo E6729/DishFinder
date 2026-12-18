@@ -205,11 +205,16 @@ public class StallService : IStallService
         {
             "top-rated" => "top-rated",
             "most-reviewed" => "most-reviewed",
-            "price-asc" => "price-asc",
-            "price-desc" => "price-desc",
             "name" => "name",
             "name-desc" => "name-desc",
             _ => "relevance"
+        };
+
+        var normalizedPriceSort = filter.PriceSort?.ToLowerInvariant() switch
+        {
+            "asc" => "asc",
+            "desc" => "desc",
+            _ => ""
         };
 
         var trimmedSearch = string.IsNullOrWhiteSpace(filter.SearchQuery)
@@ -303,42 +308,49 @@ public class StallService : IStallService
         });
 
         var searchLower = trimmedSearch?.ToLowerInvariant();
-        projected = normalizedSort switch
+        IOrderedQueryable<StallListItemViewModel> ordered = normalizedSort switch
         {
             "top-rated" => projected
                 .OrderBy(s => s.AverageRating == null ? 1 : 0)
                 .ThenByDescending(s => s.AverageRating)
-                .ThenByDescending(s => s.ReviewCount)
-                .ThenBy(s => s.Name),
+                .ThenByDescending(s => s.ReviewCount),
             "most-reviewed" => projected
                 .OrderByDescending(s => s.ReviewCount)
                 .ThenBy(s => s.AverageRating == null ? 1 : 0)
-                .ThenByDescending(s => s.AverageRating)
-                .ThenBy(s => s.Name),
-            "price-asc" => projected
-                .OrderBy(s => s.StartingPrice == null ? 1 : 0)
-                .ThenBy(s => s.StartingPrice)
-                .ThenBy(s => s.Name),
-            "price-desc" => projected
-                .OrderBy(s => s.StartingPrice == null ? 1 : 0)
-                .ThenByDescending(s => s.StartingPrice)
-                .ThenBy(s => s.Name),
-            "name" => projected
-                .OrderBy(s => s.Name)
-                .ThenBy(s => s.Id),
-            "name-desc" => projected
-                .OrderByDescending(s => s.Name)
-                .ThenByDescending(s => s.Id),
+                .ThenByDescending(s => s.AverageRating),
+            "name" => projected.OrderBy(s => s.Name),
+            "name-desc" => projected.OrderByDescending(s => s.Name),
             _ when !string.IsNullOrEmpty(searchLower) => projected
                 .OrderBy(s => s.Name.ToLower() == searchLower ? 0
                     : s.Name.ToLower().StartsWith(searchLower) ? 1
-                    : s.Name.ToLower().Contains(searchLower) ? 2 : 3)
-                .ThenBy(s => s.Id),
-            _ => projected
-                .OrderBy(s => s.Id)
-                .ThenBy(s => s.Name)
+                    : s.Name.ToLower().Contains(searchLower) ? 2 : 3),
+            _ when normalizedPriceSort == "asc" => projected
+                .OrderBy(s => s.StartingPrice == null ? 1 : 0)
+                .ThenBy(s => s.StartingPrice),
+            _ when normalizedPriceSort == "desc" => projected
+                .OrderBy(s => s.StartingPrice == null ? 1 : 0)
+                .ThenByDescending(s => s.StartingPrice),
+            _ => projected.OrderBy(s => s.Id)
         };
-        var stalls = await projected.ToListAsync();
+
+        var applyPriceAsTieBreaker = normalizedSort != "relevance" || !string.IsNullOrEmpty(searchLower);
+        if (applyPriceAsTieBreaker && normalizedPriceSort == "asc")
+        {
+            ordered = ordered
+                .ThenBy(s => s.StartingPrice == null ? 1 : 0)
+                .ThenBy(s => s.StartingPrice);
+        }
+        else if (applyPriceAsTieBreaker && normalizedPriceSort == "desc")
+        {
+            ordered = ordered
+                .ThenBy(s => s.StartingPrice == null ? 1 : 0)
+                .ThenByDescending(s => s.StartingPrice);
+        }
+
+        var stalls = await ordered
+            .ThenBy(s => s.Name)
+            .ThenBy(s => s.Id)
+            .ToListAsync();
 
         var rawCuisines = await _context.Cuisines
             .AsNoTracking()
@@ -358,6 +370,7 @@ public class StallService : IStallService
         {
             SearchQuery = trimmedSearch,
             SortBy = normalizedSort,
+            PriceSort = normalizedPriceSort,
             SelectedLocation = normalizedLocation,
             SelectedCuisines = selected,
             MinPrice = minPrice,

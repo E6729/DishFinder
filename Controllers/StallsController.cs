@@ -33,9 +33,10 @@ public class StallsController : Controller
         string? location,
         List<int>? selectedCuisines,
         decimal? minPrice,
-        decimal? maxPrice)
+        decimal? maxPrice,
+        string? priceSort = null)
     {
-        var filter = new StallFilterRequest(searchQuery, sortBy, location, selectedCuisines, minPrice, maxPrice);
+        var filter = new StallFilterRequest(searchQuery, sortBy, location, selectedCuisines, minPrice, maxPrice, priceSort);
         var result = await _stallService.GetStallsIndexAsync(
             filter,
             User.FindFirstValue(ClaimTypes.NameIdentifier),
