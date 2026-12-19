@@ -50,8 +50,15 @@ namespace DishFinder.Controllers
                 TempData["Error"] = "Some unavailable menu items were removed from your cart.";
             }
 
-            ViewData["CheckoutToken"] = result.CheckoutToken;
-            return View(result.Items);
+            return View(result.ViewModel);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult Decrement(int MenuItemId)
+        {
+            _cartService.DecrementItem(MenuItemId);
+            return RedirectToAction(nameof(Cart));
         }
 
         [HttpPost]

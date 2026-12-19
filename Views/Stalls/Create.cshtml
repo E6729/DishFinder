@@ -4,21 +4,24 @@
     ViewData["Title"] = "Create Stall";
 }
 
-<h1>Create Stall</h1>
+<nav aria-label="Breadcrumb" class="mb-3">
+    <ol class="se-breadcrumb list-unstyled d-flex flex-wrap align-items-center gap-2 mb-0">
+        <li><a asp-action="Index">Discovery</a></li>
+        <li class="se-breadcrumb-sep" aria-hidden="true"><i class="bi bi-chevron-right"></i></li>
+        <li class="se-breadcrumb-current" aria-current="page">Create Stall</li>
+    </ol>
+</nav>
 
-<hr />
-<div class="row">
-    <div class="col-md-5">
-        <form asp-action="Create" method="post">
-            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-            <partial name="_StallFormFields" model="Model" />
-            <div class="mb-3">
-                <button type="submit" class="btn btn-primary">Create</button>
-                <a asp-action="Index" class="btn btn-outline-secondary ms-2">Back to List</a>
-            </div>
-        </form>
+<h1 class="se-page-title mb-4">Create Stall</h1>
+
+<form asp-action="Create" method="post" enctype="multipart/form-data">
+    <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+    <partial name="_StallFormFields" model="Model" />
+    <div class="d-flex flex-wrap justify-content-end gap-2 mt-4">
+        <a asp-action="Index" class="btn se-btn-outline">Cancel</a>
+        <button type="submit" class="btn se-btn-accent">Create Stall</button>
     </div>
-</div>
+</form>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

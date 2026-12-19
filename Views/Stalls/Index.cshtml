@@ -4,14 +4,30 @@
     ViewData["Title"] = "Discovery";
 }
 
-<h1>Stalls</h1>
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+    <h1 class="se-page-title mb-0">Discovery</h1>
 
-<p>
-    @if (User.IsInRole("Admin"))
-    {
-        <a asp-action="Create" class="btn btn-primary">Create New Stall</a>
-    }
-</p>
+    <div class="d-flex align-items-center gap-2">
+        <button class="btn se-btn-outline d-inline-flex d-lg-none align-items-center gap-2"
+                type="button"
+                data-bs-toggle="offcanvas"
+                data-bs-target="#stallFiltersOffcanvas"
+                aria-controls="stallFiltersOffcanvas">
+            <i class="bi bi-sliders" aria-hidden="true"></i>
+            <span>Filters</span>
+            <span class="se-filter-count @(Model.HasActiveFilters ? "" : "d-none")"
+                  data-se-filter-count>@Model.ActiveFilterCount</span>
+        </button>
+
+        @if (User.IsInRole("Admin"))
+        {
+            <a asp-action="Create" class="btn se-btn-accent d-inline-flex align-items-center gap-1">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                <span>Create New Stall</span>
+            </a>
+        }
+    </div>
+</div>
 
 @if (ViewData["VendorHasNoStall"] is true)
 {
@@ -21,215 +37,364 @@
 }
 else
 {
+    <div class="row g-4 align-items-start" data-se-discovery-root>
+        <aside class="col-lg-3">
+            <div class="offcanvas-lg offcanvas-start se-filter-offcanvas"
+                 tabindex="-1"
+                 id="stallFiltersOffcanvas"
+                 aria-labelledby="stallFiltersLabel">
+                <div class="offcanvas-header d-lg-none border-bottom">
+                    <h2 class="offcanvas-title se-filter-heading mb-0" id="stallFiltersLabel">Filters</h2>
+                    <div class="d-flex align-items-center gap-3">
+                        <a asp-action="Index"
+                           asp-route-searchQuery="@Model.SearchQuery"
+                           class="se-filter-reset-link @(Model.HasActiveFilters ? "" : "d-none")"
+                           data-se-clear-filters>Clear filters</a>
+                        <button type="button"
+                                class="btn-close m-0"
+                                data-bs-dismiss="offcanvas"
+                                data-bs-target="#stallFiltersOffcanvas"
+                                aria-label="Close filters"></button>
+                    </div>
+                </div>
 
-<div class="row g-4">
-    <aside class="col-md-3">
-        <div class="card shadow-sm">
-            <div class="card-header bg-light">
-                <h5 class="card-title mb-0">Filters</h5>
+                <div class="offcanvas-body p-lg-0">
+                    <div class="se-filter-panel w-100">
+                        <div class="d-none d-lg-flex align-items-center justify-content-between mb-3">
+                            <h2 class="se-filter-heading mb-0">Filters</h2>
+                            <a asp-action="Index"
+                               asp-route-searchQuery="@Model.SearchQuery"
+                               class="se-filter-reset-link @(Model.HasActiveFilters ? "" : "d-none")"
+                               data-se-clear-filters>Clear filters</a>
+                        </div>
+
+                        <form asp-action="Index" method="get" data-se-live-filter>
+                            <input type="hidden" name="searchQuery" value="@Model.SearchQuery" data-se-hidden-search />
+
+                            <div class="se-filter-group">
+                                <span class="se-filter-label">Sort by</span>
+                                <div class="form-check se-filter-check-row">
+                                    <input class="form-check-input se-filter-check"
+                                           type="radio"
+                                           name="sortBy"
+                                           id="sort_relevance"
+                                           value="relevance"
+                                           checked="@(Model.SortBy == "relevance")" />
+                                    <label class="form-check-label" for="sort_relevance">Relevance</label>
+                                </div>
+                                <div class="form-check se-filter-check-row">
+                                    <input class="form-check-input se-filter-check"
+                                           type="radio"
+                                           name="sortBy"
+                                           id="sort_top_rated"
+                                           value="top-rated"
+                                           checked="@(Model.SortBy == "top-rated")" />
+                                    <label class="form-check-label" for="sort_top_rated">Top Rated</label>
+                                </div>
+                                <div class="form-check se-filter-check-row">
+                                    <input class="form-check-input se-filter-check"
+                                           type="radio"
+                                           name="sortBy"
+                                           id="sort_most_reviewed"
+                                           value="most-reviewed"
+                                           checked="@(Model.SortBy == "most-reviewed")" />
+                                    <label class="form-check-label" for="sort_most_reviewed">Most Reviewed</label>
+                                </div>
+                                <div class="form-check se-filter-check-row">
+                                    <input class="form-check-input se-filter-check"
+                                           type="radio"
+                                           name="sortBy"
+                                           id="sort_name"
+                                           value="name"
+                                           checked="@(Model.SortBy == "name")" />
+                                    <label class="form-check-label" for="sort_name">Name (A to Z)</label>
+                                </div>
+                                <div class="form-check se-filter-check-row">
+                                    <input class="form-check-input se-filter-check"
+                                           type="radio"
+                                           name="sortBy"
+                                           id="sort_name_desc"
+                                           value="name-desc"
+                                           checked="@(Model.SortBy == "name-desc")" />
+                                    <label class="form-check-label" for="sort_name_desc">Name (Z to A)</label>
+                                </div>
+                            </div>
+
+                            <div class="se-filter-group">
+                                <div class="se-field se-field-sm se-field-always-float mt-1">
+                                    <select id="LocationFilter" name="location" class="form-select se-auth-input">
+                                        <option value="">All Locations</option>
+                                        @foreach (var loc in Model.AvailableLocations)
+                                        {
+                                            <option value="@loc" selected="@(Model.SelectedLocation == loc)">@loc</option>
+                                        }
+                                    </select>
+                                    <label for="LocationFilter" class="se-field-label">Location</label>
+                                </div>
+                            </div>
+
+                            <div class="se-filter-group">
+                                <span class="se-filter-label">Categories</span>
+                                @foreach (var cuisine in Model.AvailableCuisines)
+                                {
+                                    var isChecked = Model.SelectedCuisines.Contains(cuisine.Id);
+                                    <div class="form-check se-filter-check-row">
+                                        <input class="form-check-input se-filter-check"
+                                               type="checkbox"
+                                               name="selectedCuisines"
+                                               value="@cuisine.Id"
+                                               id="cuisine_@cuisine.Id"
+                                               checked="@isChecked" />
+                                        <label class="form-check-label" for="cuisine_@cuisine.Id">@cuisine.Name</label>
+                                    </div>
+                                }
+                            </div>
+
+                            <div class="se-filter-group se-filter-group-last">
+                                <span class="se-filter-label">Price (₱)</span>
+                                <div class="row g-2 mt-1">
+                                    <div class="col-6">
+                                        <div class="se-field se-field-sm">
+                                            <input id="MinPrice"
+                                                   name="minPrice"
+                                                   type="number"
+                                                   step="0.01"
+                                                   min="0"
+                                                   value="@(Model.MinPrice?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))"
+                                                   placeholder=" "
+                                                   class="form-control se-auth-input" />
+                                            <label for="MinPrice" class="se-field-label">Min</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="se-field se-field-sm">
+                                            <input id="MaxPrice"
+                                                   name="maxPrice"
+                                                   type="number"
+                                                   step="0.01"
+                                                   min="0"
+                                                   value="@(Model.MaxPrice?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))"
+                                                   placeholder=" "
+                                                   class="form-control se-auth-input" />
+                                            <label for="MaxPrice" class="se-field-label">Max</label>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="mt-2">
+                                    <div class="form-check se-filter-check-row">
+                                        <input class="form-check-input se-filter-check"
+                                               type="radio"
+                                               name="priceSort"
+                                               id="sort_price_asc"
+                                               value="asc"
+                                               data-se-toggle-radio
+                                               checked="@(Model.PriceSort == "asc")" />
+                                        <label class="form-check-label" for="sort_price_asc">Price (Low to High)</label>
+                                    </div>
+                                    <div class="form-check se-filter-check-row">
+                                        <input class="form-check-input se-filter-check"
+                                               type="radio"
+                                               name="priceSort"
+                                               id="sort_price_desc"
+                                               value="desc"
+                                               data-se-toggle-radio
+                                               checked="@(Model.PriceSort == "desc")" />
+                                        <label class="form-check-label" for="sort_price_desc">Price (High to Low)</label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <noscript>
+                                <div class="d-grid mt-3">
+                                    <button type="submit" class="btn se-btn-accent">Apply Filters</button>
+                                </div>
+                            </noscript>
+                        </form>
+                    </div>
+                </div>
             </div>
-            <div class="card-body">
-                <form asp-action="Index" method="get">
-                    <div class="mb-3">
-                        <span class="form-label fw-semibold d-block mb-2">Sort by</span>
-                        <div class="form-check">
-                            <input class="form-check-input"
-                                   type="radio"
-                                   name="sortBy"
-                                   id="sort_relevance"
-                                   value="relevance"
-                                   checked="@(Model.SortBy == "relevance")" />
-                            <label class="form-check-label" for="sort_relevance">
-                                Relevance
-                            </label>
-                        </div>
-                        @* Disabled until the Review/ratings feature is finished *@
-                        <div class="form-check">
-                            <input class="form-check-input"
-                                   type="radio"
-                                   name="sortBy"
-                                   id="sort_top_rated"
-                                   value="top-rated"
-                                   disabled />
-                            <label class="form-check-label text-muted" for="sort_top_rated" title="Ratings are coming soon">
-                                Top Rated
-                            </label>
-                        </div>
-                        <div class="form-check">
-                            <input class="form-check-input"
-                                   type="radio"
-                                   name="sortBy"
-                                   id="sort_name"
-                                   value="name"
-                                   checked="@(Model.SortBy == "name")" />
-                            <label class="form-check-label" for="sort_name">
-                                Name (A to Z)
-                            </label>
-                        </div>
-                        <div class="form-check">
-                            <input class="form-check-input"
-                                   type="radio"
-                                   name="sortBy"
-                                   id="sort_stall_number"
-                                   value="stall-number"
-                                   checked="@(Model.SortBy == "stall-number")" />
-                            <label class="form-check-label" for="sort_stall_number">
-                                Stall Number
-                            </label>
-                        </div>
-                    </div>
+        </aside>
 
-                    <div class="mb-3">
-                        <label for="StallNumberFilter" class="form-label fw-semibold d-block mb-2">Stall Number</label>
-                        <input id="StallNumberFilter"
-                               name="stallNumber"
-                               type="text"
-                               maxlength="10"
-                               value="@Model.StallNumber"
-                               placeholder="e.g. 12A"
-                               class="form-control form-control-sm" />
-                    </div>
+        <section class="col-lg-9" aria-label="Stalls">
+            <form asp-action="Index" method="get" class="se-search-bar mb-4" data-se-live-search-form role="search">
+                <i class="bi bi-search se-search-icon" aria-hidden="true"></i>
+                <label for="StallSearchInput" class="visually-hidden">Search stalls by name, dish, stall number, or category</label>
+                <input id="StallSearchInput"
+                       name="searchQuery"
+                       type="search"
+                       value="@Model.SearchQuery"
+                       placeholder="Search stalls, dishes, stall numbers, or categories..."
+                       autocomplete="off"
+                       class="form-control se-search-input"
+                       data-se-live-search />
+                <button type="button"
+                        class="se-search-clear @(string.IsNullOrWhiteSpace(Model.SearchQuery) ? "d-none" : "")"
+                        aria-label="Clear search"
+                        data-se-clear-search>
+                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                </button>
+            </form>
 
-                    <div class="mb-3">
-                        <label for="LocationFilter" class="form-label fw-semibold d-block mb-2">Location</label>
-                        <select id="LocationFilter" name="location" class="form-select form-select-sm">
-                            <option value="">All Locations</option>
-                            @foreach (var loc in Model.AvailableLocations)
-                            {
-                                <option value="@loc" selected="@(Model.SelectedLocation == loc)">@loc</option>
-                            }
-                        </select>
-                    </div>
-
-                    <div class="mb-3">
-                        <span class="form-label fw-semibold d-block mb-2">Cuisine</span>
-                        @for (var i = 0; i < Model.AvailableCuisines.Count; i++)
+            <div id="se-stall-results">
+                @if (!Model.Stalls.Any())
+                {
+                    <div class="se-empty-state text-center">
+                        <i class="bi bi-shop se-empty-icon" aria-hidden="true"></i>
+                        @if (!string.IsNullOrWhiteSpace(Model.SearchQuery) && Model.HasActiveFilters)
                         {
-                            var cuisine = Model.AvailableCuisines[i];
-                            var isChecked = Model.SelectedCuisines.Contains(cuisine.Id);
-                            <div class="form-check">
-                                <input class="form-check-input"
-                                       type="checkbox"
-                                       name="selectedCuisines"
-                                       value="@cuisine.Id"
-                                       id="cuisine_@cuisine.Id"
-                                       checked="@isChecked" />
-                                <label class="form-check-label" for="cuisine_@cuisine.Id">
-                                    @cuisine.Name
-                                </label>
+                            <p class="mb-3 fw-bold text-dark">No stalls match "@Model.SearchQuery" with your selected filters.</p>
+                            <div class="d-inline-flex flex-wrap justify-content-center gap-2">
+                                <a asp-action="Index"
+                                   asp-route-searchQuery="@Model.SearchQuery"
+                                   class="btn se-btn-outline btn-sm"
+                                   data-se-clear-filters>Clear filters</a>
+                                <a asp-action="Index" class="btn se-btn-outline btn-sm" data-se-clear-search>Clear search</a>
+                            </div>
+                        }
+                        else if (!string.IsNullOrWhiteSpace(Model.SearchQuery))
+                        {
+                            <p class="mb-3 fw-bold text-dark">No stalls match "@Model.SearchQuery".</p>
+                            <a asp-action="Index" class="btn se-btn-outline btn-sm" data-se-clear-search>Clear search</a>
+                        }
+                        else if (Model.HasActiveFilters)
+                        {
+                            <p class="mb-3 fw-bold text-dark">No stalls match your selected filters.</p>
+                            <a asp-action="Index" class="btn se-btn-outline btn-sm" data-se-clear-filters>Clear filters</a>
+                        }
+                        else
+                        {
+                            <p class="mb-0 fw-bold text-dark">No stalls available right now.</p>
+                        }
+                    </div>
+                }
+                else
+                {
+                    @if (!string.IsNullOrWhiteSpace(Model.SearchQuery) || Model.HasActiveFilters)
+                    {
+                        var stallCount = Model.Stalls.Count;
+                        <p class="se-results-count mb-3" role="status" aria-live="polite">
+                            @(stallCount == 1 ? "1 stall found" : $"{stallCount} stalls found")
+                        </p>
+                    }
+                    <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-4">
+                        @foreach (var item in Model.Stalls)
+                        {
+                            var metaParts = new[] { item.Location, item.CuisineName }
+                                .Where(part => !string.IsNullOrWhiteSpace(part));
+                            var metaText = string.Join(" • ", metaParts);
+
+                            <div class="col">
+                                <article class="se-stall-card h-100 d-flex flex-column">
+                                    <div class="position-relative flex-grow-1">
+                                        <div class="se-stall-thumb">
+                                            @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
+                                            {
+                                                <img src="@item.ImageUrl"
+                                                     alt="@item.Name"
+                                                     class="se-stall-thumb-img"
+                                                     loading="lazy" />
+                                            }
+                                            else
+                                            {
+                                                <div class="se-stall-thumb-placeholder" aria-hidden="true">
+                                                    <i class="bi bi-shop"></i>
+                                                </div>
+                                            }
+
+                                            @if (!string.IsNullOrWhiteSpace(item.StallNumber))
+                                            {
+                                                <span class="se-stall-badge">Stall @item.StallNumber</span>
+                                            }
+                                        </div>
+
+                                        @if (User.CanManage(item.OwnerId))
+                                        {
+                                            <div class="dropdown se-card-gear-wrap">
+                                                <button type="button"
+                                                        class="se-card-gear-btn"
+                                                        data-bs-toggle="dropdown"
+                                                        aria-expanded="false"
+                                                        aria-label="Manage @item.Name"
+                                                        title="Manage stall">
+                                                    <i class="bi bi-three-dots" aria-hidden="true"></i>
+                                                </button>
+                                                <ul class="dropdown-menu dropdown-menu-end se-card-dropdown-menu">
+                                                    <li>
+                                                        <a class="dropdown-item se-card-dropdown-item" asp-action="Dashboard" asp-route-id="@item.Id">
+                                                            <i class="bi bi-speedometer2" aria-hidden="true"></i>
+                                                            <span>Manage Stall</span>
+                                                        </a>
+                                                    </li>
+                                                    <li>
+                                                        <a class="dropdown-item se-card-dropdown-item" asp-action="Edit" asp-route-id="@item.Id">
+                                                            <i class="bi bi-pencil" aria-hidden="true"></i>
+                                                            <span>Edit Settings</span>
+                                                        </a>
+                                                    </li>
+                                                    @if (User.IsInRole("Admin"))
+                                                    {
+                                                        <li><hr class="dropdown-divider se-dropdown-divider" /></li>
+                                                        <li>
+                                                            <a class="dropdown-item se-card-dropdown-item se-card-dropdown-danger" asp-action="Delete" asp-route-id="@item.Id">
+                                                                <i class="bi bi-trash" aria-hidden="true"></i>
+                                                                <span>Delete Stall</span>
+                                                            </a>
+                                                        </li>
+                                                    }
+                                                </ul>
+                                            </div>
+                                        }
+
+                                        <div class="se-stall-body">
+                                            <div class="d-flex align-items-center justify-content-between gap-2">
+                                                <h2 class="se-stall-name text-truncate mb-0 flex-grow-1" title="@item.Name">
+                                                    <a asp-action="Details"
+                                                       asp-route-id="@item.Id"
+                                                       class="se-stall-link stretched-link text-decoration-none">
+                                                        @item.Name
+                                                    </a>
+                                                </h2>
+
+                                                @if (item.AverageRating.HasValue)
+                                                {
+                                                    <div class="se-stall-rating flex-shrink-0 text-nowrap">
+                                                        <i class="bi bi-star-fill se-stall-star" aria-hidden="true"></i>
+                                                        <span class="se-stall-rating-value">@item.AverageRating.Value.ToString("0.0")</span>
+                                                        <span class="text-muted">(@item.ReviewCount)</span>
+                                                    </div>
+                                                }
+                                            </div>
+
+                                            @if (!string.IsNullOrEmpty(metaText))
+                                            {
+                                                <div class="se-stall-meta d-flex align-items-center gap-1" title="@metaText">
+                                                    @if (!string.IsNullOrWhiteSpace(item.Location))
+                                                    {
+                                                        <i class="bi bi-geo-alt se-inline-icon" aria-hidden="true"></i>
+                                                    }
+                                                    <span class="text-truncate">@metaText</span>
+                                                </div>
+                                            }
+
+                                            <div class="se-stall-price d-flex align-items-center gap-1">
+                                                @if (item.StartingPrice.HasValue)
+                                                {
+                                                    <i class="bi bi-tag se-inline-icon" aria-hidden="true"></i>
+                                                    <span>Starts at ₱@item.StartingPrice.Value.ToString("N2")</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted">No menu items yet</span>
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
+                                </article>
                             </div>
                         }
                     </div>
-
-                    <div class="mb-3">
-                        <span class="form-label fw-semibold d-block mb-2">Price</span>
-                        <div class="row g-2">
-                            <div class="col-6">
-                                <label for="MinPrice" class="form-label small text-muted mb-1">Min (₱)</label>
-                                <input id="MinPrice"
-                                       name="minPrice"
-                                       type="number"
-                                       step="0.01"
-                                       min="0"
-                                       value="@(Model.MinPrice?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))"
-                                       placeholder="0"
-                                       class="form-control form-control-sm" />
-                            </div>
-                            <div class="col-6">
-                                <label for="MaxPrice" class="form-label small text-muted mb-1">Max (₱)</label>
-                                <input id="MaxPrice"
-                                       name="maxPrice"
-                                       type="number"
-                                       step="0.01"
-                                       min="0"
-                                       value="@(Model.MaxPrice?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))"
-                                       placeholder="Any"
-                                       class="form-control form-control-sm" />
-                            </div>
-                        </div>
-                    </div>
-
-                    <button type="submit" class="btn btn-primary btn-sm w-100">Apply Filters</button>
-                    <a asp-action="Index" class="btn btn-outline-secondary btn-sm w-100 mt-2">Clear filters</a>
-                </form>
-            </div>
-        </div>
-    </aside>
-
-    <div class="col-md-9">
-        @if (!Model.Stalls.Any())
-        {
-            <div class="alert alert-info" role="alert">
-                No stalls match your selected filters.
-                <a asp-action="Index" class="alert-link">Clear filters</a> to view all stalls.
-            </div>
-        }
-        else
-        {
-            <div class="row row-cols-1 row-cols-md-2 g-3">
-                @foreach (var item in Model.Stalls)
-                {
-                    <div class="col">
-                        <div class="card h-100 shadow-sm">
-                            <div class="card-body d-flex flex-column">
-                                <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
-                                    <h5 class="card-title mb-0">@item.Name</h5>
-                                    @if (item.AverageRating.HasValue)
-                                    {
-                                        <span class="text-nowrap small">
-                                            <span class="text-warning">★</span>
-                                            <span class="fw-bold text-dark">@item.AverageRating.Value.ToString("0.0")</span>
-                                            <span class="text-muted">(@item.ReviewCount)</span>
-                                        </span>
-                                    }
-                                    else
-                                    {
-                                        <span class="text-muted small text-nowrap">No rating yet</span>
-                                    }
-                                </div>
-                                @if (!string.IsNullOrWhiteSpace(item.StallNumber) || !string.IsNullOrWhiteSpace(item.Location))
-                                {
-                                    <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
-                                        @if (!string.IsNullOrWhiteSpace(item.StallNumber))
-                                        {
-                                            <span class="badge bg-primary-subtle text-primary-emphasis border">Stall @item.StallNumber</span>
-                                        }
-                                        @if (!string.IsNullOrWhiteSpace(item.Location))
-                                        {
-                                            <span class="text-muted small">@item.Location</span>
-                                        }
-                                    </div>
-                                }
-                                @if (!string.IsNullOrWhiteSpace(item.CuisineName))
-                                {
-                                    <div class="mb-2">
-                                        <span class="badge bg-light text-dark border">@item.CuisineName</span>
-                                    </div>
-                                }
-                                @if (!string.IsNullOrWhiteSpace(item.Description))
-                                {
-                                    <p class="card-text small mb-0">@item.Description</p>
-                                }
-                            </div>
-                            <div class="card-footer bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2">
-                                <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-outline-primary btn-sm">View Menu</a>
-                                @if (User.CanManage(item.OwnerId))
-                                {
-                                    <div class="small">
-                                        <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> |
-                                        @if (User.IsInRole("Admin"))
-                                        {
-                                            <a asp-action="Delete" asp-route-id="@item.Id">Delete</a> @:|
-                                        }
-                                        <a asp-controller="MenuItems" asp-action="Create">Add Menu Item</a>
-                                    </div>
-                                }
-                            </div>
-                        </div>
-                    </div>
                 }
             </div>
-        }
+        </section>
     </div>
-</div>
 }

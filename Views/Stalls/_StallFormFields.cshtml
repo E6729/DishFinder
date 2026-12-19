@@ -1,61 +1,192 @@
 @model DishFinder.ViewModels.StallFormViewModel
 
-<div class="mb-3">
-    <label asp-for="Name" class="form-label"></label>
-    <input asp-for="Name" class="form-control" />
-    <span asp-validation-for="Name" class="text-danger"></span>
+<div class="row g-4 align-items-start">
+    <div class="col-lg-6">
+        <div class="se-surface-card">
+            <h3 class="se-form-section-title mb-3">Stall Info</h3>
+
+            <div class="mb-3">
+                <div class="se-field">
+                    <input asp-for="Name" class="form-control se-auth-input" placeholder=" " />
+                    <label asp-for="Name" class="se-field-label">Name</label>
+                </div>
+                <span asp-validation-for="Name" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <div class="se-field">
+                    <input asp-for="Description" class="form-control se-auth-input" placeholder=" " />
+                    <label asp-for="Description" class="se-field-label">Description</label>
+                </div>
+                <span asp-validation-for="Description" class="text-danger small"></span>
+            </div>
+
+            <div class="row g-3 mb-3">
+                @if (User.IsInRole("Admin"))
+                {
+                    <div class="col-sm-4">
+                        <div class="se-field">
+                            <input asp-for="StallNumber" class="form-control se-auth-input" maxlength="10" placeholder=" " />
+                            <label asp-for="StallNumber" class="se-field-label">Stall Number</label>
+                        </div>
+                        <span asp-validation-for="StallNumber" class="text-danger small"></span>
+                    </div>
+                    <div class="col-sm-8">
+                        <div class="se-field se-field-always-float">
+                            <select asp-for="Location" class="form-select se-auth-input" asp-items="Model.LocationOptions">
+                                <option value="">-- Select Location (Optional) --</option>
+                            </select>
+                            <label asp-for="Location" class="se-field-label">Location</label>
+                        </div>
+                        <span asp-validation-for="Location" class="text-danger small"></span>
+                    </div>
+                }
+                else
+                {
+                    <div class="col-sm-4">
+                        <div class="se-field">
+                            <input asp-for="StallNumber" class="form-control se-auth-input" placeholder=" " readonly disabled />
+                            <label asp-for="StallNumber" class="se-field-label">Stall Number</label>
+                        </div>
+                    </div>
+                    <div class="col-sm-8">
+                        <div class="se-field">
+                            <input asp-for="Location" class="form-control se-auth-input" placeholder=" " readonly disabled />
+                            <label asp-for="Location" class="se-field-label">Location</label>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            @if (User.IsInRole("Admin"))
+            {
+                <div class="mb-3">
+                    <div class="se-field se-field-always-float">
+                        <select asp-for="OwnerId" class="form-select se-auth-input" asp-items="Model.OwnerOptions">
+                            <option value="">-- Unassigned --</option>
+                        </select>
+                        <label asp-for="OwnerId" class="se-field-label">Merchant Owner</label>
+                    </div>
+                    <span asp-validation-for="OwnerId" class="text-danger small"></span>
+                </div>
+            }
+
+            <hr class="se-profile-divider my-3" />
+
+            <div>
+                <label asp-for="ImageFile" class="form-label">Stall Image</label>
+                @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
+                {
+                    <div class="mb-3">
+                        <img src="@Model.ImageUrl"
+                             alt="Current stall image"
+                             class="img-thumbnail d-block mb-2 w-100"
+                             style="max-height: 200px; object-fit: cover; border-radius: 10px;" />
+                        <div class="form-check se-filter-check-row">
+                            <input asp-for="RemoveImage" class="form-check-input se-filter-check" />
+                            <label asp-for="RemoveImage" class="form-check-label">Remove current image</label>
+                        </div>
+                    </div>
+                }
+                <input asp-for="ImageFile" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control se-filter-input" />
+                <div class="form-text">Optional. JPG, PNG, or WEBP up to 2 MB.</div>
+                <span asp-validation-for="ImageFile" class="text-danger small"></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6 d-flex flex-column gap-4">
+        <div class="se-surface-card">
+            <h3 class="se-form-section-title mb-3">Categories</h3>
+
+            <div class="mb-3">
+                <div class="se-field se-field-always-float">
+                    <select asp-for="CuisineId" class="form-select se-auth-input" asp-items="Model.CuisineOptions" data-se-main-category>
+                        <option value="">-- Select Main Category (Optional) --</option>
+                    </select>
+                    <label asp-for="CuisineId" class="se-field-label">Main Category</label>
+                </div>
+                <span asp-validation-for="CuisineId" class="text-danger small"></span>
+            </div>
+
+            <div data-se-subtags-group data-se-max-subtags="@DishFinder.ViewModels.StallFormViewModel.MaxSubTags">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="form-label mb-0">Sub Categories</span>
+                    <span class="form-text m-0" data-se-subtags-count>
+                        @Model.SelectedSubTagIds.Count(id => id != Model.CuisineId) / @DishFinder.ViewModels.StallFormViewModel.MaxSubTags selected
+                    </span>
+                </div>
+                <div class="row row-cols-2 row-cols-sm-3 g-2">
+                    @foreach (var option in Model.CuisineOptions)
+                    {
+                        var isMain = !string.IsNullOrEmpty(option.Value) && option.Value == Model.CuisineId?.ToString();
+                        var isChecked = !isMain && int.TryParse(option.Value, out var parsedId) && Model.SelectedSubTagIds.Contains(parsedId);
+                        <div class="col">
+                            <div class="form-check se-filter-check-row">
+                                <input class="form-check-input se-filter-check"
+                                       type="checkbox"
+                                       name="SelectedSubTagIds"
+                                       value="@option.Value"
+                                       id="subtag_@option.Value"
+                                       checked="@isChecked"
+                                       disabled="@isMain"
+                                       data-se-subtag-checkbox />
+                                <label class="form-check-label small" for="subtag_@option.Value">@option.Text</label>
+                            </div>
+                        </div>
+                    }
+                </div>
+                <div class="form-text mt-2">Optional. Choose up to @DishFinder.ViewModels.StallFormViewModel.MaxSubTags extra tags (excluding the main category).</div>
+                <span asp-validation-for="SelectedSubTagIds" class="text-danger small"></span>
+            </div>
+        </div>
+
+        <div class="se-surface-card">
+            <h3 class="se-form-section-title mb-3">Operating Hours</h3>
+
+            <div class="mb-3">
+                <span class="form-label d-block mb-2">Operating Days</span>
+                <div class="d-flex flex-wrap gap-3">
+                    @foreach (var day in DishFinder.ViewModels.StallFormViewModel.AllDays)
+                    {
+                        var isChecked = Model.SelectedDays.Contains(day, StringComparer.OrdinalIgnoreCase);
+                        <div class="form-check se-filter-check-row">
+                            <input class="form-check-input se-filter-check"
+                                   type="checkbox"
+                                   name="SelectedDays"
+                                   value="@day"
+                                   id="day_@day"
+                                   checked="@isChecked" />
+                            <label class="form-check-label" for="day_@day">@day</label>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="row g-3 mt-1">
+                <div class="col-6">
+                    <div class="se-field se-field-always-float">
+                        <input asp-for="OpeningTime"
+                               type="time"
+                               value="@(Model.OpeningTime?.ToString("HH:mm"))"
+                               class="form-control se-auth-input"
+                               placeholder=" " />
+                        <label asp-for="OpeningTime" class="se-field-label">Opening Time</label>
+                    </div>
+                    <span asp-validation-for="OpeningTime" class="text-danger small"></span>
+                </div>
+                <div class="col-6">
+                    <div class="se-field se-field-always-float">
+                        <input asp-for="ClosingTime"
+                               type="time"
+                               value="@(Model.ClosingTime?.ToString("HH:mm"))"
+                               class="form-control se-auth-input"
+                               placeholder=" " />
+                        <label asp-for="ClosingTime" class="se-field-label">Closing Time</label>
+                    </div>
+                    <span asp-validation-for="ClosingTime" class="text-danger small"></span>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
-
-<div class="mb-3">
-    <label asp-for="Description" class="form-label"></label>
-    <input asp-for="Description" class="form-control" />
-    <span asp-validation-for="Description" class="text-danger"></span>
-</div>
-
-@if (User.IsInRole("Admin"))
-{
-    <div class="mb-3">
-        <label asp-for="StallNumber" class="form-label">Stall Number</label>
-        <input asp-for="StallNumber" class="form-control" maxlength="10" placeholder="e.g. 12A (optional)" />
-        <span asp-validation-for="StallNumber" class="text-danger"></span>
-    </div>
-
-    <div class="mb-3">
-        <label asp-for="Location" class="form-label"></label>
-        <select asp-for="Location" class="form-select" asp-items="Model.LocationOptions">
-            <option value="">-- Select Location (Optional) --</option>
-        </select>
-        <span asp-validation-for="Location" class="text-danger"></span>
-    </div>
-}
-else
-{
-    <div class="mb-3">
-        <label asp-for="StallNumber" class="form-label">Stall Number</label>
-        <input asp-for="StallNumber" class="form-control" readonly disabled />
-    </div>
-
-    <div class="mb-3">
-        <label asp-for="Location" class="form-label"></label>
-        <input asp-for="Location" class="form-control" readonly disabled />
-    </div>
-}
-
-<div class="mb-3">
-    <label asp-for="CuisineId" class="form-label">Cuisine</label>
-    <select asp-for="CuisineId" class="form-select" asp-items="Model.CuisineOptions">
-        <option value="">-- Select Cuisine (Optional) --</option>
-    </select>
-    <span asp-validation-for="CuisineId" class="text-danger"></span>
-</div>
-
-@if (User.IsInRole("Admin"))
-{
-    <div class="mb-3">
-        <label asp-for="OwnerId" class="form-label">Merchant Owner</label>
-        <select asp-for="OwnerId" class="form-select" asp-items="Model.OwnerOptions">
-            <option value="">-- Unassigned --</option>
-        </select>
-        <span asp-validation-for="OwnerId" class="text-danger"></span>
-    </div>
-}

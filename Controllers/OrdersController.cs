@@ -25,23 +25,10 @@ namespace DishFinder.Controllers
             return View(orders);
         }
 
-        [Authorize(Roles = "Vendor,Admin")]
-        public async Task<IActionResult> Incoming()
+        public async Task<IActionResult> Details(string? id)
         {
-            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (string.IsNullOrEmpty(userId)) return Challenge();
+            if (string.IsNullOrWhiteSpace(id)) return NotFound();
 
-            var result = await _orderService.GetIncomingOrdersAsync(userId, User.IsInRole("Admin"));
-            if (result.VendorHasNoStall)
-            {
-                ViewData["VendorHasNoStall"] = true;
-            }
-
-            return View(result.Orders);
-        }
-
-        public async Task<IActionResult> Details(int id)
-        {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (string.IsNullOrEmpty(userId)) return Challenge();
 
@@ -61,7 +48,7 @@ namespace DishFinder.Controllers
 
         [HttpPost, ValidateAntiForgeryToken]
         [Authorize(Roles = "Vendor,Admin")]
-        public async Task<IActionResult> UpdateStatus(int id, string status)
+        public async Task<IActionResult> UpdateStatus(int id, string status, string? returnUrl = null)
         {
             var result = await _orderService.UpdateOrderStatusAsync(
                 id,
@@ -79,11 +66,56 @@ namespace DishFinder.Controllers
                 case OrderStatusUpdateOutcome.InvalidTransition:
                 case OrderStatusUpdateOutcome.Failed:
                     TempData["Error"] = result.Message;
-                    return RedirectToAction(nameof(Incoming));
+                    if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+                    {
+                        return LocalRedirect(returnUrl);
+                    }
+                    return !string.IsNullOrEmpty(result.OrderCode)
+                        ? RedirectToAction(nameof(Details), new { id = result.OrderCode })
+                        : RedirectToAction("Manage", "Stalls");
                 default:
                     TempData["Success"] = result.Message;
-                    return RedirectToAction(nameof(Incoming));
+                    if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+                    {
+                        return LocalRedirect(returnUrl);
+                    }
+                    return !string.IsNullOrEmpty(result.OrderCode)
+                        ? RedirectToAction(nameof(Details), new { id = result.OrderCode })
+                        : RedirectToAction("Manage", "Stalls");
             }
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        [Authorize(Roles = "Vendor,Admin")]
+        public async Task<IActionResult> Delete(int id, string? returnUrl = null)
+        {
+            var result = await _orderService.DeleteOrderAsync(
+                id,
+                User.FindFirstValue(ClaimTypes.NameIdentifier),
+                User.IsInRole("Admin"),
+                User.IsInRole("Vendor"));
+
+            switch (result.Outcome)
+            {
+                case OrderDeleteOutcome.NotFound:
+                    return NotFound();
+                case OrderDeleteOutcome.Forbidden:
+                    return Forbid();
+                case OrderDeleteOutcome.InvalidStatus:
+                case OrderDeleteOutcome.Failed:
+                    TempData["Error"] = result.Message;
+                    break;
+                default:
+                    TempData["Success"] = result.Message;
+                    break;
+            }
+
+            if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+            {
+                return LocalRedirect(returnUrl);
+            }
+
+            return RedirectToAction("Manage", "Stalls");
         }
     }
 }

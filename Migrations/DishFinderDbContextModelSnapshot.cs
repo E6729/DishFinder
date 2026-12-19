@@ -34,6 +34,9 @@ namespace DishFinder.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Email")
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
@@ -119,7 +122,7 @@ namespace DishFinder.Migrations
                         new
                         {
                             Id = 1,
-                            Name = "Ulam"
+                            Name = "Campus Classic"
                         },
                         new
                         {
@@ -134,7 +137,7 @@ namespace DishFinder.Migrations
                         new
                         {
                             Id = 4,
-                            Name = "Noodles & Pasta"
+                            Name = "Noodles"
                         },
                         new
                         {
@@ -144,7 +147,7 @@ namespace DishFinder.Migrations
                         new
                         {
                             Id = 6,
-                            Name = "Fried Snacks"
+                            Name = "Snacks"
                         },
                         new
                         {
@@ -154,7 +157,7 @@ namespace DishFinder.Migrations
                         new
                         {
                             Id = 8,
-                            Name = "Appetizers"
+                            Name = "Dumplings & Siomai"
                         },
                         new
                         {
@@ -164,7 +167,7 @@ namespace DishFinder.Migrations
                         new
                         {
                             Id = 10,
-                            Name = "Bakery"
+                            Name = "Waffles & Pancakes"
                         },
                         new
                         {
@@ -174,12 +177,32 @@ namespace DishFinder.Migrations
                         new
                         {
                             Id = 12,
-                            Name = "Drinks"
+                            Name = "Beverages"
                         },
                         new
                         {
                             Id = 13,
-                            Name = "Salads"
+                            Name = "Variety"
+                        },
+                        new
+                        {
+                            Id = 14,
+                            Name = "Chicken"
+                        },
+                        new
+                        {
+                            Id = 15,
+                            Name = "Pasta"
+                        },
+                        new
+                        {
+                            Id = 16,
+                            Name = "Seafood"
+                        },
+                        new
+                        {
+                            Id = 17,
+                            Name = "Milk Tea"
                         });
                 });
 
@@ -193,6 +216,10 @@ namespace DishFinder.Migrations
 
                     b.Property<string>("Description")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ImageUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<bool>("IsAvailable")
                         .HasColumnType("bit");
@@ -257,6 +284,11 @@ namespace DishFinder.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("OrderCode")
+                        .IsRequired()
+                        .HasMaxLength(6)
+                        .HasColumnType("nvarchar(6)");
+
                     b.Property<DateTime>("OrderDate")
                         .HasColumnType("datetime2");
 
@@ -267,6 +299,9 @@ namespace DishFinder.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("OrderCode")
+                        .IsUnique();
 
                     b.HasIndex("StallId");
 
@@ -322,18 +357,26 @@ namespace DishFinder.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("MenuItemId")
+                    b.Property<int?>("MenuItemId")
                         .HasColumnType("int");
 
                     b.Property<int>("Rating")
                         .HasColumnType("int");
 
+                    b.Property<int>("StallId")
+                        .HasColumnType("int");
+
                     b.Property<string>("UserId")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
 
                     b.HasKey("Id");
 
                     b.HasIndex("MenuItemId");
+
+                    b.HasIndex("StallId", "UserId")
+                        .IsUnique()
+                        .HasFilter("[UserId] IS NOT NULL");
 
                     b.ToTable("Reviews");
 
@@ -344,7 +387,8 @@ namespace DishFinder.Migrations
                             Comment = "yummy",
                             CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             MenuItemId = 2,
-                            Rating = 5
+                            Rating = 5,
+                            StallId = 1
                         },
                         new
                         {
@@ -352,7 +396,8 @@ namespace DishFinder.Migrations
                             Comment = "solid alumsal",
                             CreatedAt = new DateTime(2026, 12, 1, 1, 0, 0, 0, DateTimeKind.Utc),
                             MenuItemId = 2,
-                            Rating = 4
+                            Rating = 4,
+                            StallId = 1
                         });
                 });
 
@@ -364,11 +409,18 @@ namespace DishFinder.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<TimeOnly?>("ClosingTime")
+                        .HasColumnType("time");
+
                     b.Property<int?>("CuisineId")
                         .HasColumnType("int");
 
                     b.Property<string>("Description")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ImageUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<bool>("IsActive")
                         .ValueGeneratedOnAdd()
@@ -383,6 +435,13 @@ namespace DishFinder.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<TimeOnly?>("OpeningTime")
+                        .HasColumnType("time");
+
+                    b.Property<string>("OperatingDays")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("OwnerId")
                         .HasColumnType("nvarchar(max)");
@@ -560,6 +619,21 @@ namespace DishFinder.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("StallSubTags", b =>
+                {
+                    b.Property<int>("StallId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CuisineId")
+                        .HasColumnType("int");
+
+                    b.HasKey("StallId", "CuisineId");
+
+                    b.HasIndex("CuisineId");
+
+                    b.ToTable("StallSubTags");
+                });
+
             modelBuilder.Entity("DishFinder.Models.MenuItem", b =>
                 {
                     b.HasOne("DishFinder.Models.Stall", "Stall")
@@ -603,10 +677,17 @@ namespace DishFinder.Migrations
                     b.HasOne("DishFinder.Models.MenuItem", "MenuItem")
                         .WithMany("Reviews")
                         .HasForeignKey("MenuItemId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("DishFinder.Models.Stall", "Stall")
+                        .WithMany("Reviews")
+                        .HasForeignKey("StallId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("MenuItem");
+
+                    b.Navigation("Stall");
                 });
 
             modelBuilder.Entity("DishFinder.Models.Stall", b =>
@@ -669,6 +750,21 @@ namespace DishFinder.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("StallSubTags", b =>
+                {
+                    b.HasOne("DishFinder.Models.Cuisine", null)
+                        .WithMany()
+                        .HasForeignKey("CuisineId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DishFinder.Models.Stall", null)
+                        .WithMany()
+                        .HasForeignKey("StallId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("DishFinder.Models.Cuisine", b =>
                 {
                     b.Navigation("Stalls");
@@ -687,6 +783,8 @@ namespace DishFinder.Migrations
             modelBuilder.Entity("DishFinder.Models.Stall", b =>
                 {
                     b.Navigation("MenuItems");
+
+                    b.Navigation("Reviews");
                 });
 #pragma warning restore 612, 618
         }

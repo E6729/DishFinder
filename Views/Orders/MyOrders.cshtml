@@ -1,74 +1,165 @@
-﻿@model IEnumerable<DishFinder.Models.Order>
+﻿@using DishFinder.Extensions
+@using DishFinder.Models
+@model IEnumerable<DishFinder.Models.Order>
 
 @{
     ViewData["Title"] = "My Orders";
+    var orders = Model.ToList();
+    var orderGroups = new (string Heading, string Key, string[] Statuses)[]
+    {
+        ("Ready to claim", "ready", new[] { OrderStatus.Ready }),
+        ("In progress", "in-progress", new[] { OrderStatus.Pending, OrderStatus.Preparing }),
+        ("Past orders", "past", new[] { OrderStatus.Completed, OrderStatus.Cancelled })
+    };
 }
 
+<nav aria-label="Breadcrumb" class="mb-3">
+    <ol class="se-breadcrumb list-unstyled d-flex flex-wrap align-items-center gap-2 mb-0">
+        <li><a asp-controller="Stalls" asp-action="Index">Discovery</a></li>
+        <li class="se-breadcrumb-sep" aria-hidden="true"><i class="bi bi-chevron-right"></i></li>
+        <li class="se-breadcrumb-current" aria-current="page">My Orders</li>
+    </ol>
+</nav>
 
-<h1>My Orders</h1>
-@if (!Model.Any())
+<div data-se-live-filter-root>
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <h1 class="se-page-title mb-0">My Orders</h1>
+    @if (orders.Count > 0)
+    {
+        <div class="se-search-bar se-store-search se-admin-search ms-auto">
+            <i class="bi bi-search se-search-icon" aria-hidden="true"></i>
+            <label for="MyOrdersSearchInput" class="visually-hidden">Search orders</label>
+            <input id="MyOrdersSearchInput"
+                   type="search"
+                   placeholder="Search #code, stall, item, status..."
+                   autocomplete="off"
+                   class="form-control se-search-input se-store-search-input"
+                   data-se-filter-input />
+            <button type="button"
+                    class="se-search-clear d-none"
+                    aria-label="Clear search"
+                    data-se-filter-clear>
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
+        </div>
+    }
+</div>
+
+@if (orders.Count == 0)
 {
-    <p>You haven't placed any orders yet.</p>
+    <div class="se-empty-state text-center">
+        <i class="bi bi-receipt se-empty-icon" aria-hidden="true"></i>
+        <p class="mb-3 fw-bold text-dark">You haven't placed any orders yet.</p>
+        <a asp-controller="MenuItems" asp-action="Index" class="btn se-btn-accent">Browse Menu</a>
+    </div>
 }
 else
 {
+    @foreach (var group in orderGroups)
+    {
+        var groupOrders = orders.Where(o => group.Statuses.Contains(o.Status)).ToList();
+        if (groupOrders.Count == 0)
+        {
+            continue;
+        }
 
-    <div class="table-responsive">
-    <table class="table">
-        <thead>
-            <tr>
-                <th>
-                    Date Ordered
-                </th>
-                <th>
-                    Stall
-                </th>
-                <th>
-                    Menu Items
-                </th>
-                <th>
-                    Quantity
-                </th>
-                <th>
-                    Total Price
-                </th>
-                <th>
-                    Status
-                </th>
-                <th></th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var order in Model)
-            {
-                <tr>
-                    <td>@order.OrderDate.ToManilaTimeString()</td>
-                    <td>
-                        <div>
-                            @order.Stall?.Name
-                            @if (!string.IsNullOrWhiteSpace(order.Stall?.StallNumber))
-                            {
-                                <span class="badge bg-primary-subtle text-primary-emphasis border ms-1">Stall @order.Stall.StallNumber</span>
-                            }
+        var groupId = $"my-orders-group-{group.Key}";
+        <section class="se-receipt-section mb-4" data-se-filter-group>
+            <button type="button"
+                    class="se-receipt-group-toggle d-flex align-items-center justify-content-between w-100 mb-3"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#@groupId"
+                    aria-expanded="true"
+                    aria-controls="@groupId">
+                <span class="d-inline-flex align-items-center gap-2">
+                    <span class="se-receipt-group-title">@group.Heading</span>
+                    <span class="se-dashboard-count" data-se-filter-group-count>@groupOrders.Count</span>
+                </span>
+                <i class="bi bi-chevron-down se-receipt-chevron" aria-hidden="true"></i>
+            </button>
+
+            <div class="collapse show" id="@groupId" data-se-filter-collapse>
+                <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+                    @foreach (var order in groupOrders)
+                    {
+                        var stallLabel = string.IsNullOrWhiteSpace(order.Stall?.StallNumber)
+                            ? order.Stall?.Name ?? "Stall"
+                            : $"Stall {order.Stall.StallNumber} • {order.Stall.Name}";
+                        var statusPillClass = order.Status switch
+                        {
+                            OrderStatus.Pending or OrderStatus.Preparing => "se-pill-warning",
+                            OrderStatus.Ready or OrderStatus.Completed => "se-pill-success",
+                            OrderStatus.Cancelled => "se-pill-accent",
+                            _ => "se-pill-muted"
+                        };
+                        var toneClass = order.Status == OrderStatus.Completed || order.Status == OrderStatus.Cancelled
+                            ? "se-receipt-completed"
+                            : "";
+                        var orderHaystack = $"{order.OrderCode} #{order.OrderCode} {stallLabel} {order.Stall?.Location} {order.Status} {string.Join(" ", order.OrderItems.Select(i => i.ItemName))}".ToLowerInvariant();
+
+                        <div class="col" data-se-filter-item data-se-filter-text="@orderHaystack">
+                            <article class="se-receipt-card @toneClass h-100 d-flex flex-column">
+                                <div class="se-receipt-header d-flex align-items-start justify-content-between gap-2">
+                                    <div>
+                                        <a asp-action="Details"
+                                           asp-route-id="@order.OrderCode"
+                                           class="se-receipt-number text-decoration-none">
+                                            Order #@order.OrderCode
+                                        </a>
+                                        <div class="se-receipt-time">@order.OrderDate.ToManilaTimeString()</div>
+                                    </div>
+                                    <span class="se-pill @statusPillClass flex-shrink-0">@order.Status</span>
+                                </div>
+
+                                <div class="se-receipt-divider"></div>
+
+                                <div class="se-receipt-customer d-flex flex-column gap-1">
+                                    <div class="fw-semibold text-dark text-truncate" title="@stallLabel">@stallLabel</div>
+                                    @if (!string.IsNullOrWhiteSpace(order.Stall?.Location))
+                                    {
+                                        <div class="d-flex align-items-center gap-2 text-muted text-truncate">
+                                            <i class="bi bi-geo-alt se-inline-icon flex-shrink-0" aria-hidden="true"></i>
+                                            <span class="text-truncate" title="@order.Stall.Location">@order.Stall.Location</span>
+                                        </div>
+                                    }
+                                </div>
+
+                                <div class="se-receipt-divider"></div>
+
+                                <ul class="se-receipt-items list-unstyled mb-0 flex-grow-1">
+                                    @foreach (var line in order.OrderItems)
+                                    {
+                                        <li class="d-flex align-items-start justify-content-between gap-2">
+                                            <div class="d-flex align-items-start gap-2 se-dashboard-title-wrap">
+                                                <span class="se-receipt-qty">@(line.Quantity)×</span>
+                                                <span class="text-dark">@line.ItemName</span>
+                                            </div>
+                                            <span class="se-receipt-line-total text-nowrap">₱@((line.UnitPrice * line.Quantity).ToString("N2"))</span>
+                                        </li>
+                                    }
+                                </ul>
+
+                                <div class="se-receipt-total-divider"></div>
+
+                                <div class="d-flex align-items-center justify-content-between">
+                                    <span class="se-receipt-total-label">Total</span>
+                                    <span class="se-receipt-total-value">₱@order.Total.ToString("N2")</span>
+                                </div>
+
+                                <div class="mt-3 pt-1 text-end">
+                                    <a asp-action="Details" asp-route-id="@order.OrderCode" class="se-table-link small">View details</a>
+                                </div>
+                            </article>
                         </div>
-                        @if (!string.IsNullOrWhiteSpace(order.Stall?.Location))
-                        {
-                            <div class="text-muted small">@order.Stall.Location</div>
-                        }
-                    </td>
-                    <td>
-                        @foreach (var line in order.OrderItems)
-                        {
-                            <div>@line.Quantity × @line.ItemName</div>
-                        }
-                    </td>
-                    <td>@order.OrderItems.Sum(l => l.Quantity)</td>
-                    <td>@($"₱{order.Total:N2}")</td>
-                    <td>@order.Status</td>
-                    <td><a asp-action="Details" asp-route-id="@order.Id">Details</a></td>
-                </tr>
-            }
-        </tbody>
-    </table>
+                    }
+                </div>
+            </div>
+        </section>
+    }
+
+    <div class="se-empty-state text-center d-none" data-se-filter-empty>
+        <i class="bi bi-search se-empty-icon" aria-hidden="true"></i>
+        <p class="mb-0 fw-bold text-dark">No orders match your search.</p>
     </div>
 }
+</div>

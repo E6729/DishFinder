@@ -6,50 +6,73 @@
     var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 }
 
-<h1>Manage Users</h1>
+<nav aria-label="Breadcrumb" class="mb-3">
+    <ol class="se-breadcrumb list-unstyled d-flex flex-wrap align-items-center gap-2 mb-0">
+        <li><a asp-controller="Stalls" asp-action="Index">Discovery</a></li>
+        <li class="se-breadcrumb-sep" aria-hidden="true"><i class="bi bi-chevron-right"></i></li>
+        <li class="se-breadcrumb-current" aria-current="page">Manage Users</li>
+    </ol>
+</nav>
 
-<div class="table-responsive">
-<table class="table">
-    <thead>
-        <tr>
-            <th>Name</th>
-            <th>Email</th>
-            <th>Role</th>
-            <th></th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var user in Model)
-        {
-            var isAdmin = user.Roles.Contains("Admin");
-            var isVendor = user.Roles.Contains("Vendor");
-            var isCurrentUser = user.Id == currentUserId;
-            var displayRoles = user.Roles.Select(r => r == "Vendor" ? "Merchant" : r);
-            <tr>
-                <td>@(string.IsNullOrWhiteSpace(user.FullName) ? "-" : user.FullName)</td>
-                <td>@user.Email</td>
-                <td>@string.Join(", ", displayRoles)</td>
-                <td>
-                    @if (!isAdmin && !isCurrentUser)
-                    {
-                        @if (isVendor)
-                        {
-                            <form asp-action="DemoteToCustomer" method="post" class="d-inline">
-                                <input type="hidden" name="userId" value="@user.Id" />
-                                <button type="submit" class="btn btn-sm btn-outline-warning">Demote to Customer</button>
-                            </form>
-                        }
-                        else
-                        {
-                            <form asp-action="PromoteToVendor" method="post" class="d-inline">
-                                <input type="hidden" name="userId" value="@user.Id" />
-                                <button type="submit" class="btn btn-sm btn-primary">Promote to Merchant</button>
-                            </form>
-                        }
-                    }
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>
+<h1 class="se-page-title mb-4">Manage Users</h1>
+
+<div class="se-table-card">
+    <div class="table-responsive">
+        <table class="table se-table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var user in Model)
+                {
+                    var isAdmin = user.Roles.Contains("Admin");
+                    var isVendor = user.Roles.Contains("Vendor");
+                    var isCurrentUser = user.Id == currentUserId;
+                    <tr>
+                        <td class="fw-bold text-dark">@(string.IsNullOrWhiteSpace(user.FullName) ? "-" : user.FullName)</td>
+                        <td>@user.Email</td>
+                        <td>
+                            <div class="d-flex flex-wrap gap-1">
+                                @foreach (var role in user.Roles)
+                                {
+                                    var label = role == "Vendor" ? "Merchant" : role;
+                                    var pillClass = role switch
+                                    {
+                                        "Admin" => "se-pill-accent",
+                                        "Vendor" => "se-pill-warning",
+                                        _ => "se-pill-muted"
+                                    };
+                                    <span class="se-pill @pillClass">@label</span>
+                                }
+                            </div>
+                        </td>
+                        <td class="text-end text-nowrap">
+                            @if (!isAdmin && !isCurrentUser)
+                            {
+                                @if (isVendor)
+                                {
+                                    <form asp-action="DemoteToCustomer" method="post" class="d-inline">
+                                        <input type="hidden" name="userId" value="@user.Id" />
+                                        <button type="submit" class="btn se-btn-outline btn-sm">Demote to Customer</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <form asp-action="PromoteToVendor" method="post" class="d-inline">
+                                        <input type="hidden" name="userId" value="@user.Id" />
+                                        <button type="submit" class="btn se-btn-accent btn-sm">Promote to Merchant</button>
+                                    </form>
+                                }
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
 </div>

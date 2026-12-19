@@ -1,84 +1,412 @@
+@using System.Security.Claims
+@using DishFinder.Services
+@using DishFinder.ViewModels
 @model DishFinder.Models.Stall
 
 @{
     ViewData["Title"] = Model.Name;
+    var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+    var canOrderRole = User.IsInRole("Customer") || User.IsInRole("Vendor") || User.IsInRole("Admin");
+    var isOwnStall = !string.IsNullOrEmpty(currentUserId) && Model.OwnerId == currentUserId;
+    var canManage = User.CanManage(Model.OwnerId);
+    var canReview = ViewData["CanReview"] is true;
+    var hasExistingReview = ViewData["HasExistingReview"] is true;
+    var currentUrl = Context.Request.Path + Context.Request.QueryString;
+
+    var tags = new List<string>();
+    if (!string.IsNullOrWhiteSpace(Model.Cuisine?.Name))
+    {
+        tags.Add(Model.Cuisine.Name);
+    }
+    var orderedSubTags = Model.SubTags
+        .Where(t => !Model.CuisineId.HasValue || t.Id != Model.CuisineId.Value)
+        .OrderBy(t => StallService.GetCategorySortIndex(t.Name))
+        .ThenBy(t => t.Name, StringComparer.OrdinalIgnoreCase)
+        .Take(StallFormViewModel.MaxSubTags)
+        .Select(t => t.Name)
+        .ToList();
+    tags.AddRange(orderedSubTags);
+
+    var formattedHours = new StallListItemViewModel
+    {
+        OperatingDays = Model.OperatingDays,
+        OpeningTime = Model.OpeningTime,
+        ClosingTime = Model.ClosingTime
+    }.FormattedOpeningHours;
+
+    var orderedItems = Model.MenuItems
+        .OrderByDescending(m => m.IsAvailable)
+        .ThenBy(m => m.Name)
+        .ToList();
+    var availableItems = orderedItems.Where(m => m.IsAvailable).ToList();
+    var soldOutItems = orderedItems.Where(m => !m.IsAvailable).ToList();
+    var availableCount = availableItems.Count;
+    var soldOutCount = soldOutItems.Count;
+    decimal? startingPrice = availableCount > 0
+        ? availableItems.Min(m => m.Price)
+        : null;
+
+    var allRatings = Model.Reviews.Select(r => r.Rating).ToList();
+    var reviewCount = allRatings.Count;
+    double? averageRating = reviewCount > 0 ? allRatings.Average() : null;
 }
 
-
-<h1>@Model.Name</h1>
-<p>@Model.Description</p>
-@if (!string.IsNullOrWhiteSpace(Model.StallNumber) || !string.IsNullOrWhiteSpace(Model.Location))
-{
-    <div class="d-flex align-items-center flex-wrap gap-2 mb-3">
-        @if (!string.IsNullOrWhiteSpace(Model.StallNumber))
-        {
-            <span class="badge bg-primary-subtle text-primary-emphasis border">Stall @Model.StallNumber</span>
-        }
+<nav aria-label="Breadcrumb" class="mb-3">
+    <ol class="se-breadcrumb list-unstyled d-flex flex-wrap align-items-center gap-2 mb-0">
+        <li>
+            <a asp-action="Index">Discovery</a>
+        </li>
         @if (!string.IsNullOrWhiteSpace(Model.Location))
         {
-            <span class="text-muted small">@Model.Location</span>
+            <li class="se-breadcrumb-sep" aria-hidden="true"><i class="bi bi-chevron-right"></i></li>
+            <li>
+                <a asp-action="Index" asp-route-location="@Model.Location">@Model.Location</a>
+            </li>
+        }
+        <li class="se-breadcrumb-sep" aria-hidden="true"><i class="bi bi-chevron-right"></i></li>
+        <li class="se-breadcrumb-current" aria-current="page">@Model.Name</li>
+    </ol>
+</nav>
+
+<header class="se-store-header pb-4 mb-3">
+    <div class="d-flex flex-column flex-md-row align-items-start justify-content-between gap-3">
+        <div class="d-flex align-items-start gap-3 gap-md-4 se-dashboard-identity">
+            <div class="se-store-logo flex-shrink-0">
+                @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
+                {
+                    <img src="@Model.ImageUrl" alt="@Model.Name" class="se-stall-thumb-img" />
+                }
+                else
+                {
+                    <div class="se-stall-thumb-placeholder" aria-hidden="true">
+                        <i class="bi bi-shop"></i>
+                    </div>
+                }
+            </div>
+
+            <div class="se-dashboard-title-wrap">
+                @{
+                    var hasStallNum = !string.IsNullOrWhiteSpace(Model.StallNumber);
+                }
+                @if (hasStallNum || tags.Count > 0)
+                {
+                    <div class="se-store-tags mb-1">
+                        @if (hasStallNum)
+                        {
+                            <span class="fw-bold text-dark">Stall @Model.StallNumber</span>
+                        }
+                        @if (hasStallNum && tags.Count > 0)
+                        {
+                            <span aria-hidden="true"> • </span>
+                        }
+                        @if (tags.Count > 0)
+                        {
+                            <span>@string.Join(" • ", tags)</span>
+                        }
+                    </div>
+                }
+
+                <h1 class="se-store-title mb-0">@Model.Name</h1>
+
+                <div class="se-store-meta d-flex flex-wrap align-items-center gap-2 mt-2">
+                    @if (!string.IsNullOrWhiteSpace(Model.Location))
+                    {
+                        <span class="d-inline-flex align-items-center gap-1">
+                            <i class="bi bi-geo-alt" aria-hidden="true"></i>
+                            <span>@Model.Location</span>
+                        </span>
+                    }
+                    @if (startingPrice.HasValue)
+                    {
+                        @if (!string.IsNullOrWhiteSpace(Model.Location))
+                        {
+                            <span aria-hidden="true">•</span>
+                        }
+                        <span class="d-inline-flex align-items-center gap-1">
+                            <i class="bi bi-tag" aria-hidden="true"></i>
+                            <span>Starts at ₱@startingPrice.Value.ToString("N2")</span>
+                        </span>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(formattedHours))
+                    {
+                        <span class="se-stall-hours">
+                            <i class="bi bi-clock" aria-hidden="true"></i>
+                            <span>@formattedHours</span>
+                        </span>
+                    }
+                </div>
+
+                @if (averageRating.HasValue)
+                {
+                    <div class="se-store-subrow d-flex flex-wrap align-items-center gap-2 mt-2">
+                        <span class="se-stall-rating">
+                            <i class="bi bi-star-fill se-stall-star" aria-hidden="true"></i>
+                            <span class="se-stall-rating-value">@averageRating.Value.ToString("0.0")/5</span>
+                            <span class="text-muted">(@reviewCount)</span>
+                        </span>
+                        <button type="button"
+                                class="se-see-reviews-btn"
+                                data-se-reviews-trigger
+                                data-url="@Url.Action("ForStall", "Reviews", new { stallId = Model.Id })">
+                            See reviews
+                        </button>
+                    </div>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(Model.Description))
+                {
+                    <p class="se-store-desc text-muted mt-2 mb-0">@Model.Description</p>
+                }
+            </div>
+        </div>
+
+        @if (canManage)
+        {
+            <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
+                <a asp-controller="MenuItems" asp-action="Create" class="btn se-btn-accent d-inline-flex align-items-center gap-2">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                    <span>Add Menu Item</span>
+                </a>
+                <a asp-action="Dashboard" asp-route-id="@Model.Id" class="btn se-btn-outline d-inline-flex align-items-center gap-2">
+                    <i class="bi bi-sliders" aria-hidden="true"></i>
+                    <span>Manage Stall</span>
+                </a>
+            </div>
+        }
+        else if (canReview)
+        {
+            <div class="flex-shrink-0">
+                <button type="button"
+                        class="btn se-btn-outline d-inline-flex align-items-center gap-2"
+                        data-se-review-form-trigger
+                        data-url="@Url.Action("Form", "Reviews", new { stallId = Model.Id })">
+                    <i class="bi @(hasExistingReview ? "bi-pencil" : "bi-star")" aria-hidden="true"></i>
+                    <span>@(hasExistingReview ? "Edit review" : "Leave a review")</span>
+                </button>
+            </div>
         }
     </div>
-}
-<p>
-    @if (User.CanManage(Model.OwnerId))
+</header>
+
+<div data-se-store-menu>
+    @if (orderedItems.Any())
     {
-        <a asp-controller="MenuItems" asp-action="Create" class="btn btn-primary">Add Menu Item</a>
+        <div class="se-store-toolbar d-flex flex-wrap align-items-center justify-content-between gap-3 pb-3 mb-4">
+            <div class="d-flex flex-wrap align-items-center gap-2" role="tablist" aria-label="Filter stall menu">
+                <button type="button"
+                        class="se-store-filter-tab is-active"
+                        role="tab"
+                        aria-selected="true"
+                        data-se-in-menu-filter="all">
+                    All (@orderedItems.Count)
+                </button>
+                <button type="button"
+                        class="se-store-filter-tab"
+                        role="tab"
+                        aria-selected="false"
+                        data-se-in-menu-filter="available">
+                    Available (@availableCount)
+                </button>
+                <button type="button"
+                        class="se-store-filter-tab"
+                        role="tab"
+                        aria-selected="false"
+                        data-se-in-menu-filter="sold-out">
+                    Sold out (@soldOutCount)
+                </button>
+            </div>
+
+            <div class="se-search-bar se-store-search ms-auto">
+                <i class="bi bi-search se-search-icon" aria-hidden="true"></i>
+                <label for="InMenuSearchInput" class="visually-hidden">Search in menu</label>
+                <input id="InMenuSearchInput"
+                       type="search"
+                       placeholder="Search in menu"
+                       autocomplete="off"
+                       class="form-control se-search-input se-store-search-input"
+                       data-se-in-menu-search />
+                <button type="button"
+                        class="se-search-clear d-none"
+                        aria-label="Clear menu search"
+                        data-se-in-menu-clear>
+                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                </button>
+            </div>
+        </div>
     }
-</p>
 
-<p><a asp-action="Index">Back to Stalls</a></p>
+    @if (!orderedItems.Any())
+    {
+        <div class="se-empty-state text-center">
+            <i class="bi bi-journal-text se-empty-icon" aria-hidden="true"></i>
+            <p class="mb-0 fw-bold text-dark">This stall has no menu items yet.</p>
+        </div>
+    }
+    else
+    {
+        Func<DishFinder.Models.MenuItem, Microsoft.AspNetCore.Html.IHtmlContent> renderCard =
+            @<div class="col"
+                  data-se-in-menu-card
+                  data-se-search-text="@($"{item.Name} {item.Description}".ToLowerInvariant())"
+                  data-se-available="@(item.IsAvailable ? "true" : "false")">
+                    <article class="se-menu-card @(!item.IsAvailable ? "is-sold-out" : "") h-100 d-flex flex-column">
+                        <div class="position-relative d-flex align-items-stretch justify-content-between gap-3 flex-grow-1">
+                            <div class="se-menu-info flex-grow-1 d-flex flex-column">
+                                <h3 class="se-menu-name text-truncate mb-0" title="@item.Name">@item.Name</h3>
 
-@if (Model.MenuItems.Any())
-{
-    <div class="table-responsive">
-    <table class="table">
-        <thead>
-            <tr>
-                <th>Name</th>
-                <th>Description</th>
-                <th>Price</th>
-                <th>Availability</th>
-                <th>            </th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var item in Model.MenuItems)
-            {
-                <tr>
-                    <td>@item.Name</td>
-                    <td>@item.Description</td>
-                    <td>@($"₱{item.Price:N2}")</td>
-                    <td>
-                        @if (item.IsAvailable)
+                                <div class="d-flex align-items-center gap-2 mt-1">
+                                    <span class="se-menu-price">₱@item.Price.ToString("N2")</span>
+                                    @if (!item.IsAvailable)
+                                    {
+                                        <span class="se-menu-status">Sold out</span>
+                                    }
+                                </div>
+
+                                @if (!string.IsNullOrWhiteSpace(item.Description))
+                                {
+                                    <p class="se-menu-desc mb-0 mt-1" title="@item.Description">@item.Description</p>
+                                }
+                            </div>
+
+                            <div class="se-menu-thumb-wrap position-relative flex-shrink-0 align-self-center">
+                                <div class="se-menu-thumb">
+                                    @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
+                                    {
+                                        <img src="@item.ImageUrl" alt="@item.Name" class="se-menu-thumb-img" loading="lazy" />
+                                    }
+                                    else
+                                    {
+                                        <div class="se-menu-thumb-placeholder" aria-hidden="true">
+                                            <i class="bi bi-image"></i>
+                                        </div>
+                                    }
+                                </div>
+
+                                @if (canManage)
+                                {
+                                    <div class="dropdown se-card-gear-wrap se-card-gear-wrap-menu">
+                                        <button type="button"
+                                                class="se-card-gear-btn"
+                                                data-bs-toggle="dropdown"
+                                                aria-expanded="false"
+                                                aria-label="Manage @item.Name"
+                                                title="Manage item">
+                                            <i class="bi bi-three-dots" aria-hidden="true"></i>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end se-card-dropdown-menu">
+                                            <li>
+                                                <form asp-controller="MenuItems" asp-action="ToggleAvailability" method="post">
+                                                    <input type="hidden" name="id" value="@item.Id" />
+                                                    <input type="hidden" name="returnUrl" value="@currentUrl" />
+                                                    <button type="submit" class="dropdown-item se-card-dropdown-item">
+                                                        <i class="bi @(item.IsAvailable ? "bi-slash-circle" : "bi-check-circle")" aria-hidden="true"></i>
+                                                        <span>@(item.IsAvailable ? "Mark as Sold Out" : "Mark as Available")</span>
+                                                    </button>
+                                                </form>
+                                            </li>
+                                            <li>
+                                                <a class="dropdown-item se-card-dropdown-item"
+                                                   asp-controller="MenuItems"
+                                                   asp-action="Edit"
+                                                   asp-route-id="@item.Id"
+                                                   asp-route-returnUrl="@currentUrl"
+                                                   data-se-edit-menu-trigger>
+                                                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                                                    <span>Edit</span>
+                                                </a>
+                                            </li>
+                                            <li><hr class="dropdown-divider se-dropdown-divider" /></li>
+                                            <li>
+                                                <a class="dropdown-item se-card-dropdown-item se-card-dropdown-danger" asp-controller="MenuItems" asp-action="Delete" asp-route-id="@item.Id">
+                                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                                    <span>Delete</span>
+                                                </a>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                }
+
+                                @if (item.IsAvailable && isAuthenticated && !isOwnStall && canOrderRole)
+                                {
+                                    <form asp-controller="Cart"
+                                          asp-action="Add"
+                                          method="post"
+                                          class="se-menu-add-form"
+                                          onsubmit="this.querySelector('button[type=submit]').disabled = true;">
+                                        <input type="hidden" name="MenuItemId" value="@item.Id" />
+                                        <button type="submit"
+                                                class="se-menu-add-btn"
+                                                aria-label="Add @item.Name to cart"
+                                                title="Add to cart">
+                                            <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                                        </button>
+                                    </form>
+                                }
+                                else if (item.IsAvailable && !isAuthenticated)
+                                {
+                                    <a asp-area="Identity"
+                                       asp-page="/Account/Login"
+                                       asp-route-returnUrl="@currentUrl"
+                                       class="se-menu-add-btn se-menu-add-form text-decoration-none"
+                                       aria-label="Log in to order @item.Name"
+                                       title="Log in to order">
+                                        <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                                    </a>
+                                }
+                            </div>
+                        </div>
+                    </article>
+                </div>;
+
+        @if (availableCount > 0)
+        {
+            <section class="@(soldOutCount > 0 ? "mb-4" : "")" data-se-in-menu-section="available">
+                <h2 class="se-store-section-title mb-3" data-se-in-menu-heading>Menu</h2>
+                <div class="row row-cols-1 row-cols-md-2 g-3">
+                    @foreach (var item in availableItems)
+                    {
+                        @renderCard(item)
+                    }
+                </div>
+            </section>
+        }
+
+        @if (soldOutCount > 0)
+        {
+            <section class="se-receipt-section mb-4" data-se-in-menu-section="sold-out">
+                <button type="button"
+                        class="se-receipt-group-toggle d-flex align-items-center justify-content-between w-100 mb-3"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#stallSoldOutMenu"
+                        aria-expanded="true"
+                        aria-controls="stallSoldOutMenu">
+                    <span class="d-inline-flex align-items-center gap-2">
+                        <span class="se-receipt-group-title">Sold out</span>
+                        <span class="se-dashboard-count" data-se-soldout-count>@soldOutCount</span>
+                    </span>
+                    <i class="bi bi-chevron-down se-receipt-chevron" aria-hidden="true"></i>
+                </button>
+                <div class="collapse show" id="stallSoldOutMenu" data-se-soldout-collapse>
+                    <div class="row row-cols-1 row-cols-md-2 g-3">
+                        @foreach (var item in soldOutItems)
                         {
-                            <span class="badge bg-success">Available</span>
+                            @renderCard(item)
                         }
-                        else
-                        {
-                            <span class="badge bg-secondary">Sold Out</span>
-                        }
-                    </td>
-                    <td>
-                        <partial name="_OrderItemAction" model="item" />
-                        @if (User.CanManage(Model.OwnerId))
-                        {
-                            <form asp-controller="MenuItems" asp-action="ToggleAvailability" method="post" class="d-inline">
-                                <input type="hidden" name="id" value="@item.Id" />
-                                <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
-                                <button type="submit" class="btn btn-sm @(item.IsAvailable ? "btn-outline-secondary" : "btn-outline-success")">
-                                    @(item.IsAvailable ? "Mark Sold Out" : "Mark Available")
-                                </button>
-                            </form>
-                        }
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
+                    </div>
+                </div>
+            </section>
+        }
+
+        <div class="se-empty-state text-center d-none" data-se-in-menu-empty>
+            <i class="bi bi-search se-empty-icon" aria-hidden="true"></i>
+            <p class="mb-0 fw-bold text-dark">No menu items match your filter.</p>
+        </div>
+    }
+</div>
+
+<div class="modal fade" id="seReviewsModal" tabindex="-1" aria-labelledby="seReviewsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content se-modal-content" data-se-reviews-modal-body></div>
     </div>
-}
-else
-{
-    <p>This stall has no menu items yet.</p>
-}
+</div>

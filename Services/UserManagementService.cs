@@ -36,6 +36,7 @@ public class UserManagementService : IUserManagementService
                 Id = user.Id,
                 FullName = user.FullName,
                 Email = user.Email ?? user.UserName ?? "",
+                CreatedAt = user.CreatedAt,
                 Roles = roles
             });
         }

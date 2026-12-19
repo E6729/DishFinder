@@ -8,10 +8,12 @@ using System.Security.Claims;
 public class StallsController : Controller
 {
     private readonly IStallService _stallService;
+    private readonly IReviewService _reviewService;
 
-    public StallsController(IStallService stallService)
+    public StallsController(IStallService stallService, IReviewService reviewService)
     {
         _stallService = stallService;
+        _reviewService = reviewService;
     }
 
     private void ApplyValidationErrors(IReadOnlyList<StallValidationError>? errors)
@@ -26,14 +28,15 @@ public class StallsController : Controller
     [AllowAnonymous]
     // GET: STALLS
     public async Task<IActionResult> Index(
+        string? searchQuery,
         string? sortBy,
-        string? stallNumber,
         string? location,
         List<int>? selectedCuisines,
         decimal? minPrice,
-        decimal? maxPrice)
+        decimal? maxPrice,
+        string? priceSort = null)
     {
-        var filter = new StallFilterRequest(sortBy, stallNumber, location, selectedCuisines, minPrice, maxPrice);
+        var filter = new StallFilterRequest(searchQuery, sortBy, location, selectedCuisines, minPrice, maxPrice, priceSort);
         var result = await _stallService.GetStallsIndexAsync(
             filter,
             User.FindFirstValue(ClaimTypes.NameIdentifier),
@@ -48,6 +51,58 @@ public class StallsController : Controller
         return View(result.ViewModel);
     }
 
+    // GET: STALLS/Manage
+    [Authorize(Roles = "Vendor,Admin")]
+    public async Task<IActionResult> Manage()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId))
+        {
+            return Challenge();
+        }
+
+        var model = await _stallService.GetManagedStallsAsync(userId);
+        return View(model);
+    }
+
+    // GET: STALLS/Dashboard/5
+    [Authorize(Roles = "Vendor,Admin")]
+    public async Task<IActionResult> Dashboard(int? id, string? tab = "menu")
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (id == null)
+        {
+            if (string.IsNullOrEmpty(userId))
+            {
+                return Challenge();
+            }
+
+            // If a merchant opens /Stalls/Dashboard?tab=orders directly, jump straight to their
+            // stall when they own exactly one; otherwise let them pick a stall.
+            var managed = await _stallService.GetManagedStallsAsync(userId);
+            if (managed.Stalls.Count == 1)
+            {
+                return RedirectToAction(nameof(Dashboard), new { id = managed.Stalls[0].Id, tab });
+            }
+
+            return RedirectToAction(nameof(Manage));
+        }
+
+        var result = await _stallService.GetStallDashboardAsync(
+            id.Value,
+            tab,
+            userId,
+            User.IsInRole("Admin"),
+            User.IsInRole("Vendor"));
+
+        return result.Status switch
+        {
+            StallAccessStatus.NotFound => NotFound(),
+            StallAccessStatus.Forbidden => Forbid(),
+            _ => View(result.Model)
+        };
+    }
+
     // GET: STALLS/Details/5
     [AllowAnonymous]
     public async Task<IActionResult> Details(int? id)
@@ -57,11 +112,22 @@ public class StallsController : Controller
             return NotFound();
         }
 
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var isAdmin = User.IsInRole("Admin");
+        var isVendor = User.IsInRole("Vendor");
+
         var result = await _stallService.GetStallDetailsAsync(
             id.Value,
-            User.FindFirstValue(ClaimTypes.NameIdentifier),
-            User.IsInRole("Admin"),
-            User.IsInRole("Vendor"));
+            userId,
+            isAdmin,
+            isVendor);
+
+        if (result.Status == StallAccessStatus.Found && result.Stall != null)
+        {
+            var eligibility = await _reviewService.GetReviewEligibilityAsync(id.Value, userId, isAdmin, isVendor);
+            ViewData["CanReview"] = eligibility.CanReview;
+            ViewData["HasExistingReview"] = eligibility.HasExistingReview;
+        }
 
         return result.Status switch
         {
@@ -123,7 +189,7 @@ public class StallsController : Controller
     // POST: STALLS/Edit/5
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int? id, StallFormViewModel model)
+    public async Task<IActionResult> Edit(int? id, StallFormViewModel model, string? returnUrl = null)
     {
         if (id == null || id != model.Id) return NotFound();
 
@@ -151,6 +217,10 @@ public class StallsController : Controller
                 return Forbid();
             case StallMutationOutcome.Succeeded:
                 TempData["Success"] = $"Stall \"{model.Name}\" was updated.";
+                if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+                {
+                    return LocalRedirect(returnUrl);
+                }
                 return RedirectToAction(nameof(Index));
             default:
                 ApplyValidationErrors(result.ValidationErrors);

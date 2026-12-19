@@ -1,28 +1,210 @@
 @page
+@using DishFinder.Extensions
 @model IndexModel
 @{
+    Layout = "/Views/Shared/_Layout.cshtml";
     ViewData["Title"] = "Profile";
-    ViewData["ActivePage"] = ManageNavPages.Index;
 }
 
-<h3>@ViewData["Title"]</h3>
-<partial name="_StatusMessage" for="StatusMessage" />
-<div class="row">
-    <div class="col-md-6">
-        <form id="profile-form" method="post">
-            <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
-            <div class="form-floating mb-3">
-                <input asp-for="Username" class="form-control" placeholder="Please choose your username." disabled />
-                <label asp-for="Username" class="form-label"></label>
+<nav aria-label="Breadcrumb" class="mb-3">
+    <ol class="se-breadcrumb list-unstyled d-flex flex-wrap align-items-center gap-2 mb-0">
+        <li><a asp-area="" asp-controller="Stalls" asp-action="Index">Discovery</a></li>
+        <li class="se-breadcrumb-sep" aria-hidden="true"><i class="bi bi-chevron-right"></i></li>
+        <li class="se-breadcrumb-current" aria-current="page">Profile</li>
+    </ol>
+</nav>
+
+<div class="se-profile-wrapper">
+    <section class="se-profile-section" aria-labelledby="profile-heading">
+        <h1 id="profile-heading" class="se-profile-heading mb-1">Profile</h1>
+        <p class="text-muted small mb-3" title="@Model.CreatedAt.ToManilaTimeString("MMM d, yyyy h:mm tt")">
+            <i class="bi bi-calendar3 me-1" aria-hidden="true"></i>Joined SintaEats @Model.CreatedAt.ToRelativeTimeString()
+        </p>
+
+        <form id="profile-form" method="post" asp-page-handler="Profile" data-se-dirty-form data-se-ajax-form>
+            <div class="mb-3">
+                <div class="se-field">
+                    <input asp-for="ProfileInput.FirstName"
+                           maxlength="50"
+                           class="form-control se-auth-input"
+                           autocomplete="given-name"
+                           aria-required="true"
+                           placeholder=" " />
+                    <label asp-for="ProfileInput.FirstName" class="se-field-label">First name</label>
+                </div>
+                <span asp-validation-for="ProfileInput.FirstName" class="text-danger small"></span>
             </div>
-            <div class="form-floating mb-3">
-                <input asp-for="Input.PhoneNumber" class="form-control" placeholder="Please enter your phone number."/>
-                <label asp-for="Input.PhoneNumber" class="form-label"></label>
-                <span asp-validation-for="Input.PhoneNumber" class="text-danger"></span>
+
+            <div class="mb-3">
+                <div class="se-field">
+                    <input asp-for="ProfileInput.MiddleName"
+                           maxlength="50"
+                           class="form-control se-auth-input"
+                           autocomplete="additional-name"
+                           placeholder=" " />
+                    <label asp-for="ProfileInput.MiddleName" class="se-field-label">Middle name (optional)</label>
+                </div>
+                <span asp-validation-for="ProfileInput.MiddleName" class="text-danger small"></span>
             </div>
-            <button id="update-profile-button" type="submit" class="w-100 btn btn-lg btn-primary">Save</button>
+
+            <div class="mb-3">
+                <div class="se-field">
+                    <input asp-for="ProfileInput.LastName"
+                           maxlength="50"
+                           class="form-control se-auth-input"
+                           autocomplete="family-name"
+                           aria-required="true"
+                           placeholder=" " />
+                    <label asp-for="ProfileInput.LastName" class="se-field-label">Last name</label>
+                </div>
+                <span asp-validation-for="ProfileInput.LastName" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-4">
+                <div class="input-group se-phone-group se-field">
+                    <span class="input-group-text se-phone-prefix" id="profile-phone-prefix">+63</span>
+                    <input asp-for="ProfileInput.PhoneNumber"
+                           type="tel"
+                           inputmode="numeric"
+                           maxlength="10"
+                           class="form-control se-auth-input"
+                           autocomplete="tel-national"
+                           aria-describedby="profile-phone-prefix"
+                           aria-required="true"
+                           placeholder=" " />
+                    <label asp-for="ProfileInput.PhoneNumber" class="se-field-label">Mobile number</label>
+                </div>
+                <span asp-validation-for="ProfileInput.PhoneNumber" class="text-danger small"></span>
+            </div>
+
+            <button id="update-profile-button" type="submit" class="btn se-profile-save" disabled>Save</button>
         </form>
-    </div>
+    </section>
+
+    <hr class="se-profile-divider" />
+
+    <section class="se-profile-section" aria-labelledby="email-heading">
+        <h2 id="email-heading" class="se-profile-heading mb-3">Email</h2>
+
+        <form id="email-form" method="post" asp-page-handler="Email" data-se-dirty-form data-se-ajax-form>
+            <div class="mb-3">
+                <div class="se-field">
+                    <input asp-for="EmailInput.Email"
+                           maxlength="256"
+                           class="form-control se-auth-input"
+                           autocomplete="email"
+                           aria-required="true"
+                           placeholder=" " />
+                    <label asp-for="EmailInput.Email" class="se-field-label">Email</label>
+                </div>
+                <span asp-validation-for="EmailInput.Email" class="text-danger small"></span>
+            </div>
+
+            @if (Model.HasPassword)
+            {
+                <div class="mb-4">
+                    <div class="se-password-field se-field">
+                        <input asp-for="EmailInput.CurrentPassword"
+                               maxlength="100"
+                               class="form-control se-auth-input"
+                               autocomplete="current-password"
+                               aria-required="true"
+                               placeholder=" " />
+                        <label asp-for="EmailInput.CurrentPassword" class="se-field-label">Current password</label>
+                        <button type="button"
+                                class="btn se-password-toggle"
+                                data-se-password-toggle
+                                aria-label="Show password"
+                                aria-pressed="false">
+                            <i class="bi bi-eye" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <span asp-validation-for="EmailInput.CurrentPassword" class="text-danger small"></span>
+                </div>
+            }
+
+            <button id="update-email-button" type="submit" class="btn se-profile-save" disabled>Save</button>
+        </form>
+    </section>
+
+    <hr class="se-profile-divider" />
+
+    <section class="se-profile-section" aria-labelledby="password-heading">
+        <h2 id="password-heading" class="se-profile-heading mb-3">Password</h2>
+
+        @if (Model.HasPassword)
+        {
+            <form id="change-password-form" method="post" asp-page-handler="Password" data-se-dirty-form data-se-ajax-form>
+                <div class="mb-3">
+                    <div class="se-password-field se-field">
+                        <input asp-for="PasswordInput.OldPassword"
+                               maxlength="100"
+                               class="form-control se-auth-input"
+                               autocomplete="current-password"
+                               aria-required="true"
+                               placeholder=" " />
+                        <label asp-for="PasswordInput.OldPassword" class="se-field-label">Current password</label>
+                        <button type="button"
+                                class="btn se-password-toggle"
+                                data-se-password-toggle
+                                aria-label="Show password"
+                                aria-pressed="false">
+                            <i class="bi bi-eye" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <span asp-validation-for="PasswordInput.OldPassword" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <div class="se-password-field se-field">
+                        <input asp-for="PasswordInput.NewPassword"
+                               maxlength="100"
+                               class="form-control se-auth-input"
+                               autocomplete="new-password"
+                               aria-required="true"
+                               data-se-password-input
+                               placeholder=" " />
+                        <label asp-for="PasswordInput.NewPassword" class="se-field-label">New password</label>
+                        <button type="button"
+                                class="btn se-password-toggle"
+                                data-se-password-toggle
+                                aria-label="Show password"
+                                aria-pressed="false">
+                            <i class="bi bi-eye" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <span asp-validation-for="PasswordInput.NewPassword" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-4">
+                    <div class="se-password-field se-field">
+                        <input asp-for="PasswordInput.ConfirmPassword"
+                               maxlength="100"
+                               class="form-control se-auth-input"
+                               autocomplete="new-password"
+                               aria-required="true"
+                               placeholder=" " />
+                        <label asp-for="PasswordInput.ConfirmPassword" class="se-field-label">Confirm new password</label>
+                        <button type="button"
+                                class="btn se-password-toggle"
+                                data-se-password-toggle
+                                aria-label="Show password"
+                                aria-pressed="false">
+                            <i class="bi bi-eye" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <span asp-validation-for="PasswordInput.ConfirmPassword" class="text-danger small"></span>
+                </div>
+
+                <button id="update-password-button" type="submit" class="btn se-profile-save" disabled>Save</button>
+            </form>
+        }
+        else
+        {
+            <p class="text-muted small mb-3">You do not have a local password set for this account.</p>
+            <a asp-page="./SetPassword" class="btn se-profile-save">Set password</a>
+        }
+    </section>
 </div>
 
 @section Scripts {

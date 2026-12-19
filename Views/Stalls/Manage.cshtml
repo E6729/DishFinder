@@ -1,0 +1,75 @@
+@model DishFinder.ViewModels.ManageStallsViewModel
+
+@{
+    ViewData["Title"] = "Manage Stalls";
+}
+
+<nav aria-label="Breadcrumb" class="mb-2">
+    <ol class="se-breadcrumb list-unstyled d-flex flex-wrap align-items-center gap-2 mb-0">
+        <li><a asp-action="Index">Discovery</a></li>
+        <li class="se-breadcrumb-sep" aria-hidden="true"><i class="bi bi-chevron-right"></i></li>
+        <li class="se-breadcrumb-current" aria-current="page">Manage Stalls</li>
+    </ol>
+</nav>
+
+<section class="se-picker-wrapper text-center" aria-label="Which stall would you like to manage?">
+    <h1 class="se-picker-title mb-4">Which stall would you like to manage?</h1>
+
+    @if (!Model.Stalls.Any())
+    {
+        <div class="se-empty-state se-picker-empty">
+            <i class="bi bi-shop se-empty-icon" aria-hidden="true"></i>
+            <p class="mb-0 fw-bold text-dark">No stall assigned yet.</p>
+        </div>
+    }
+    else
+    {
+        <div class="d-flex flex-wrap justify-content-center gap-4 w-100">
+            @foreach (var item in Model.Stalls)
+            {
+                var itemText = item.MenuItemCount == 1 ? "1 item" : $"{item.MenuItemCount} items";
+                var orderText = item.OrderCount == 1 ? "1 active order" : $"{item.OrderCount} active orders";
+
+                <article class="se-stall-card se-picker-card position-relative">
+                    <div class="se-stall-thumb se-picker-thumb">
+                        @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
+                        {
+                            <img src="@item.ImageUrl"
+                                 alt="@item.Name"
+                                 class="se-stall-thumb-img"
+                                 loading="lazy" />
+                        }
+                        else
+                        {
+                            <div class="se-stall-thumb-placeholder" aria-hidden="true">
+                                <i class="bi bi-shop"></i>
+                            </div>
+                        }
+
+                        @if (!string.IsNullOrWhiteSpace(item.StallNumber))
+                        {
+                            <span class="se-stall-badge">Stall @item.StallNumber</span>
+                        }
+                    </div>
+
+                    <div class="se-stall-body text-center">
+                        <h2 class="se-stall-name text-truncate mb-0" title="@item.Name">
+                            <a asp-action="Dashboard"
+                               asp-route-id="@item.Id"
+                               class="se-stall-link stretched-link text-decoration-none">
+                                @item.Name
+                            </a>
+                        </h2>
+
+                        @if (!string.IsNullOrWhiteSpace(item.Location))
+                        {
+                            <div class="se-stall-meta text-truncate" title="@item.Location">@item.Location</div>
+                        }
+
+                        <div class="se-picker-stats">@itemText • @orderText</div>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</section>

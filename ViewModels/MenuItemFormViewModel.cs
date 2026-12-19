@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace DishFinder.ViewModels
@@ -22,6 +23,14 @@ namespace DishFinder.ViewModels
         [Required(ErrorMessage = "Please select a stall.")]
         [Display(Name = "Stall")]
         public int? StallId { get; set; }
+
+        public string? ImageUrl { get; set; }
+
+        [Display(Name = "Menu Item Image")]
+        public IFormFile? ImageFile { get; set; }
+
+        [Display(Name = "Remove current image")]
+        public bool RemoveImage { get; set; }
 
         public string? AssignedStallName { get; set; }
 

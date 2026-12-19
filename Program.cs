@@ -11,7 +11,14 @@ builder.Services.AddDbContext<DishFinderDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
-        options.SignIn.RequireConfirmedAccount = false)
+    {
+        options.SignIn.RequireConfirmedAccount = false;
+        options.Password.RequiredLength = 8;
+        options.Password.RequireUppercase = true;
+        options.Password.RequireLowercase = true;
+        options.Password.RequireDigit = true;
+        options.Password.RequireNonAlphanumeric = true;
+    })
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<DishFinderDbContext>();
 
@@ -31,9 +38,15 @@ builder.Services.AddScoped<ICartService, CartService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IStallService, StallService>();
 builder.Services.AddScoped<IMenuItemService, MenuItemService>();
+builder.Services.AddScoped<IReviewService, ReviewService>();
 builder.Services.AddScoped<IUserManagementService, UserManagementService>();
+builder.Services.AddScoped<IAdminService, AdminService>();
 
-builder.Services.AddRazorPages(); //For the Accounts pages
+builder.Services.AddRazorPages(options =>
+{
+    // Clean URL for the Profile page instead of /Identity/Account/Manage
+    options.Conventions.AddAreaPageRoute("Identity", "/Account/Manage/Index", "Account");
+}); //For the Accounts pages
 
 var app = builder.Build();
 
@@ -60,7 +73,7 @@ using (var scope = app.Services.CreateScope())
     //   - await userManager.AddToRoleAsync(user, "Admin")
     if (adminEmail != null && adminPassword != null && (await userManager.FindByEmailAsync(adminEmail)) == null)
     {
-        var user = new ApplicationUser { UserName = adminEmail, Email = adminEmail, EmailConfirmed = true, FirstName = "Admin" };
+        var user = new ApplicationUser { UserName = adminEmail, Email = adminEmail, EmailConfirmed = true, FirstName = "Admin", CreatedAt = DateTime.UtcNow };
         var createResult = await userManager.CreateAsync(user, adminPassword);
         if (createResult.Succeeded)
         {
@@ -94,6 +107,8 @@ app.UseAuthentication();
 
 app.UseAuthorization();
 
+// Serve runtime-uploaded images from wwwroot (MapStaticAssets only serves build-time files)
+app.UseStaticFiles();
 app.MapStaticAssets();
 
 app.UseSession(); //For sessions as well

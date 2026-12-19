@@ -1,4 +1,5 @@
-﻿<!DOCTYPE html>
+﻿@inject DishFinder.Services.ICartService CartService
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
@@ -8,7 +9,7 @@
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&family=Rubik:wght@400;500;600;700&display=swap" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/DishFinder.styles.css" asp-append-version="true" />
@@ -22,6 +23,12 @@
                                 && string.Equals(currentAction, "Index", StringComparison.OrdinalIgnoreCase);
         var isMenuActive = string.Equals(currentController, "MenuItems", StringComparison.OrdinalIgnoreCase)
                            && string.Equals(currentAction, "Index", StringComparison.OrdinalIgnoreCase);
+        var isCartActive = string.Equals(currentController, "Cart", StringComparison.OrdinalIgnoreCase)
+                           && string.Equals(currentAction, "Cart", StringComparison.OrdinalIgnoreCase);
+        var cartItemCount = User.Identity?.IsAuthenticated == true ? CartService.GetCartItemCount() : 0;
+        var cartAriaLabel = cartItemCount > 0
+            ? $"Cart ({cartItemCount} {(cartItemCount == 1 ? "item" : "items")})"
+            : "Cart";
     }
     <header class="se-header mb-4">
         <div class="container se-header-inner">
@@ -37,12 +44,17 @@
                 </a>
 
                 <div class="se-header-actions d-flex align-items-center">
-                    <partial name="_LoginPartial" />
-                    <a class="se-cart-link d-inline-flex align-items-center justify-content-center text-decoration-none"
+                    <a class="se-cart-link position-relative d-inline-flex align-items-center justify-content-center text-decoration-none @(isCartActive ? "is-active" : "")"
                        asp-area="" asp-controller="Cart" asp-action="Cart"
-                       aria-label="Cart" title="Cart">
-                        <i class="bi bi-bag" aria-hidden="true"></i>
+                       aria-label="@cartAriaLabel" title="@cartAriaLabel"
+                       aria-current="@(isCartActive ? "page" : null)">
+                        <i class="bi @(isCartActive ? "bi-bag-fill" : "bi-bag")" aria-hidden="true"></i>
+                        @if (cartItemCount > 0)
+                        {
+                            <span class="se-cart-badge" aria-hidden="true">@(cartItemCount > 99 ? "99+" : cartItemCount.ToString())</span>
+                        }
                     </a>
+                    <partial name="_LoginPartial" />
                 </div>
             </div>
 
@@ -64,19 +76,21 @@
             </nav>
         </div>
     </header>
-    <div class="container">
-        <main id="se-main-content" role="main" class="pb-3">
+    <div class="container flex-grow-1">
+        <main id="se-main-content" role="main" class="pb-5">
             @if (TempData["Success"] is string successMessage && !string.IsNullOrWhiteSpace(successMessage))
             {
-                <div class="alert alert-success alert-dismissible fade show" role="alert">
-                    @successMessage
+                <div class="alert se-alert se-alert-success alert-dismissible fade show d-flex align-items-center gap-2" role="alert">
+                    <i class="bi bi-check-circle flex-shrink-0" aria-hidden="true"></i>
+                    <span>@successMessage</span>
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
             }
             @if (TempData["Error"] is string errorMessage && !string.IsNullOrWhiteSpace(errorMessage))
             {
-                <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                    @errorMessage
+                <div class="alert se-alert se-alert-danger alert-dismissible fade show d-flex align-items-center gap-2" role="alert">
+                    <i class="bi bi-exclamation-circle flex-shrink-0" aria-hidden="true"></i>
+                    <span>@errorMessage</span>
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
             }
@@ -84,11 +98,20 @@
         </main>
     </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - SintaEats - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+    <footer class="se-footer mt-auto">
+        <div class="container py-3 text-muted small">
+            &copy; 2026 SintaEats
         </div>
     </footer>
+
+    @if (User.IsInRole("Vendor") || User.IsInRole("Admin"))
+    {
+        <div class="modal fade" id="seEditMenuItemModal" tabindex="-1" aria-labelledby="seEditMenuItemModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-lg">
+                <div class="modal-content se-modal-content" data-se-edit-menu-body></div>
+            </div>
+        </div>
+    }
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

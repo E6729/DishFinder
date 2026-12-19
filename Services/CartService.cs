@@ -2,6 +2,8 @@ using System.Collections.Concurrent;
 using System.Text.Json;
 using DishFinder.Data;
 using DishFinder.Models;
+using DishFinder.ViewModels;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.EntityFrameworkCore;
 
 namespace DishFinder.Services;
@@ -42,6 +44,18 @@ public class CartService : ICartService
     {
         var json = JsonSerializer.Serialize(cart);
         Session.SetString(CartSessionKey, json);
+    }
+
+    public int GetCartItemCount()
+    {
+        var session = _httpContextAccessor.HttpContext?.Features.Get<ISessionFeature>()?.Session;
+        if (session == null) return 0;
+
+        var json = session.GetString(CartSessionKey);
+        if (string.IsNullOrEmpty(json)) return 0;
+
+        var cart = JsonSerializer.Deserialize<List<CartItem>>(json);
+        return cart?.Sum(i => i.Quantity) ?? 0;
     }
 
     public async Task<CartAddResult> AddItemAsync(int menuItemId, string? userId)
@@ -103,6 +117,8 @@ public class CartService : ICartService
     {
         var cart = GetCart();
         var removedAny = false;
+        var stallGroups = new List<CartStallGroupViewModel>();
+        var groupByStallId = new Dictionary<int, CartStallGroupViewModel>();
 
         if (cart.Any())
         {
@@ -116,10 +132,12 @@ public class CartService : ICartService
             var refreshed = new List<CartItem>();
             var changed = false;
 
+            // Preserve the exact first-added order (oldest -> newest) for both stalls and items
             foreach (var line in cart)
             {
                 if (!dishes.TryGetValue(line.MenuItemId, out var dish)
                     || !dish.IsAvailable
+                    || !dish.StallId.HasValue
                     || dish.Stall == null
                     || !dish.Stall.IsActive
                     || (!string.IsNullOrEmpty(userId) && dish.Stall.OwnerId == userId))
@@ -142,14 +160,35 @@ public class CartService : ICartService
                     Price = dish.Price,
                     Quantity = clampedQty
                 });
+
+                var stallId = dish.StallId.Value;
+                if (!groupByStallId.TryGetValue(stallId, out var group))
+                {
+                    group = new CartStallGroupViewModel
+                    {
+                        StallId = stallId,
+                        StallName = dish.Stall.Name,
+                        StallNumber = dish.Stall.StallNumber,
+                        Location = dish.Stall.Location
+                    };
+                    groupByStallId[stallId] = group;
+                    stallGroups.Add(group);
+                }
+
+                group.Items.Add(new CartLineViewModel
+                {
+                    MenuItemId = dish.Id,
+                    Name = dish.Name,
+                    ImageUrl = dish.ImageUrl,
+                    UnitPrice = dish.Price,
+                    Quantity = clampedQty
+                });
             }
 
             if (changed)
             {
                 SaveCart(refreshed);
             }
-
-            cart = refreshed;
         }
 
         var token = Session.GetString(CheckoutTokenSessionKey);
@@ -159,7 +198,34 @@ public class CartService : ICartService
             Session.SetString(CheckoutTokenSessionKey, token);
         }
 
-        return new CartLoadResult(cart, token, removedAny);
+        var viewModel = new CartViewModel
+        {
+            StallGroups = stallGroups,
+            CheckoutToken = token
+        };
+
+        return new CartLoadResult(viewModel, removedAny);
+    }
+
+    public void DecrementItem(int menuItemId)
+    {
+        var cart = GetCart();
+        var item = cart.FirstOrDefault(c => c.MenuItemId == menuItemId);
+        if (item == null)
+        {
+            return;
+        }
+
+        if (item.Quantity > 1)
+        {
+            item.Quantity--;
+        }
+        else
+        {
+            cart.Remove(item);
+        }
+
+        SaveCart(cart);
     }
 
     public void RemoveItem(int menuItemId)
@@ -235,10 +301,15 @@ public class CartService : ICartService
             }
 
             var dishById = dishes.ToDictionary(d => d.Id);
-            var orders = cart
+            var groupedCart = cart
                 .GroupBy(line => dishById[line.MenuItemId].StallId!.Value)
-                .Select(group => new Order
+                .ToList();
+            var orderCodes = await GenerateUniqueOrderCodesAsync(groupedCart.Count);
+
+            var orders = groupedCart
+                .Select((group, index) => new Order
                 {
+                    OrderCode = orderCodes[index],
                     CheckoutId = checkoutId,
                     CustomerId = user.Id,
                     CustomerName = user.FullName,
@@ -280,5 +351,35 @@ public class CartService : ICartService
         {
             ActiveCheckouts.TryRemove(checkoutId, out _);
         }
+    }
+
+    private async Task<List<string>> GenerateUniqueOrderCodesAsync(int count)
+    {
+        var used = new HashSet<string>(StringComparer.Ordinal);
+        var codes = new List<string>(count);
+        for (var i = 0; i < count; i++)
+        {
+            string? selected = null;
+            for (var attempt = 0; attempt < 20; attempt++)
+            {
+                var candidate = Order.GenerateCode();
+                if (!used.Contains(candidate)
+                    && !await _context.Orders.AsNoTracking().AnyAsync(o => o.OrderCode == candidate))
+                {
+                    selected = candidate;
+                    break;
+                }
+            }
+
+            if (selected == null)
+            {
+                throw new InvalidOperationException("Unable to generate a unique order code.");
+            }
+
+            used.Add(selected);
+            codes.Add(selected);
+        }
+
+        return codes;
     }
 }

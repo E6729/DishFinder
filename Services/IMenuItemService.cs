@@ -8,8 +8,7 @@ namespace DishFinder.Services;
 /// </summary>
 public interface IMenuItemService
 {
-    Task<MenuItemIndexResult> GetMenuItemsIndexAsync(string? userId, bool isAdmin, bool isVendor);
-    Task<MenuItemAccessResult> GetMenuItemDetailsAsync(int id, string? userId, bool isAdmin, bool isVendor);
+    Task<MenuItemIndexResult> GetMenuItemsIndexAsync(MenuItemFilterRequest filter, string? userId, bool isAdmin, bool isVendor);
     Task<MenuItemCreateLoadResult> GetCreateFormAsync(string? userId, bool isAdmin);
     Task<MenuItemMutationResult> CreateMenuItemAsync(MenuItemFormViewModel model, string? userId, bool isAdmin, bool isVendor, bool baseModelStateValid);
     Task<MenuItemEditLoadResult> GetEditFormAsync(int id, string? userId, bool isAdmin, bool isVendor);
@@ -19,8 +18,17 @@ public interface IMenuItemService
     Task<MenuItemDeleteResult> DeleteMenuItemAsync(int id, string? userId, bool isAdmin, bool isVendor);
 }
 
+public sealed record MenuItemFilterRequest(
+    string? SearchQuery,
+    string? SortBy,
+    string? Availability,
+    string? Location,
+    decimal? MinPrice,
+    decimal? MaxPrice,
+    string? PriceSort = null);
+
 public sealed record MenuItemIndexResult(
-    List<MenuItem> Items,
+    MenuItemIndexViewModel ViewModel,
     bool VendorHasNoStall);
 
 public enum MenuItemAccessStatus
@@ -62,7 +70,8 @@ public enum MenuItemMutationOutcome
 
 public sealed record MenuItemMutationResult(
     MenuItemMutationOutcome Outcome,
-    string? Message = null);
+    string? Message = null,
+    string? ValidationField = null);
 
 public enum MenuItemDeleteOutcome
 {
