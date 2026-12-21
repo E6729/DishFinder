@@ -241,26 +241,6 @@ namespace DishFinder.Migrations
                     b.HasIndex("StallId");
 
                     b.ToTable("MenuItems");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            Description = "Big ahh Burger",
-                            IsAvailable = true,
-                            Name = "Giant Burger",
-                            Price = 40m,
-                            StallId = 2
-                        },
-                        new
-                        {
-                            Id = 2,
-                            Description = "A classic Filipino especialty",
-                            IsAvailable = true,
-                            Name = "Tosilog",
-                            Price = 50m,
-                            StallId = 1
-                        });
                 });
 
             modelBuilder.Entity("DishFinder.Models.Order", b =>
@@ -379,26 +359,6 @@ namespace DishFinder.Migrations
                         .HasFilter("[UserId] IS NOT NULL");
 
                     b.ToTable("Reviews");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            Comment = "yummy",
-                            CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            MenuItemId = 2,
-                            Rating = 5,
-                            StallId = 1
-                        },
-                        new
-                        {
-                            Id = 2,
-                            Comment = "solid alumsal",
-                            CreatedAt = new DateTime(2026, 12, 1, 1, 0, 0, 0, DateTimeKind.Utc),
-                            MenuItemId = 2,
-                            Rating = 4,
-                            StallId = 1
-                        });
                 });
 
             modelBuilder.Entity("DishFinder.Models.Stall", b =>
@@ -459,27 +419,6 @@ namespace DishFinder.Migrations
                         .HasFilter("[StallNumber] IS NOT NULL AND [IsActive] = 1");
 
                     b.ToTable("Stalls");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            CuisineId = 3,
-                            Description = "Filipino Breakfast Favorites!",
-                            IsActive = true,
-                            Location = "Near Lagoon Entrance",
-                            Name = "Taste of Lagoon",
-                            StallNumber = "1"
-                        },
-                        new
-                        {
-                            Id = 2,
-                            CuisineId = 5,
-                            Description = "Tasty Burgers and Sandwiches",
-                            IsActive = true,
-                            Location = "Near Main Bldg.",
-                            Name = "Unang Kagat Tinapay Agad"
-                        });
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
